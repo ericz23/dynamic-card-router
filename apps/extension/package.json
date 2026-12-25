@@ -1,0 +1,28 @@
+{
+  "name": "@router/extension",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build",
+    "zip": "wxt zip"
+  },
+  "dependencies": {
+    "@router/catalog": "workspace:*",
+    "@router/contracts": "workspace:*",
+    "@router/router": "workspace:*",
+    "@router/merchants": "workspace:*",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "zod": "4.3.6",
+    "lucide-react": "0.563.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.10",
+    "@types/react-dom": "19.2.3",
+    "wxt": "0.21.5",
+    "@wxt-dev/module-react": "1.2.2",
+    "vite": "7.3.1"
+  }
+}

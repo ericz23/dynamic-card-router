@@ -1,0 +1,295 @@
+[
+  {
+    "id": "us-amex-gold",
+    "name": "American Express® Gold Card",
+    "issuer": "American Express",
+    "network": "amex",
+    "source": "https://www.americanexpress.com/us/credit-cards/card/gold-card/",
+    "checked": "2026-07-25",
+    "fee": 2.7,
+    "unit": "points_multiplier",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Restaurants worldwide",
+        "rate": 4,
+        "cap": null
+      },
+      {
+        "label": "U.S. supermarkets",
+        "rate": 4,
+        "cap": {
+          "amount": 25000,
+          "currency": "USD",
+          "period": "calendar_year"
+        }
+      },
+      {
+        "label": "Flights booked directly with airlines or via Amex Travel",
+        "rate": 3,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-amex-blue-cash-everyday",
+    "name": "Blue Cash Everyday® Card",
+    "issuer": "American Express",
+    "network": "amex",
+    "source": "https://www.americanexpress.com/us/credit-cards/card/blue-cash-everyday/",
+    "checked": "2026-07-24",
+    "fee": 2.7,
+    "unit": "cashback_percent",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "U.S. supermarkets",
+        "rate": 3,
+        "cap": {
+          "amount": 6000,
+          "currency": "USD",
+          "period": "calendar_year"
+        }
+      },
+      {
+        "label": "U.S. online retail purchases",
+        "rate": 3,
+        "cap": {
+          "amount": 6000,
+          "currency": "USD",
+          "period": "calendar_year"
+        }
+      },
+      {
+        "label": "U.S. gas stations",
+        "rate": 3,
+        "cap": {
+          "amount": 6000,
+          "currency": "USD",
+          "period": "calendar_year"
+        }
+      }
+    ]
+  },
+  {
+    "id": "us-apple-card",
+    "name": "Apple Card",
+    "issuer": "Goldman Sachs",
+    "network": "mastercard",
+    "source": "https://www.apple.com/apple-card/",
+    "checked": "2026-07-25",
+    "fee": 0,
+    "unit": "cashback_percent",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Apple and select merchants (Ace Hardware, Booking.com, ChargePoint, Duane Reade, Exxon Mobil, Hertz, Nike, Uber, Uber Eats, Walgreens) via Apple Pay",
+        "rate": 3,
+        "cap": null
+      },
+      {
+        "label": "Any purchase using Apple Card with Apple Pay",
+        "rate": 2,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-capital-one-venture-x",
+    "name": "Capital One Venture X Rewards Credit Card",
+    "issuer": "Capital One",
+    "network": "visa",
+    "source": "https://www.capitalone.com/credit-cards/venture-x/",
+    "checked": "2026-07-24",
+    "fee": 0,
+    "unit": "miles_multiplier",
+    "base": 2,
+    "tiers": [
+      {
+        "label": "Hotels and rental cars booked through Capital One Travel",
+        "rate": 10,
+        "cap": null
+      },
+      {
+        "label": "Flights and vacation rentals booked through Capital One Travel",
+        "rate": 5,
+        "cap": null
+      },
+      {
+        "label": "Capital One Entertainment purchases",
+        "rate": 5,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-chase-amazon-prime",
+    "name": "Prime Visa",
+    "issuer": "Chase",
+    "network": "visa",
+    "source": "https://creditcards.chase.com/cash-back-credit-cards/amazon-prime-rewards",
+    "checked": "2026-07-25",
+    "fee": 0,
+    "unit": "points_multiplier",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Amazon.com, Audible.com, Whole Foods Market, and Chase Travel (with an eligible Prime membership; 3 points without Prime)",
+        "rate": 5,
+        "cap": null
+      },
+      {
+        "label": "Gas stations, restaurants, and local transit & commuting (including rideshare)",
+        "rate": 2,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-chase-freedom-flex",
+    "name": "Chase Freedom Flex® Credit Card",
+    "issuer": "Chase",
+    "network": "mastercard",
+    "source": "https://creditcards.chase.com/cash-back-credit-cards/freedom/flex",
+    "checked": "2026-07-24",
+    "fee": 3,
+    "unit": "cashback_percent",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Quarterly bonus categories after activation",
+        "rate": 5,
+        "cap": {
+          "amount": 1500,
+          "currency": "USD",
+          "period": "quarter"
+        }
+      },
+      {
+        "label": "Travel purchased through Chase Travel",
+        "rate": 5,
+        "cap": null
+      },
+      {
+        "label": "Dining at restaurants, including takeout and eligible delivery services",
+        "rate": 3,
+        "cap": null
+      },
+      {
+        "label": "Drugstore purchases",
+        "rate": 3,
+        "cap": null
+      },
+      {
+        "label": "Lyft purchases through September 30, 2027",
+        "rate": 2,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-chase-freedom-unlimited",
+    "name": "Chase Freedom Unlimited® Credit Card",
+    "issuer": "Chase",
+    "network": "visa",
+    "source": "https://creditcards.chase.com/cash-back-credit-cards/freedom/unlimited",
+    "checked": "2026-07-24",
+    "fee": 3,
+    "unit": "cashback_percent",
+    "base": 1.5,
+    "tiers": [
+      {
+        "label": "Travel purchased through Chase Travel",
+        "rate": 5,
+        "cap": null
+      },
+      {
+        "label": "Dining at restaurants, including takeout and eligible delivery services",
+        "rate": 3,
+        "cap": null
+      },
+      {
+        "label": "Drugstore purchases",
+        "rate": 3,
+        "cap": null
+      },
+      {
+        "label": "Qualifying Lyft purchases through 09/30/2027",
+        "rate": 2,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-chase-sapphire-preferred",
+    "name": "Chase Sapphire Preferred® Card",
+    "issuer": "Chase",
+    "network": "visa",
+    "source": "https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred",
+    "checked": "2026-07-24",
+    "fee": 0,
+    "unit": "points_multiplier",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Travel booked through Chase Travel",
+        "rate": 5,
+        "cap": null
+      },
+      {
+        "label": "Dining including eligible delivery services",
+        "rate": 3,
+        "cap": null
+      },
+      {
+        "label": "Select streaming services",
+        "rate": 3,
+        "cap": null
+      },
+      {
+        "label": "Online grocery purchases (excluding Target, Walmart, wholesale clubs)",
+        "rate": 3,
+        "cap": null
+      },
+      {
+        "label": "Other travel",
+        "rate": 2,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-discover-it-cash-back",
+    "name": "Discover it® Cash Back",
+    "issuer": "Discover",
+    "network": "discover",
+    "source": "https://www.discover.com/credit-cards/cash-back/it-card.html",
+    "checked": "2026-07-25",
+    "fee": 0,
+    "unit": "cashback_percent",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Rotating quarterly categories (activation required)",
+        "rate": 5,
+        "cap": {
+          "amount": 1500,
+          "currency": "USD",
+          "period": "quarter"
+        }
+      }
+    ]
+  },
+  {
+    "id": "us-wells-fargo-active-cash",
+    "name": "Wells Fargo Active Cash® Credit Card",
+    "issuer": "Wells Fargo",
+    "network": "visa",
+    "source": "https://creditcards.wellsfargo.com/active-cash-credit-card/",
+    "checked": "2026-07-23",
+    "fee": 3,
+    "unit": "cashback_percent",
+    "base": 2,
+    "tiers": []
+  }
+]

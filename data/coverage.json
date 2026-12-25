@@ -1,0 +1,71 @@
+{
+  "status": "Unranked engineering sample. Collect the search interest series before expanding in M3.",
+  "method": "US web searches. Divide each series total by the common anchor total within the same batch. Use the anchor with up to four other queries. Flag sparse or ambiguous names.",
+  "geo": "US",
+  "start": "2025-12-01",
+  "end": "2026-11-30",
+  "source": "https://trends.google.com/trends/explore?geo=US",
+  "anchor": "chase sapphire preferred",
+  "products": [
+    {
+      "id": "us-amex-gold",
+      "query": "amex gold card",
+      "relativeInterest": null,
+      "rank": null
+    },
+    {
+      "id": "us-amex-blue-cash-everyday",
+      "query": "amex blue cash everyday",
+      "relativeInterest": null,
+      "rank": null
+    },
+    {
+      "id": "us-apple-card",
+      "query": "apple card credit card",
+      "relativeInterest": null,
+      "rank": null
+    },
+    {
+      "id": "us-capital-one-venture-x",
+      "query": "capital one venture x",
+      "relativeInterest": null,
+      "rank": null
+    },
+    {
+      "id": "us-chase-amazon-prime",
+      "query": "amazon prime visa",
+      "relativeInterest": null,
+      "rank": null
+    },
+    {
+      "id": "us-chase-freedom-flex",
+      "query": "chase freedom flex",
+      "relativeInterest": null,
+      "rank": null
+    },
+    {
+      "id": "us-chase-freedom-unlimited",
+      "query": "chase freedom unlimited",
+      "relativeInterest": null,
+      "rank": null
+    },
+    {
+      "id": "us-chase-sapphire-preferred",
+      "query": "chase sapphire preferred",
+      "relativeInterest": null,
+      "rank": null
+    },
+    {
+      "id": "us-discover-it-cash-back",
+      "query": "discover it cash back",
+      "relativeInterest": null,
+      "rank": null
+    },
+    {
+      "id": "us-wells-fargo-active-cash",
+      "query": "wells fargo active cash",
+      "relativeInterest": null,
+      "rank": null
+    }
+  ]
+}
