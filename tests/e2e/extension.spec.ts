@@ -62,6 +62,7 @@ test('unpacked MV3 worker loads and reports local model readiness without downlo
       model: model?.availability ? await model.availability() : 'unsupported',
     }
   })
+  console.log('Chromium extension runtime', JSON.stringify(report))
   expect(report.name).toBe('Dynamic Card Router')
   expect(report.manifestVersion).toBe(3)
   expect(['unsupported', 'unavailable', 'downloadable', 'downloading', 'available']).toContain(
