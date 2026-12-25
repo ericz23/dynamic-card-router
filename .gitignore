@@ -1,0 +1,14 @@
+node_modules/
+.output/
+.wxt/
+.pnpm-store/
+.catalog-candidates/
+.env*
+!.env.example
+playwright-report/
+test-results/
+.DS_Store
+coverage/
+*.tsbuildinfo
+*.log
+*.zip
