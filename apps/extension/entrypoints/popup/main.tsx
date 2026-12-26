@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ChevronDown, ExternalLink, Settings2, Store } from 'lucide-react'
+import { ChevronDown, ExternalLink, Store, Wallet, Pencil } from 'lucide-react'
 import { cards as builtins } from '@router/catalog'
 import { categories, type Category, type Method, type Purchase } from '@router/contracts'
-import { Brand, Modes, Ranking } from '../../ui/common'
+import { Brand, Modes, PreferredCurrency } from '../../ui/common'
+import { ThemeToggle } from '../../ui/ThemeToggle'
+import { Ranking } from '../../ui/Ranking'
+import './popup.css'
 import { catalogFor, labels, toCents, type Info, type Profile } from '../../lib/state'
 import { activeTab, openPage, send } from '../../lib/client'
 
@@ -13,6 +16,10 @@ function localTotal(minor: number, currency: string) {
 }
 
 function Popup() {
+  const [editing, setEditing] = useState(false)
+  useEffect(() => {
+    if (editing) document.getElementById('checkout-tools')?.scrollIntoView({ block: 'nearest' })
+  }, [editing])
   const [info, set] = useState<Info>()
   const [id, setId] = useState<number>()
   const [error, fail] = useState('')
@@ -96,16 +103,24 @@ function Popup() {
     void update({ amountCents })
   }
   const cards = profile ? catalogFor(profile, builtins) : builtins
-  const programs = cards
-    .filter((c) => c.unit !== 'cash' && profile?.wallet.some((a) => a.cardId === c.id))
-    .map((c) => c.program)
+  const programs = [
+    ...new Set([
+      ...cards
+        .filter((c) => c.unit !== 'cash' && profile?.wallet.some((a) => a.cardId === c.id))
+        .map((c) => c.program),
+      'Cash',
+    ]),
+  ]
   return (
     <div className="popup">
       <header className="row spread">
         <Brand />
-        <button className="link" onClick={() => openPage('options')}>
-          <Settings2 size={16} /> Wallet
-        </button>
+        <div className="row">
+          <ThemeToggle />
+          <button className="link" onClick={() => openPage('options')}>
+            <Wallet size={16} /> Wallet
+          </button>
+        </div>
       </header>
       {error && <p role="alert">{error}</p>}
       {profile &&
@@ -131,6 +146,9 @@ function Popup() {
         ) : (
           <>
             <div className="row spread merchant">
+              <span className="shop-mark">
+                <Store size={17} />
+              </span>
               <div className="grow">
                 <h2>{tab.name}</h2>
                 <small>
@@ -154,16 +172,18 @@ function Popup() {
                 }}
               >
                 <label>
-                  Total · USD
+                  {draft && <span aria-hidden>$</span>}
                   <input
+                    style={{ width: Math.max(4, Math.min(13, draft.length || 8)) + 'ch' }}
                     type="text"
                     inputMode="decimal"
                     aria-label="Total in USD"
                     value={draft}
-                    placeholder="Add total"
+                    placeholder="Add USD"
                     onBlur={submitAmount}
                     onChange={(e) => editAmount(e.target.value)}
                   />
+                  <Pencil aria-hidden size={13} />
                 </label>
               </form>
             </div>
@@ -176,20 +196,33 @@ function Popup() {
               </p>
             )}
             {tab.amountInvalidated && <p className="notice">Total changed. Check the amount again.</p>}
-            <Modes
-              compact
-              prefs={profile.prefs}
-              programs={[...new Set([...programs, 'Cash'])]}
-              onChange={(prefs) => save({ prefs })}
-            />
-            <Ranking result={result} wallet={profile.wallet} catalog={cards}>
-              <details className="adjust">
-                <summary className="row spread">
-                  <span>Correct checkout details</span>
-                  <span className="row current-method">
-                    {methodNames[actual.method]} <ChevronDown size={15} />
+            <Ranking result={result} wallet={profile.wallet} catalog={cards} />
+            <div id="checkout-tools">
+              <div className="row spread tools">
+                <Modes
+                  dropdown
+                  prefs={profile.prefs}
+                  programs={programs}
+                  onChange={(prefs) => save({ prefs })}
+                />
+                <button
+                  aria-expanded={editing}
+                  aria-controls="edit-checkout"
+                  onClick={() => setEditing(!editing)}
+                >
+                  <span>
+                    {methodNames[actual.method]}
+                    <small>Correct checkout details</small>
                   </span>
-                </summary>
+                  <ChevronDown size={14} />
+                </button>
+              </div>
+              <PreferredCurrency
+                prefs={profile.prefs}
+                programs={programs}
+                onChange={(prefs) => save({ prefs })}
+              />
+              <div className="adjust" id="edit-checkout" hidden={!editing}>
                 <label>
                   Category
                   <select
@@ -267,26 +300,29 @@ function Popup() {
                 >
                   Reset temporary edits
                 </button>
-              </details>
-            </Ranking>
-            <label className="row mute">
-              <input
-                type="checkbox"
-                checked={profile.muted.includes(tab.key)}
-                onChange={(e) =>
-                  save({
-                    muted: e.target.checked
-                      ? [...profile.muted, tab.key]
-                      : profile.muted.filter((k) => k !== tab.key),
-                  })
-                }
-              />
-              Mute checkout messages here
-            </label>
+              </div>
+            </div>
           </>
         ))}
       <div className="row spread end">
-        <small>Estimates only · Local wallet</small>
+        {profile && profile.wallet.length > 0 && tab ? (
+          <label className="row mute">
+            <input
+              type="checkbox"
+              checked={profile.muted.includes(tab.key)}
+              onChange={(e) =>
+                save({
+                  muted: e.target.checked
+                    ? [...profile.muted, tab.key]
+                    : profile.muted.filter((k) => k !== tab.key),
+                })
+              }
+            />
+            Mute checkout messages here
+          </label>
+        ) : (
+          <small>Estimates only · Local wallet</small>
+        )}
         <button className="link" onClick={() => openPage('demo')}>
           Demo <ExternalLink size={12} />
         </button>

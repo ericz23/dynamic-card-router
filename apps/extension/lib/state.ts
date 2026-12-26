@@ -61,7 +61,11 @@ export type TabState = {
   amountInvalidated?: boolean
 }
 export type Info = { profile: Profile; tab?: TabState; actual?: Purchase; result?: RankResult }
+export type Theme = 'light' | 'dark'
+export const themeFor = (value: unknown): Theme => (value === 'light' ? 'light' : 'dark')
+
 export type Display = {
+  theme: Theme
   alias: string
   netPct: number
   value: number | null

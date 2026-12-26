@@ -3,8 +3,11 @@ import { createRoot } from 'react-dom/client'
 import { ArrowLeft, RotateCcw, ShoppingBag, X } from 'lucide-react'
 import { rank, demoCards } from '@router/router'
 import type { Preferences } from '@router/contracts'
-import { Brand, Modes, Ranking } from '../../ui/common'
+import { Brand, Modes } from '../../ui/common'
+import { ThemeToggle } from '../../ui/ThemeToggle'
+import { Ranking } from '../../ui/Ranking'
 import { dollars, toCents } from '../../lib/state'
+import './demo.css'
 
 function Demo() {
   const [cap, setCap] = useState(false)
@@ -45,9 +48,12 @@ function Demo() {
     <main className="shell">
       <header className="row spread">
         <Brand />
-        <a href="options.html">
-          <ArrowLeft size={15} /> My wallet
-        </a>
+        <div className="row">
+          <ThemeToggle />
+          <a href="options.html">
+            <ArrowLeft size={15} /> My wallet
+          </a>
+        </div>
       </header>
       <div className="intro">
         <div className="eyebrow">Interactive demo</div>
@@ -130,12 +136,7 @@ function Demo() {
           )}
         </section>
         <section className="panel">
-          <Modes
-            compact
-            prefs={prefs}
-            onChange={setPrefs}
-            programs={cap ? ['Cash'] : ['Harbor', 'Atlas']}
-          />
+          <Modes prefs={prefs} onChange={setPrefs} programs={cap ? ['Cash'] : ['Harbor', 'Atlas']} />
           <Ranking result={result} wallet={wallet} catalog={group} />
         </section>
       </div>

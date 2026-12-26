@@ -1,0 +1,467 @@
+.wallet-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg);
+}
+.wallet-header nav {
+  display: flex;
+  gap: 28px;
+  align-self: stretch;
+}
+.wallet-header nav button {
+  font-size: 14px;
+  color: var(--mute);
+  border-bottom: 2px solid transparent;
+  font-weight: 500;
+}
+.wallet-header nav button:hover,
+.wallet-header nav button:focus-visible {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.demo-link {
+  color: var(--ink);
+  white-space: nowrap;
+}
+.shell:has(.wallet-header) {
+  overflow-wrap: anywhere;
+}
+.shell section,
+#catalog-search {
+  scroll-margin-top: 92px;
+}
+.wallet-intro {
+  margin: 30px 0 23px;
+  flex-wrap: wrap;
+}
+.wallet-intro h1 {
+  font-size: 32px;
+}
+.wallet-intro h1 span {
+  display: inline-block;
+  font-family: ui-monospace, monospace;
+  font-size: 17px;
+  letter-spacing: -0.03em;
+  font-weight: 450;
+  color: var(--mute);
+  margin-left: 6px;
+}
+.wallet-hint {
+  margin: 21px 0 23px;
+}
+.welcome {
+  background: linear-gradient(105deg, var(--surface), var(--raised));
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 6% 20px 25px;
+  min-height: 165px;
+  overflow: hidden;
+}
+.welcome p {
+  margin-bottom: 0;
+  max-width: 380px;
+}
+.fan {
+  width: 320px;
+  flex: none;
+  position: relative;
+  height: 112px;
+}
+.fan .card-art {
+  position: absolute;
+  top: 0;
+  left: 21%;
+  max-width: 58%;
+  box-shadow: var(--shadow);
+}
+.fan .card-art:first-child {
+  z-index: 1;
+}
+.fan .card-art:nth-child(2) {
+  transform: translate(-35%, 29%) rotate(-15deg);
+}
+.fan .card-art:nth-child(3) {
+  transform: translate(35%, 29%) rotate(15deg);
+}
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+.account {
+  min-width: 0;
+  border-radius: 14px;
+}
+summary {
+  list-style: none;
+  font-size: 14px;
+  font-weight: 600;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+.account > summary {
+  display: block;
+  padding-bottom: 4px;
+  border-radius: 15px;
+}
+.account > summary > .row {
+  margin-top: 15px;
+  gap: 6px;
+  font-size: 16px;
+  letter-spacing: -0.025em;
+}
+.account > summary svg {
+  flex: none;
+  color: var(--mute);
+}
+.account > summary:hover,
+.account[open] > summary {
+  color: var(--accent);
+}
+.account[open] > summary > .row svg {
+  transform: rotate(180deg);
+}
+.account > summary small {
+  font-weight: 450;
+  margin-top: 3px;
+  font-size: 13px;
+}
+.account-edit {
+  border-radius: 14px;
+  padding: 14px 15px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  margin-top: 10px;
+}
+.account-edit p,
+.account-base,
+.rates {
+  font-size: 13px;
+}
+.rates {
+  margin-top: 15px;
+}
+.rates summary,
+.cycle-spend summary {
+  font-size: 13px;
+  color: var(--accent);
+  list-style: disclosure-closed inside;
+}
+.rates[open] summary,
+.cycle-spend[open] summary {
+  list-style-type: disclosure-open;
+}
+.rates small {
+  font-size: 11px;
+}
+.account-edit .bottom {
+  flex-wrap: wrap;
+}
+.capitalize:first-letter {
+  text-transform: uppercase;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.pair > * {
+  min-width: 0;
+}
+.wallet-settings {
+  border-top: 1px solid var(--line);
+  padding-top: 28px;
+}
+.wallet-settings h2 {
+  font-size: 19px;
+}
+.search {
+  position: relative;
+  margin: 17px 0 7px;
+}
+.search svg {
+  position: absolute;
+  left: 13px;
+  top: 14px;
+  color: var(--mute);
+}
+.search input {
+  padding-left: 40px;
+  scroll-margin-top: 125px;
+}
+.catalog-list {
+  max-height: clamp(345px, 55vh, 545px);
+  scroll-padding-block: 10px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+  padding: 0 7px 5px;
+  margin-inline: -7px;
+}
+.catalog {
+  padding: 13px 0;
+  font-size: 14px;
+}
+.catalog + .catalog {
+  border-top: 1px solid var(--line);
+}
+.catalog small {
+  margin-top: 3px;
+}
+.catalog .add,
+.wallet-intro button,
+.custom-rate button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.add {
+  font-size: 13px;
+  min-width: 74px;
+  min-height: 34px;
+  justify-content: center;
+}
+.added {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--mute);
+}
+.empty {
+  padding: 20px 12px;
+  border: 1px dashed var(--edge);
+  text-align: center;
+  margin-top: 18px;
+  border-radius: 12px;
+}
+.empty .link {
+  margin-inline: 9px;
+}
+.device .chip {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  margin: 4px 5px 0 0;
+}
+.device .chip svg,
+.local-note svg {
+  flex: none;
+}
+.device .bottom {
+  flex-wrap: wrap;
+}
+footer {
+  font-size: 12px;
+  color: var(--mute);
+  padding: 22px 0;
+}
+footer a {
+  font-size: inherit;
+}
+.local-note {
+  gap: 7px;
+  margin-bottom: 8px;
+}
+.custom-editor,
+.editor-actions {
+  background: var(--surface);
+}
+.custom-editor #badge-hint {
+  margin-top: -7px;
+}
+.custom-editor .editor-row .icon {
+  min-height: 42px;
+}
+.editor-fields input {
+  font-variant-numeric: tabular-nums;
+}
+.custom-editor {
+  color: inherit;
+  width: min(530px, calc(100% - 24px));
+  max-height: calc(100dvh - 40px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 19px;
+  box-shadow: 0 15px 60px #122d2947;
+  overscroll-behavior: contain;
+  scroll-padding-bottom: 96px;
+}
+.custom-editor::backdrop {
+  background: #05080980;
+  backdrop-filter: blur(3px);
+}
+.custom-editor form {
+  padding: 24px 25px 0;
+}
+.custom-editor p {
+  font-size: 13px;
+  margin: 6px 0 15px;
+}
+.custom-editor label {
+  min-width: 0;
+  margin: 0;
+}
+.editor-fields,
+.editor-row {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+}
+.editor-fields small {
+  grid-column: 1 / -1;
+}
+.editor-rates {
+  margin-top: 20px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.editor-rates small {
+  margin-top: 6px;
+}
+.editor-row {
+  margin-top: 12px;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  align-items: end;
+}
+.editor-actions {
+  position: sticky;
+  bottom: 0;
+  padding: 15px 0;
+
+  border-top: 1px solid var(--line);
+}
+.custom-rate {
+  font-size: 13px;
+  padding: 5px 0;
+}
+.cycle-spend {
+  padding: 12px;
+  margin-top: 14px;
+  background: var(--raised);
+  border-radius: 9px;
+}
+.cycle-spend label {
+  margin: 0 0 5px;
+}
+@media (max-height: 800px) {
+  .custom-editor form {
+    padding-top: 14px;
+  }
+  .custom-editor p {
+    margin: 3px 0 8px;
+  }
+  .editor-fields {
+    row-gap: 7px;
+  }
+  .editor-rates {
+    margin-top: 10px;
+    padding: 9px 0;
+  }
+  .editor-actions {
+    padding: 9px 0;
+  }
+  .editor-row {
+    margin-top: 8px;
+  }
+}
+@media (max-width: 460px) {
+  .custom-editor form {
+    padding: 15px 16px 0;
+  }
+  .editor-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .editor-row {
+    gap: 7px;
+  }
+}
+
+@media (max-width: 910px) {
+  .card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wallet-header nav {
+    gap: 16px;
+  }
+}
+@media (max-width: 760px) {
+  .wallet-header {
+    flex-wrap: wrap;
+    gap: 0;
+    padding-top: 12px;
+  }
+  .wallet-header nav {
+    order: 1;
+    width: 100%;
+    min-height: 46px;
+    gap: 22px;
+  }
+  .wallet-header nav button {
+    font-size: 13px;
+  }
+  .shell section,
+  #catalog-search {
+    scroll-margin-top: 118px;
+  }
+  .catalog-list {
+    max-height: min(46vh, 400px);
+  }
+  .wallet-intro h1 {
+    font-size: 27px;
+  }
+  .fan {
+    width: 240px;
+    height: 80px;
+  }
+  .welcome {
+    padding: 17px;
+  }
+}
+@media (max-width: 590px) {
+  .card-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .account {
+    width: 100%;
+    max-width: 376px;
+    justify-self: center;
+  }
+  .fan {
+    display: none;
+  }
+  .welcome {
+    min-height: auto;
+  }
+  .wallet-intro {
+    margin: 22px 0 16px;
+  }
+  .wallet-intro > .row {
+    width: 100%;
+  }
+  .wallet-intro button {
+    flex: 1;
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+  .catalog {
+    gap: 8px;
+  }
+  .catalog .add {
+    min-width: 58px;
+    padding-inline: 5px;
+  }
+  .wallet-header .demo-link {
+    font-size: 12px;
+  }
+}
+.account .card-art {
+  box-shadow: var(--shadow);
+  transition: transform 0.2s ease;
+}
+.account > summary:hover .card-art {
+  transform: translateY(-2px);
+}

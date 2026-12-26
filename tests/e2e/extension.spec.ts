@@ -347,6 +347,98 @@ test('Sapphire Reserve and Preferred rank differently by travel booking channel'
   }
 })
 
+test('Vault switches appearance across the wallet, popup, checkout and demo without changing the wallet', async ({
+  extension,
+}, info) => {
+  const { context, origin, worker } = extension
+  const wallet = await setupWallet(extension, ['Sapphire Reserve', 'Sapphire Preferred', 'Apple Card'])
+  const toggle = (page: Page) => page.getByRole('button', { name: 'Dark mode' })
+  const expectTheme = async (page: Page, theme: 'dark' | 'light') => {
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    await expect(toggle(page)).toHaveAttribute('aria-pressed', String(theme === 'dark'))
+    await expect(page.locator('html')).toHaveCSS('color-scheme', theme)
+  }
+  const stored = () => worker.evaluate(async () => (await chrome.storage.local.get('profile')).profile)
+  const before = await stored()
+  await expectTheme(wallet, 'dark')
+  await wallet.getByRole('button', { name: 'Add card', exact: true }).click()
+  await expect(wallet.getByLabel('Search cards')).toBeFocused()
+  await wallet.getByRole('button', { name: 'Wallet', exact: true }).click()
+  const reserve = wallet.locator('details.account').filter({ hasText: 'Sapphire Reserve' })
+  await reserve.locator('summary').first().click()
+  await reserve.getByText('Reward rates', { exact: true }).click()
+  await expect(reserve.locator('.rates')).toContainText('Direct airline fare')
+  await reserve.locator('summary').first().click()
+  const screenshot = (name: string) => info.outputPath('synthetic', name + '.png')
+  await wallet.screenshot({ path: screenshot('vault-dark-wallet') })
+
+  const merchant = await context.newPage()
+  await merchant.goto(delta)
+  const suggestion = merchant.locator('[data-card-router]')
+  await expect(suggestion).toBeVisible()
+  const original = await suggestion.elementHandle()
+  await suggestion.screenshot({ path: screenshot('vault-dark-suggestion') })
+  const popup = await popupFor(extension, merchant)
+  await popup.setViewportSize({ width: 390, height: 600 })
+  await expectTheme(popup, 'dark')
+  const surface = popup.locator('.popup')
+  await expect(popup.getByTestId('winner')).toHaveText('Sapphire Reserve')
+  expect(await surface.evaluate((el) => el.scrollWidth <= 390 && el.scrollHeight <= 600)).toBe(true)
+  await surface.screenshot({ path: screenshot('vault-dark-popup') })
+  await toggle(popup).press('Enter')
+  await expectTheme(popup, 'light')
+  await expectTheme(wallet, 'light')
+  await expect.poll(() => original!.evaluate((el) => el.isConnected)).toBe(false)
+  await expect(suggestion).toHaveCount(1)
+  // The closed suggestion exposes neither checkout text nor account metadata
+  // in the storefront DOM. Display text is reviewed in the synthetic captures.
+  expect(await suggestion.evaluate((el) => el.shadowRoot)).toBeNull()
+  expect(await suggestion.evaluate((el) => el.outerHTML)).not.toMatch(
+    /Sapphire|CSR|APPL|120\.00|ROUTER_TEST/,
+  )
+  await suggestion.screenshot({ path: screenshot('vault-light-suggestion') })
+  await surface.screenshot({ path: screenshot('vault-light-popup') })
+  await popup.getByRole('button', { name: /Sapphire Reserve/ }).click()
+  await expect(popup.locator('.detail')).toContainText('1¢ per point · 480 earned')
+  await expect(popup.getByText(/Assumes no travel credit applies/)).toHaveCount(1)
+  await popup.getByRole('button', { name: /Sapphire Preferred/ }).click()
+  await expect(popup.locator('.detail')).toContainText('1¢ per point · 240 earned')
+  await popup.close()
+
+  await wallet.bringToFront()
+  await wallet.reload()
+  await expectTheme(wallet, 'light')
+  await wallet.screenshot({ path: screenshot('vault-light-wallet') })
+  const demo = await context.newPage()
+  await demo.goto(origin + '/demo.html')
+  await expectTheme(demo, 'light')
+  await toggle(wallet).click()
+  await expectTheme(wallet, 'dark')
+  await expectTheme(demo, 'dark')
+  expect(await stored()).toEqual(before)
+})
+
+test('a larger wallet ranks every card and keeps the comparison compact', async ({ extension }) => {
+  // Add the eventual winner last so a truncated ranking would give the wrong advice.
+  await setupWallet(extension, ['Sapphire Preferred', 'Apple Card', 'Active Cash', 'Sapphire Reserve'])
+  const merchant = await extension.context.newPage()
+  await merchant.goto(delta)
+  await expect(merchant.locator('[data-card-router]')).toBeVisible()
+  const popup = await popupFor(extension, merchant)
+  const winner = popup.getByTestId('winner')
+  const alternatives = popup.locator('.rank')
+  await expect(winner).toHaveText('Sapphire Reserve')
+  await expect(alternatives).toHaveCount(2)
+  await popup.getByRole('button', { name: 'Show 1 more card' }).press('Enter')
+  await expect(alternatives).toHaveCount(3)
+  await alternatives.last().getByRole('button').click()
+  await expect(alternatives.last().locator('.detail')).toBeVisible()
+  await popup.getByRole('button', { name: 'Show fewer cards' }).click()
+  await expect(alternatives).toHaveCount(2)
+  await expect(winner).toHaveText('Sapphire Reserve')
+  await expect(popup.getByLabel('Optimization mode')).toBeAttached()
+})
+
 test('custom card validates, drives a checkout and leaves the existing wallet intact', async ({
   extension,
 }, info) => {

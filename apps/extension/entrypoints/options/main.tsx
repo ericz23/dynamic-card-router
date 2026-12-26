@@ -1,14 +1,27 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowUpRight, Check, ChevronDown, Play, Plus, Search, Trash2, X } from 'lucide-react'
+import {
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  LockKeyhole,
+  Play,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react'
 import { cards } from '@router/catalog'
 import type { Account, Card } from '@router/contracts'
-import { Brand, CardIcon, Modes } from '../../ui/common'
+import { Brand, Modes } from '../../ui/common'
+import { CardArt } from '../../ui/CardArt'
+import { ThemeToggle } from '../../ui/ThemeToggle'
 import { catalogFor, currentProfile, labels, pct, type Profile } from '../../lib/state'
 import { isCustomCard, updateCustom } from '../../lib/custom'
 import { AccountRules } from './AccountRules'
 import { CustomEditor } from './CustomEditor'
 import { send } from '../../lib/client'
+import './options.css'
 
 function AccountRow({
   a,
@@ -26,20 +39,23 @@ function AccountRow({
   const [confirm, setConfirm] = useState(false)
   const custom = isCustomCard(card)
   return (
-    <details className="account">
-      <summary className="row">
-        <CardIcon card={card} />
-        <span className="grow">
+    <details className="account" name="open-card">
+      <summary>
+        <CardArt card={card} />
+        <span className="row spread">
           <b>{card.name}</b>
-          <small>
-            {custom && 'Custom · '}
-            {a.alias || card.alias} · {card.network} ·{' '}
-            {card.unit === 'cash' ? pct(card.base) : card.base + '×'} base
-          </small>
+          <ChevronDown size={17} />
         </span>
-        <ChevronDown size={16} />
+        <small>
+          {custom ? 'Custom' : card.unit === 'cash' ? 'Cash back' : card.program} ·{' '}
+          {a.alias || card.alias}
+        </small>
       </summary>
       <div className="account-edit">
+        <div className="row spread account-base">
+          {card.network} · Base rate
+          <b>{card.unit === 'cash' ? pct(card.base) : card.base + '×'}</b>
+        </div>
         {custom ? (
           <>
             <p>
@@ -84,6 +100,28 @@ function AccountRow({
         ) : (
           <>
             <p>{card.notes || 'Use the standard rate on eligible purchases.'}</p>
+            {card.rules.length > 0 && (
+              <details className="rates">
+                <summary>Reward rates</summary>
+                {card.rules.map((rule) => (
+                  <div className="row spread custom-rate" key={rule.id}>
+                    <span>
+                      {rule.label}
+                      {rule.starts && rule.ends && (
+                        <small>
+                          {rule.starts} to {rule.ends} (exclusive)
+                        </small>
+                      )}
+                    </span>
+                    <b>
+                      {rule.incremental && '+'}
+                      {card.unit === 'cash' ? pct(rule.rate) : rule.rate + '×'}
+                    </b>
+                  </div>
+                ))}
+                <small>Eligibility, caps and dates apply. Check issuer terms.</small>
+              </details>
+            )}
             <div className="pair">
               <label>
                 Badge alias
@@ -181,6 +219,12 @@ function Options() {
       ],
     })
   }
+  function goTo(id: string) {
+    // Fragment URLs would change the extension page URL verified by the worker.
+    const target = document.getElementById(id)
+    target?.scrollIntoView({ block: 'start' })
+    target?.focus({ preventScroll: true })
+  }
   const words = search.toLowerCase().trim().split(/\s+/)
   const visible = cards.filter((card) => {
     const text = [card.issuer, card.name, card.network, card.alias, card.program].join(' ').toLowerCase()
@@ -206,23 +250,94 @@ function Options() {
           close={() => setEditor(undefined)}
         />
       )}
-      <header className="row spread">
+      <header className="row spread wallet-header">
         <Brand />
-        <a href="demo.html" className="quiet">
-          <Play size={15} /> Try the demo
-        </a>
-      </header>
-      <div className="intro wallet-intro row spread">
-        <div>
-          <div className="eyebrow">Personal wallet</div>
-          <h1>Pick your cards</h1>
-          <p>Choose your cards by name. No sign-in or card numbers needed.</p>
+        <nav aria-label="Wallet sections">
+          <button onClick={() => goTo('wallet')}>Wallet</button>
+          <button onClick={() => goTo('values')}>Point values</button>
+          <button onClick={() => goTo('preferences')}>Preferences</button>
+        </nav>
+        <div className="row">
+          <a href="demo.html" className="demo-link">
+            <Play size={14} /> Try the demo
+          </a>
+          <ThemeToggle />
         </div>
-        <button className="primary" onClick={() => setEditor('new')} disabled={full}>
-          <Plus size={16} /> Add custom card
-        </button>
-      </div>
-      <div className="grid">
+      </header>
+      <section id="wallet" tabIndex={-1}>
+        <div className="wallet-intro row spread">
+          <h1>
+            Your cards <span>{String(wallet.length).padStart(2, '0')}</span>
+          </h1>
+          <div className="row">
+            <button className="quiet" onClick={() => setEditor('new')} disabled={full}>
+              Add custom card
+            </button>
+            <button className="primary" onClick={() => goTo('catalog-search')} disabled={full}>
+              <Plus size={16} /> Add card
+            </button>
+          </div>
+        </div>
+        {full && <p>Wallet full. Remove an account to add another.</p>}
+        {new Set(badges.map((value) => value?.toUpperCase())).size < badges.length && (
+          <p className="notice">Two badges match. Edit one so you can tell the cards apart.</p>
+        )}
+        {!wallet.length ? (
+          <div className="welcome">
+            <div>
+              <h2>Start with the cards you carry</h2>
+              <p>Find each card by name below. No sign-in or card numbers needed.</p>
+            </div>
+            <div className="fan" aria-hidden>
+              {['CSR', 'GOLD', 'APPL'].map((alias) => {
+                const example = cards.find((c) => c.alias === alias)
+                return example && <CardArt key={alias} card={example} />
+              })}
+            </div>
+          </div>
+        ) : (
+          <div className="card-grid">
+            {wallet.map((a) => {
+              const card = catalog.find((c) => c.id === a.cardId)
+              return card ? (
+                <AccountRow
+                  a={a}
+                  key={a.id}
+                  card={card}
+                  patch={(v) =>
+                    change({
+                      wallet: wallet.map((entry) => (entry.id === a.id ? { ...entry, ...v } : entry)),
+                    })
+                  }
+                  edit={() => setEditor(card)}
+                  remove={() => {
+                    if (isCustomCard(card)) {
+                      void change(updateCustom(profile, card))
+                      return
+                    }
+                    const stamps = { ...profile.stamps }
+                    delete stamps[a.id]
+                    change({ wallet: wallet.filter((x) => x.id !== a.id), stamps })
+                  }}
+                />
+              ) : null
+            })}
+          </div>
+        )}
+
+        <div className="row spread wallet-hint">
+          <small>
+            {wallet.length
+              ? 'Open a card to review rates and edit your settings.'
+              : 'Your wallet stays on this device.'}
+          </small>
+          <small className="saved" role="status">
+            {status === 'Saved locally' && <Check size={13} />}
+            {status}
+          </small>
+        </div>
+      </section>
+      <div className="grid wallet-settings">
         <div className="stack">
           <section className="panel">
             <div className="row spread">
@@ -235,6 +350,7 @@ function Options() {
             <div className="search">
               <Search size={17} />
               <input
+                id="catalog-search"
                 aria-label="Search cards"
                 type="search"
                 autoComplete="off"
@@ -249,7 +365,7 @@ function Options() {
                 const added = mine.includes(c)
                 return (
                   <div key={c.id} className="catalog row">
-                    <CardIcon card={c} />
+                    <CardArt card={c} mini />
                     <span className="grow">
                       <b>{c.name}</b>
                       <small>
@@ -293,12 +409,65 @@ function Options() {
               )}
             </div>
           </section>
-          <section className="panel device">
-            <h2>On this device</h2>
+        </div>
+        <div className="stack">
+          <section className="panel" id="values" tabIndex={-1}>
+            <h2>Point values</h2>
+            <p>Optimize each purchase for</p>
+            <Modes
+              prefs={prefs}
+              programs={[...programs, 'Cash']}
+              onChange={(p) => change({ prefs: p })}
+            />
             <p>
-              Card Router checks store names and order totals on this device. It skips payment fields and
-              sends no analytics.
+              {prefs.mode === 'cash'
+                ? 'Cashback uses fixed cash values, including any you enter for custom cards. Merchant eligibility may still vary.'
+                : prefs.mode === 'value'
+                  ? 'Cash equivalent compares estimated dollar values after foreign fees. Adjust your assumptions below.'
+                  : 'Earn the chosen currency first. If unavailable, fall back to the highest estimated value.'}
             </p>
+            {programs.map((program) => {
+              const c = mine.find((card) => card.program === program)!
+              if (isCustomCard(c))
+                return (
+                  <div className="row spread inline custom-rate" key={program}>
+                    {program}
+                    <button className="link" onClick={() => setEditor(c)}>
+                      {c.cpp}¢ · Edit
+                    </button>
+                  </div>
+                )
+              return (
+                <label className="row spread inline" key={program}>
+                  {program}
+                  <span>
+                    <input
+                      aria-label={program + ' cents per point'}
+                      type="number"
+                      step=".0001"
+                      min=".0001"
+                      max="1000"
+                      defaultValue={prefs.values?.[program] ?? c.cpp}
+                      onBlur={(e) => {
+                        if (e.target.validity.valid && Number(e.target.value) > 0)
+                          change({
+                            prefs: {
+                              ...prefs,
+                              values: { ...prefs.values, [program]: Number(e.target.value) },
+                            },
+                          })
+                      }}
+                    />{' '}
+                    ¢
+                  </span>
+                </label>
+              )
+            })}
+            {!!programs.length && <small>Personal estimates in cents per point or mile.</small>}
+          </section>
+          <section className="panel device" id="preferences" tabIndex={-1}>
+            <h2>Preferences</h2>
+
             <label className="row">
               <input
                 type="checkbox"
@@ -357,123 +526,13 @@ function Options() {
             </div>
           </section>
         </div>
-        <div className="stack">
-          <section className="panel">
-            <div className="row spread">
-              <h2>My wallet · {wallet.length}</h2>
-              <small className="saved" role="status">
-                {status === 'Saved locally' && <Check size={13} />}
-                {status}
-              </small>
-            </div>
-            {full && <p>Wallet full. Remove an account to add another.</p>}
-            {new Set(badges.map((value) => value?.toUpperCase())).size < badges.length && (
-              <p className="notice">Two badges match. Edit one so you can tell the cards apart.</p>
-            )}
-            {!wallet.length ? (
-              <div className="empty">Select a card from the catalog to get started.</div>
-            ) : (
-              <>
-                <p>
-                  Open a card to update its bonus settings, spending limits or fees. Balances are manual.
-                </p>
-                {wallet.map((a) => {
-                  const card = catalog.find((c) => c.id === a.cardId)
-                  return card ? (
-                    <AccountRow
-                      a={a}
-                      key={a.id}
-                      card={card}
-                      patch={(v) =>
-                        change({
-                          wallet: wallet.map((entry) =>
-                            entry.id === a.id ? { ...entry, ...v } : entry,
-                          ),
-                        })
-                      }
-                      edit={() => setEditor(card)}
-                      remove={() => {
-                        if (isCustomCard(card)) {
-                          void change(updateCustom(profile, card))
-                          return
-                        }
-                        const stamps = { ...profile.stamps }
-                        delete stamps[a.id]
-                        change({ wallet: wallet.filter((x) => x.id !== a.id), stamps })
-                      }}
-                    />
-                  ) : null
-                })}
-              </>
-            )}
-          </section>
-          <section className="panel">
-            <h2>What matters most?</h2>
-            <Modes
-              compact
-              prefs={prefs}
-              programs={[...programs, 'Cash']}
-              onChange={(p) => change({ prefs: p })}
-            />
-            <p>
-              {prefs.mode === 'cash'
-                ? 'Cashback uses fixed cash values, including any you enter for custom cards. Merchant eligibility may still vary.'
-                : prefs.mode === 'value'
-                  ? 'Cash equivalent compares estimated dollar values after foreign fees. Adjust your assumptions below.'
-                  : 'Earn the chosen currency first. If unavailable, fall back to the highest estimated value.'}
-            </p>
-            {programs.map((program) => {
-              const c = mine.find((card) => card.program === program)!
-              if (isCustomCard(c))
-                return (
-                  <div className="row spread inline custom-rate" key={program}>
-                    {program}
-                    <button className="link" onClick={() => setEditor(c)}>
-                      {c.cpp}¢ · Edit
-                    </button>
-                  </div>
-                )
-              return (
-                <label className="row spread inline" key={program}>
-                  {program}
-                  <span>
-                    <input
-                      aria-label={program + ' cents per point'}
-                      type="number"
-                      step=".0001"
-                      min=".0001"
-                      max="1000"
-                      defaultValue={prefs.values?.[program] ?? c.cpp}
-                      onBlur={(e) => {
-                        if (e.target.validity.valid && Number(e.target.value) > 0)
-                          change({
-                            prefs: {
-                              ...prefs,
-                              values: { ...prefs.values, [program]: Number(e.target.value) },
-                            },
-                          })
-                      }}
-                    />{' '}
-                    ¢
-                  </span>
-                </label>
-              )
-            })}
-            {!!programs.length && <small>Personal estimates in cents per point or mile.</small>}
-          </section>
-          <section className="panel guide">
-            <h3>Ready to try it?</h3>
-            <p>
-              Pin the extension and refresh an open store. At checkout, click the badge for the full
-              comparison.
-            </p>
-            <a href="demo.html">
-              Open offline demo <ArrowUpRight size={15} />
-            </a>
-          </section>
-        </div>
       </div>
       <footer>
+        <div className="row local-note">
+          <LockKeyhole size={14} />
+          Card Router checks stores and order totals on this device. It skips payment fields and sends no
+          analytics.
+        </div>
         Adapted from{' '}
         <a
           href="https://github.com/thedavidweng/opencard-db/tree/v0.4.5"

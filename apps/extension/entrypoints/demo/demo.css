@@ -1,0 +1,45 @@
+.intro {
+  margin: 31px 0 24px;
+}
+.intro h1 {
+  margin: 8px 0 12px;
+}
+.intro p {
+  font-size: 16px;
+}
+.switches,
+.quick {
+  display: flex;
+  gap: 9px;
+  margin: 15px 0 20px;
+}
+.demo .modes {
+  margin-top: 0;
+}
+.demo label {
+  margin-top: 22px;
+}
+.demo input {
+  font-size: 22px;
+  font-weight: 600;
+}
+.explain {
+  background: var(--raised);
+  padding: 16px 18px;
+  margin: 22px 0;
+  border-radius: 11px;
+}
+.explain p {
+  margin-bottom: 0;
+}
+.sample {
+  padding: 10px 15px;
+  background: var(--soft);
+  color: var(--accent);
+  border-radius: 11px;
+}
+@media (max-width: 460px) {
+  .switches button {
+    font-size: 12px;
+  }
+}

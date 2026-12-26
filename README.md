@@ -28,9 +28,17 @@ Load `apps/extension/.output/chrome-mv3` from the project directory. After code 
 
 In your existing checkout, run `git pull --ff-only`, `pnpm install --frozen-lockfile` and `pnpm check`. In `chrome://extensions`, reload the existing unpacked extension and refresh any open store tabs. Keeping the same directory and Chrome profile preserves your wallet. Version 0.3 reads version 0.2 profiles.
 
+## Try the Vault layout
+
+The extension starts in dark mode. Select the sun in the popup, wallet or demo to switch to light mode. Select the moon to switch back. The choice is saved on this device and applies to the checkout suggestion too. Resetting all local data restores dark mode.
+
+At checkout, the popup shows the recommended card, estimated rewards and the next two cards. If you have more, expand the list to compare the rest. Select the winner or another card to see the calculation, any fees and applicable conditions. If the amount is missing, select **Add USD** to enter an estimate. Open **Correct checkout details** to adjust the category or payment method.
+
 ## Customize your wallet
 
-Use **Wallet** to search by name, issuer or badge, or choose **Add custom card**. Give it a nickname, reward type, base rate and foreign fee. Add individual category rates as totals. For example, enter 4 for a total 4% dining reward. Points and miles accept separate estimated and fixed cash values. Custom cards cover flat and category rates. Built-in products also model features such as caps, portals, quarterly activation and membership. Keep card numbers, credentials and security codes out of every field.
+Open **Wallet** and select **Add card** to search by name, issuer or badge. Select a card under **Your cards** to review its settings. Artwork is illustrative. Use the name and badge to tell similar cards apart.
+
+For a card outside the catalog, choose **Add custom card**. Give it a nickname, reward type, base rate and foreign fee. Add individual category rates as totals. For example, enter 4 for a total 4% dining reward. Points and miles accept separate estimated and fixed cash values. Custom cards cover flat and category rates. Built-in products also model features such as caps, portals, quarterly activation and membership. Keep card numbers, credentials and security codes out of every field.
 
 For a chosen category or billing-cycle limit, expand the account to set the details you know. Calendar limits reset automatically. Enter the first day of the new period for account years and billing cycles. Without that date, update those balances manually. The extension does not track spending.
 

@@ -9,6 +9,8 @@ import {
   isMerchantHost,
   pct,
   ProfileSchema,
+  themeFor,
+  type Theme,
   type Info,
   type Profile,
   type Reply,
@@ -26,11 +28,13 @@ const edits = PurchaseSchema.pick({
 const lifetime = 15 * 60_000
 const keyFor = (tabId: number) => 'tab:' + tabId
 let cached: Profile | undefined
+let theme: Theme = 'dark'
 
 async function loadProfile() {
   if (!cached) {
-    const saved = (await chrome.storage.local.get('profile')).profile
-    cached = ProfileSchema.parse(saved ?? emptyProfile())
+    const saved = await chrome.storage.local.get(['profile', 'theme'])
+    cached = ProfileSchema.parse(saved.profile ?? emptyProfile())
+    theme = themeFor(saved.theme)
   }
   return currentProfile(cached, cards)
 }
@@ -51,10 +55,11 @@ function view(info: Info) {
   const alias = (account?.alias || c.alias).slice(0, 4)
   const warning =
     (info.tab?.amountInvalidated ? 'Order total changed. Review your estimate.' : undefined) ||
-    info.result?.warnings[0] ||
+    // Cross-card comparisons can name other accounts. Keep those inside the popup.
+    (info.result?.warnings.length ? 'Check the popup for details about this estimate.' : undefined) ||
     q.warnings[0] ||
     (info.actual?.confidence !== 'high' ? 'Estimated category. Check the popup.' : undefined)
-  return { alias, netPct: q.netPct, value: q.netCents, warning, reason: q.reasons[0] }
+  return { theme, alias, netPct: q.netPct, value: q.netCents, warning, reason: q.reasons[0] }
 }
 async function render(tabId: number, info: Info, notify = false) {
   const display = view(info)
@@ -107,6 +112,10 @@ async function handle(raw: unknown, sender: chrome.runtime.MessageSender): Promi
     if (msg.type === 'get') return { ok: true, info: quote(profile, tab) }
     if (msg.type === 'save' || msg.type === 'reset') {
       const next = msg.type === 'reset' ? emptyProfile() : ProfileSchema.parse(msg.profile)
+      if (msg.type === 'reset') {
+        await chrome.storage.local.remove('theme')
+        theme = 'dark'
+      }
       await chrome.storage.local.set({ profile: next })
       cached = next
       const current = currentProfile(next, cards)
@@ -155,6 +164,16 @@ export default defineBackground(() => {
       .then(reply)
       .catch(() => reply({ ok: false, error: 'Could not apply those details.' }))
     return true
+  })
+  chrome.storage.local.onChanged.addListener((changes) => {
+    if (!changes.theme) return
+    queue = queue
+      .then(async () => {
+        const profile = await loadProfile()
+        theme = themeFor(changes.theme.newValue)
+        await refreshTabs(profile)
+      })
+      .catch(() => undefined)
   })
   chrome.tabs.onRemoved.addListener((id) => {
     queue = queue.then(() => storeTab(id)).catch(() => undefined)

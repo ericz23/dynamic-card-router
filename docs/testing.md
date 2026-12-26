@@ -21,7 +21,7 @@ On a fresh Linux runner, use `pnpm exec playwright install --with-deps chromium 
 
 ## Browser coverage
 
-The nine standard tests use local data and intercept merchant traffic. They never require an account or submit a purchase.
+The standard tests use local data and intercept merchant traffic. They never require an account or submit a purchase.
 
 | Scenario | What must work |
 | --- | --- |
@@ -30,6 +30,8 @@ The nine standard tests use local data and intercept merchant traffic. They neve
 | Simulated checkout | Detect a total change from $120 to $300, show one suggestion, set the Prime Visa badge and keep the synthetic payment-field marker out of local and session storage. |
 | Wallet and popup | Add cards through the UI, reload saved preferences, check estimates and muting, switch the Nike recommendation with Apple Pay, keep Amazon's badge independent and clear the Nike suggestion on sign-in. |
 | Sapphire cards | Search for CSR and Chase Sapphire Reserve, add it alongside Preferred, then compare their estimates and badges on simulated Delta, Chase Travel and Expedia pages. |
+| Vault themes | Change appearance with the keyboard, check the popup at 390 × 600, expand both estimates, reload the wallet and check the demo and on-page message. Confirm the wallet data stays unchanged. |
+| Larger wallets | Add the winner last. Check that the popup shows the best three cards, expands to reveal the rest and keeps the same recommendation after collapsing. |
 | Custom cards | Start with a previous wallet, validate inputs, create a category card, check its badge and popup, edit it and delete it without disturbing the existing account. |
 | Hidden frames and currencies | Keep a recommendation on a frame-only Delta checkout, display a Spanish-formatted EUR total, enter a USD equivalent and invalidate it on a cart update. |
 | Hosted payments | Follow Nike to simulated PayPal, verify the new funding recommendation and switch back to direct payment. |
@@ -48,6 +50,10 @@ Pushes to `main` and manual runs also visit Apple's public store in a fresh prof
 The wallet test saves synthetic screenshots under `test-results/*/synthetic/`. In GitHub Actions, open the run and download **chrome-screenshots** under **Artifacts**. The workflow retains the images for seven days and uploads only captures from the simulated wallet and checkout tests.
 
 ## Manual checks before a release
+
+1. Add Sapphire Reserve, Sapphire Preferred and Apple Card to a test profile. Check that each wallet card opens its own settings. Set Ultimate Rewards to 1¢ per point.
+2. Use the simulated Delta checkout or enter a $120 total at Delta. With direct payment and Cash equivalent selected, check the Reserve estimate of $4.80. Expand the winner to check the points calculation and expand Preferred to compare. This example assumes no travel credit applies.
+3. Change the theme using the sun in the popup. Reopen the popup and check that the wallet, demo and any visible checkout suggestion are also light. Use the moon in the wallet to switch back. Check keyboard focus and visibility of the controls in both themes.
 
 Open the **Try the demo** flow from the wallet and compare the [expected results](../README.md#two-minute-test). On a US Nike product page, compare Apple Card and Active Cash. Set the merchant country to United States and switch from direct payment to Apple Pay. Verify that the badge changes. Stop before paying.
 
