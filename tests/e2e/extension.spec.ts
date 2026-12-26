@@ -78,9 +78,16 @@ test('offline demo switches among three winners and respects a dismissed cap rec
   extension,
 }) => {
   const { context, origin } = extension
+  // Chrome may reuse a newly created tab for the installation welcome page.
+  // Wait for onboarding, then use the same offline demo link as a new user.
+  const wallet = () => context.pages().find((p) => p.url() === origin + '/options.html')
+  await expect.poll(() => Boolean(wallet()), { timeout: 12_000 }).toBe(true)
+  const page = wallet()!
+  const demoLink = page.getByRole('link', { name: 'Try the demo' })
+  await expect(demoLink).toBeVisible()
   await context.setOffline(true)
-  const page = await context.newPage()
-  await page.goto(origin + '/demo.html')
+  await demoLink.click()
+  await expect(page).toHaveURL(origin + '/demo.html')
   const winner = page.getByTestId('winner')
   const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
   await expect(page.getByLabel('Order total (USD)')).toHaveValue('100')
