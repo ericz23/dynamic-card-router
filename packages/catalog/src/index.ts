@@ -1,65 +1,15 @@
 // Short US product names, reviewed eligibility predicates and corrections to
 // OpenCard DB v0.4.5 (CC BY 4.0). See docs/catalog.md for evidence and limits.
-import { CardSchema, type Card, type Category, type Rule } from '@router/contracts'
-import source from '../../../data/opencard-v0.4.5.json'
+import type { Card, Rule, Category } from '@router/contracts'
+import { card, chaseStreaming as streaming } from './factory'
+import { directAirlines as airlines, directHotels } from '@router/merchants'
+import { everydayCards } from './everyday'
+import { travelCards } from './travel'
+export const catalogVersion = '2026-12-25.4'
 
-export const catalogVersion = '2026-12-25.2'
-
-type Review = Pick<Card, 'name' | 'alias' | 'rules' | 'notes'> &
-  Partial<Pick<Card, 'program' | 'unit' | 'cpp' | 'cashCpp' | 'feePct'>>
-
-const networks: Record<string, string> = {
-  visa: 'Visa',
-  mastercard: 'Mastercard',
-  amex: 'Amex',
-  discover: 'Discover',
-}
-
-// Import only approved records. tools/catalog keeps new data in staging.
-// Tier predicates are reviewed explicitly. A missing cap never means unlimited.
-function card(id: string, review: Review): Card {
-  const record = source.find((c) => c.id === 'us-' + id)
-  if (!record) throw new Error('Missing source data for ' + id)
-  return CardSchema.parse({
-    id: record.id,
-    issuer: record.issuer,
-    network: networks[record.network],
-    source: record.source,
-    verified: '2026-12-25',
-    base: record.base,
-    feePct: record.fee,
-    unit: 'cash',
-    program: 'Cash',
-    cpp: 1,
-    cashCpp: 1,
-    ...review,
-  })
-}
-
-const airlines = ['united', 'delta', 'american-airlines', 'southwest', 'jetblue', 'alaska-airlines']
 const groceries: Category[] = ['grocery', 'online-grocery']
 const restaurants: Category[] = ['dining', 'delivery']
 const superstores = ['target', 'walmart', 'costco', 'sams-club', 'bjs']
-const streaming = [
-  'apple-music',
-  'apple-tv',
-  'disney-plus',
-  'espn-plus',
-  'fubo',
-  'max',
-  'hulu',
-  'netflix',
-  'pandora',
-  'paramount-plus',
-  'peacock',
-  'showtime',
-  'siriusxm',
-  'sling',
-  'spotify',
-  'youtube-premium',
-  'youtube-tv',
-  'vudu',
-]
 const annual = (group: string, dollars: number) => ({
   group,
   limitCents: dollars * 100,
@@ -95,7 +45,7 @@ const freedom: Rule[] = [
 const primeStores = { merchants: ['amazon', 'whole-foods', 'prime-video'], countries: ['US'] }
 const primeTravel = { portal: 'chase-travel' }
 
-export const cards: Card[] = [
+const original: Card[] = [
   card('amex-gold', {
     name: 'Amex Gold',
     alias: 'GOLD',
@@ -362,7 +312,7 @@ export const cards: Card[] = [
         label: 'Direct hotel booking',
         rate: 4,
         categories: ['hotel'],
-        merchants: ['hilton', 'marriott'],
+        merchants: directHotels,
         portal: null,
         notice: reserveCredit,
       },
@@ -396,4 +346,10 @@ export const cards: Card[] = [
     alias: 'WF',
     rules: [],
   }),
+]
+
+export const cards: Card[] = [
+  ...original,
+  ...everydayCards(card, original.find((c) => c.alias === 'DISC')!.rules),
+  ...travelCards(card),
 ]

@@ -1,18 +1,33 @@
-# M2 catalog review
+# M3 catalog review
 
-**US consumer sample · 25 December 2026 · revision 2026-12-25.2**
+**US consumer sample · 25 December 2026 · revision 2026-12-25.4**
 
-Eleven cards exercise different reward rules. This is an engineering sample. The [selection worksheet](../data/coverage.json) has eleven candidate search terms and a shared anchor. Search measurements and national ranking are pending. Existing accounts may have different terms. The extension estimates eligible purchases using issuer information, user-entered account status and the merchant signals it can observe.
+The [coverage report](coverage.md) lists every card, issuer link, conversion, foreign fee and known restriction. See [the selection review](selection.md) for US search measurements and limitations. Existing accounts may have different terms. The extension estimates eligible purchases using issuer information, user-entered account status and the merchant signals it can observe.
 
 ## Data attribution and method
 
-Adapted from [OpenCard DB v0.4.5](https://github.com/thedavidweng/opencard-db/tree/v0.4.5) by thedavidweng and contributors, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes include filtering to eleven products, extracting and renaming fields, mapping categories to predicates, correcting fees and limits and adding dated offers. No issuer artwork is included. The authors and issuers do not endorse this project.
+Adapted from [OpenCard DB v0.4.5](https://github.com/thedavidweng/opencard-db/tree/v0.4.5) by thedavidweng and contributors, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes include filtering to 50 products, extracting and renaming fields, mapping categories to predicates, correcting fees and limits and adding dated offers. No issuer artwork is included. The authors and issuers do not endorse this project.
 
 The [pinned extract](../data/opencard-v0.4.5.json) retains provider verification dates, base rates, fees and tier information for review. The [reviewed mappings](../packages/catalog/src/index.ts) use the source IDs, issuer links, networks, base rates and fees with explicit corrections. Numeric category rules come from issuer review because descriptions alone cannot determine eligibility. The runtime never interprets provider descriptions or sends wallet information to a data provider.
 
-## Product review
+## What changed in M3
 
-| Product and source | Decision for M2 |
+The 11 earlier wallet IDs are stable. The new [consumer rules](../packages/catalog/src/everyday.ts) cover 23 products and the [travel review](travel-cards.md) covers 16 co-brands. Each product in the report links to its issuer. The [tests](../tests/unit/everyday.test.ts) exercise rates, exclusions and cap transitions. Welcome offers, statement credits as spending perks, minimum redemption amounts, relationship boosts and annual card fees are outside the purchase comparison. Foreign transaction fees apply separately.
+
+| Product family | Interpretation and limits |
+| --- | --- |
+| American Express | Platinum shares a calendar-year flight limit across direct airlines and Amex Travel. Select prepaid hotel eligibility in the popup. Green covers travel, transit and restaurants. Blue Cash Preferred distinguishes US supermarkets from superstores and uses a subset of [eligible subscriptions](https://upgradedpoints.com/credit-cards/reviews/american-express-blue-cash-preferred/streaming-subscription-list/). |
+| Capital One | Venture and VentureOne use estimated travel value. Cash conversions without a verified floor stay at zero. [Savor and Quicksilver](https://www.capitalone.com/learn-grow/money-management/capital-one-quicksilver-vs-savor/) distinguish the entertainment and travel portals. Vacation rentals and activities lack a dedicated purchase category. |
+| Citi | Double Cash splits purchase and repayment rewards. Custom Cash remains available for existing accounts. Enter spending separately for each listed category. Related grocery, dining and travel categories combine for the cycle maximum. Fitness clubs and home improvement lack dedicated categories. The Costco gas tiers share a limit. |
+| Citi Strata | Travel is valued at 1¢ and cash at 0.75¢ per point for standalone [Premier](https://www.nerdwallet.com/travel/learn/citi-strata-premier-card-benefits) and [Elite](https://www.nerdwallet.com/credit-cards/learn/citi-thankyou-rewards-program) accounts. Elite uses estimated authorization time for Citi Nights, in Eastern time. Date-only inputs and guaranteed cash use ordinary dining rates. |
+| Bank of America | Standard rates exclude introductory offers. Customized Cash shares one quarterly bucket for the chosen category and grocery or wholesale purchases. The online shopping selector covers online retail. [Travel Rewards terms](https://secure.bankofamerica.com/apply-now-services/credit-cards/rest/get-disclosures/v1/usa/show-in-browser?cId=4082355&isMobile=true&locale=en_US&poCd=M5#page=3) support 1¢ toward travel or dining and 0.6¢ cash. The bank Travel Center is outside the merchant list. |
+| Wells Fargo | Autograph models selected streaming services, gas, transit, restaurants and travel. Phone plans lack a dedicated category. [Journey](https://www.nerdwallet.com/credit-cards/reviews/wells-fargo-autograph-journey) distinguishes direct airline and hotel purchases from travel agencies. Both use 1¢ per point. |
+| Discover | Student Cash Back uses the same dated rotations as Cash Back. Its source fee is missing, corrected to zero per [Discover fee information](https://stripe.com/en-ca/resources/more/discover-an-in-depth-guide). Chrome uses a combined quarterly allowance for eligible gas and restaurants. |
+| Chase and PayPal | Amazon Visa earns standard non-Prime rates. DoorDash separates direct restaurant purchases and orders placed on DoorDash. For PayPal Cashback Mastercard, the PayPal rate assumes this card actually funds the payment. |
+
+## Original product review
+
+| Product and source | Reviewed treatment |
 | --- | --- |
 | [Amex Gold](https://www.americanexpress.com/us/credit-cards/card/gold-card/) | Correct a missing $50,000 restaurant cap and a stale 2.7% foreign fee. Apply 4x at restaurants including [eligible US delivery](https://www.americanexpress.com/en-us/credit-cards/credit-intel/rose-gold-card/) within the shared limit. US supermarkets have a separate $25,000 cap. Limit direct 3x airfare to identified airlines or Amex Travel. |
 | [Blue Cash Everyday](https://www.americanexpress.com/us/credit-cards/card/blue-cash-everyday/) | Keep three separate $6,000 US limits. [Retail categories](https://www.americanexpress.com/us/rewards-info/retail.htm) exclude superstores from supermarkets and limit online retail to physical goods. Retain the [2.7% fee](https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/public-site-2026-q1-pdf-cmas/cps-lending/blue-cash-everyday-03-31-2026.pdf). |
@@ -31,7 +46,7 @@ Both Freedom products track rewards as points redeemable at 1¢ each. The [Sapph
 ## Rotations and limits
 
 - **Freedom Flex.** [Q4 2026](https://media.chase.com/news/chase-freedom-2026-q4-categories) includes eligible groceries, dining and qualifying Red Cross donations. Activation was due December 14. Eligible dining earns 7% before the shared cap is exhausted. [Q1 2027](https://media.chase.com/news/chase-freedom-2027-q1-categories) covers groceries and select streaming subscriptions with a March 14 activation deadline.
-- **Discover.** The [Q4 2026 calendar](https://www.discover.com/credit-cards/cash-back/cashback-calendar.html) covers restaurants, entertainment and utilities. [Q1 2027](https://www.capitalone.com/about/newsroom/discover-reveals-5-percent-cash-back-categories-for-q1-2027/) covers groceries, home improvement and department stores. M2 models restaurants, entertainment and groceries only. No retroactive enrollment is assumed.
+- **Discover.** The [Q4 2026 calendar](https://www.discover.com/credit-cards/cash-back/cashback-calendar.html) covers restaurants, entertainment and utilities. [Q1 2027](https://www.capitalone.com/about/newsroom/discover-reveals-5-percent-cash-back-categories-for-q1-2027/) covers groceries, home improvement and department stores. M3 models restaurants, entertainment and groceries only. No retroactive enrollment is assumed.
 - Each activation control records the user's status with their issuer. It cannot enroll them. Quarterly rules expire on April 1, 2027. Later schedules require a reviewed update. Rule windows use New York civil dates as a planning assumption. Submission and posting dates may differ.
 - Some rules require signals that the demo does not yet collect on arbitrary sites. Portal, partner and service-specific bonuses only apply to recognized identifiers. Prepaid hotel and rental distinctions, selected vacation rentals, purchases via mobile apps, EV charging, targeted offers and credits are outside this sample. The extension never infers a prepaid booking or an Apple Pay selection from the merchant name alone.
 
@@ -51,4 +66,4 @@ Source review and integration took approximately seven minutes of the December 2
 | Foreign general purchase using Flex or Active Cash | Active Cash at −$1 | Flex at $1 | [Flex](https://67.credit/card/chase-freedom-flex) still reports a 3% fee. Its May review predates Chase's September change. |
 | Confirmed gas station, Sapphire Preferred or Active Cash | Active Cash at $2 | Sapphire Preferred at $3 | [Sapphire](https://67.credit/card/chase-sapphire-preferred) includes 3x gas. |
 
-Use verified issuer terms when providers disagree. Retain manual review before expanding to fifty products. No source in this comparison is queried at checkout.
+Use verified issuer terms when providers disagree. Retain manual review when changing the selected products. No source in this comparison is queried at checkout.

@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url'
-import type { TabState } from '../../apps/extension/lib/state'
+import type { Profile, TabState } from '../../apps/extension/lib/state'
 import {
   chromium,
   expect,
@@ -196,6 +196,7 @@ async function setupWallet({ context, origin }: Extension, names: string[]) {
   const page = options()!
   const saved = () => expect(page.getByRole('status')).toHaveText('Saved locally')
   for (const name of names) {
+    await page.getByLabel('Search cards').fill(name)
     await page.getByRole('button', { name: 'Add ' + name, exact: true }).click()
     await saved()
   }
@@ -261,6 +262,8 @@ test('Chrome enables Card Router and the saved wallet drives the popup across ta
   await expect(popup.getByTestId('winner')).toHaveText('Prime Visa')
   await expect(popup.locator('.reward strong')).toHaveText('$6.00')
   await expect(popup.getByRole('button', { name: /Active Cash/ })).toContainText('$2.40')
+  await expect(popup.locator('.advantage')).toHaveText('$3.60 more than Active Cash')
+  expect(await popup.locator('.popup').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
   await popup.locator('.popup').screenshot({ path: info.outputPath('synthetic', 'amazon-popup.png') })
   console.log('QA Amazon fixture • $120 total • Prime Visa $6.00 • Active Cash $2.40 • PRME')
   await popup.getByLabel('Total in USD').fill('300')
@@ -342,6 +345,245 @@ test('Sapphire Reserve and Preferred rank differently by travel booking channel'
     await popup.close()
     console.log('QA', host, '• $120 total • Reserve', reserve, '• Preferred', preferred, '•', badge)
   }
+})
+
+test('custom card validates, drives a checkout and leaves the existing wallet intact', async ({
+  extension,
+}, info) => {
+  const { context, worker } = extension
+  const requests: string[] = []
+  context.on('request', (req) => {
+    if (/^https?:/.test(req.url())) requests.push(req.method() + ' ' + req.url())
+  })
+  const wallet = await setupWallet(extension, [])
+  // An M2 profile has no custom definitions. Keep its account ID, badge and settings.
+  const legacy: Profile = {
+    version: 1,
+    wallet: [{ id: 'existing', cardId: 'us-wells-fargo-active-cash', alias: 'OLD' }],
+    prefs: { mode: 'value' },
+    stamps: {},
+    overrides: { amazon: 'online-retail' },
+    overlays: true,
+    muted: ['nike'],
+  }
+  const saved = await wallet.evaluate(
+    (profile) => chrome.runtime.sendMessage({ type: 'save', profile }),
+    legacy,
+  )
+  expect(saved.ok).toBe(true)
+  await wallet.reload()
+  const accounts = wallet.locator('details.account')
+  await expect(accounts).toContainText('Active Cash')
+  const stored = () =>
+    worker.evaluate(async () => (await chrome.storage.local.get('profile')).profile as Profile)
+  const dialog = wallet.getByRole('dialog')
+  const save = dialog.getByRole('button', { name: 'Save card' })
+  const name = dialog.getByLabel('Card name')
+  const badge = dialog.getByLabel('Badge')
+  await wallet.getByRole('button', { name: 'Add custom card' }).click()
+  await name.fill('Card 1234')
+  await save.click()
+  await expect(dialog.getByRole('alert')).toContainText('at most two digits')
+  await name.fill('Trail rewards')
+  await badge.fill('OLD')
+  await save.click()
+  await expect(dialog.getByRole('alert')).toContainText('already in your wallet')
+  await badge.fill('TRVL')
+  await dialog.getByLabel('Network').selectOption('Visa')
+  await dialog.getByLabel('Reward type').selectOption('points')
+  await dialog.getByLabel(/Your value/).fill('1.25')
+  const addCategory = dialog.getByRole('button', { name: 'Add category' })
+  await addCategory.click()
+  await dialog.getByLabel('Category 1', { exact: true }).selectOption('airfare')
+  await addCategory.click()
+  await expect(
+    dialog.getByLabel('Category 2', { exact: true }).locator('option[value="airfare"]'),
+  ).toBeDisabled()
+  await dialog.getByRole('button', { name: 'Remove category 2' }).click()
+  const rate = dialog.getByLabel('Category rate 1')
+  await rate.fill('101')
+  await save.click()
+  await expect(dialog.getByRole('alert')).toContainText('0 to 100')
+  expect((await stored()).wallet).toEqual(legacy.wallet)
+  await rate.fill('4')
+  await save.click()
+  await expect(dialog).toHaveCount(0)
+  await wallet.reload()
+  await expect(accounts).toHaveCount(2)
+  const original = (await stored()).wallet
+  expect(original[1]).toEqual(legacy.wallet[0])
+  expect(requests).toEqual([])
+
+  const store = await context.newPage()
+  await store.goto(delta)
+  const deltaBadge = () => badgeFor(worker, 'www.delta.com')
+  await expect.poll(deltaBadge).toMatchObject({ text: 'TRVL' })
+  const popup = await popupFor(extension, store)
+  await expect(popup.getByTestId('winner')).toHaveText('Trail rewards')
+  await expect(popup.locator('.reward strong')).toHaveText('$6.00')
+  await popup.getByRole('button', { name: /Trail rewards/ }).click()
+  await expect(popup.locator('.detail')).toContainText('1.25¢ per point · 480 earned')
+  await expect(popup.locator('.detail a')).toHaveCount(0)
+  await popup.locator('.popup').screenshot({ path: info.outputPath('synthetic', 'custom-popup.png') })
+  await popup.close()
+
+  await wallet.bringToFront()
+  const custom = accounts.filter({ hasText: 'Trail rewards' })
+  await custom.locator('summary').click()
+  await custom.getByRole('button', { name: 'Edit custom card' }).click()
+  await expect(rate).toHaveValue('4')
+  await expect(dialog.getByLabel(/Your value/)).toHaveValue('1.25')
+  await dialog.screenshot({ path: info.outputPath('synthetic', 'custom-editor.png') })
+  await rate.fill('3')
+  await badge.fill('JET')
+  await save.click()
+  await expect(dialog).toHaveCount(0)
+  await expect.poll(deltaBadge).toMatchObject({ text: 'JET' })
+  expect((await stored()).wallet).toEqual(original)
+  await expect(custom.locator('.custom-rate')).toContainText('3×')
+  await custom.getByRole('button', { name: 'Delete custom card' }).click()
+  await custom.getByRole('button', { name: 'Confirm deletion' }).click()
+  await expect.poll(deltaBadge).toMatchObject({ text: 'OLD' })
+  await wallet.reload()
+  await expect(accounts).toHaveCount(1)
+  await expect(accounts).toContainText('Active Cash')
+  const { wallet: remaining, prefs, overrides, muted, custom: definitions } = await stored()
+  expect({ wallet: remaining, prefs, overrides, muted, custom: definitions }).toMatchObject({
+    wallet: legacy.wallet,
+    prefs: legacy.prefs,
+    overrides: legacy.overrides,
+    muted: legacy.muted,
+    custom: [],
+  })
+  expect(requests).toEqual(['GET ' + delta])
+})
+
+test('frame-only checkout shows rates and a changing EUR cart invalidates the manual USD total', async ({
+  extension,
+}, info) => {
+  const { context, worker } = extension
+  await setupWallet(extension, ['Sapphire Reserve', 'Active Cash'])
+  const store = await context.newPage()
+  // An empty sandbox gives srcdoc an opaque origin. No payment content is in the parent.
+  await store.route(delta, (route) =>
+    route.fulfill({
+      contentType: 'text/html; charset=utf-8',
+      body: `<!doctype html><html lang="es"><body><iframe title="Secure payment" sandbox
+      srcdoc='<p>Order total $750.00</p><input value="${marker}">'></iframe></body></html>`,
+    }),
+  )
+  await store.goto(delta)
+  expect(
+    await store.locator('iframe').evaluate((el: HTMLIFrameElement) => el.contentDocument === null),
+  ).toBe(true)
+  await expect(store.locator('[data-card-router]')).toBeVisible()
+  await expect.poll(() => badgeFor(worker, 'www.delta.com')).toMatchObject({ text: 'CSR' })
+  const { tabId } = (await badgeFor(worker, 'www.delta.com'))!
+  const state = () =>
+    worker.evaluate(
+      async (key) => (await chrome.storage.session.get(key))[key] as TabState,
+      'tab:' + tabId,
+    )
+  expect((await state()).purchase.amountCents).toBeUndefined()
+  expect(JSON.stringify(await state())).not.toContain(marker)
+  const framePopup = await popupFor(extension, store)
+  await expect(framePopup.getByTestId('winner')).toHaveText('Sapphire Reserve')
+  await expect(framePopup.locator('.reward strong')).toHaveText('4%')
+  await expect(framePopup.getByLabel('Total in USD')).toHaveValue('')
+  await framePopup.close()
+
+  await store.evaluate(() => {
+    const total = document.createElement('p')
+    total.textContent = 'Total a pagar 1.234,56 €'
+    document.body.append(total)
+  })
+  await expect.poll(state).toMatchObject({ foreignMinor: 123456, purchase: { currency: 'EUR' } })
+  const popup = await popupFor(extension, store)
+  await expect(popup.getByText(/EUR\s+1,234\.56 detected/)).toBeVisible()
+  await expect(popup.locator('.reward strong')).toHaveText('4%')
+  await popup.getByLabel('Total in USD').fill('1300')
+  await popup.getByLabel('Total in USD').press('Enter')
+  await expect(popup.locator('.reward strong')).toHaveText('$52.00')
+  await expect(popup.getByText(/Using your USD estimate/)).toBeVisible()
+  await store.locator('p').evaluate((el) => {
+    el.textContent = 'Total a pagar 1.334,56 €'
+  })
+  await expect.poll(state).toMatchObject({ foreignMinor: 133456, amountInvalidated: true })
+  expect((await state()).edits.amountCents).toBeUndefined()
+  await expect(popup.getByLabel('Total in USD')).toHaveValue('')
+  await expect(popup.getByText(/Total changed/)).toBeVisible()
+  await popup.close()
+  const changed = await popupFor(extension, store)
+  await expect(changed.getByText(/EUR\s+1,334\.56 detected/)).toBeVisible()
+  await expect(changed.getByText(/Total changed/)).toBeVisible()
+  await expect(changed.getByLabel('Total in USD')).toHaveValue('')
+  await expect(changed.locator('.reward strong')).toHaveText('4%')
+  await changed.locator('.popup').screenshot({ path: info.outputPath('synthetic', 'foreign-popup.png') })
+})
+
+test('same-tab PayPal checkout retains the merchant, replaces the total and allows a payment override', async ({
+  extension,
+}, info) => {
+  const { context, worker } = extension
+  await setupWallet(extension, ['Active Cash', 'PayPal Cashback Mastercard'])
+  const store = await context.newPage()
+  const paypal = 'https://www.paypal.com/checkoutnow'
+  await store.route(paypal, (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: merchantPage.replace('$120.00', '$90.00'),
+    }),
+  )
+  await store.goto(nike)
+  await expect.poll(() => badgeFor(worker, 'www.nike.com')).toMatchObject({ text: 'WF' })
+  const { tabId } = (await badgeFor(worker, 'www.nike.com'))!
+  await store.evaluate((url) => location.assign(url), paypal)
+  await store.waitForURL(paypal)
+  const hostedBadge = () => badgeFor(worker, 'www.paypal.com')
+  await expect.poll(hostedBadge).toMatchObject({ tabId, text: 'PP' })
+  const popup = await popupFor(extension, store)
+  await expect(popup.locator('.merchant h2')).toHaveText('Nike')
+  await expect(popup.locator('.merchant small')).toContainText('Estimated')
+  await expect(popup.getByLabel('Total in USD')).toHaveValue('90.00')
+  await expect(popup.getByTestId('winner')).toHaveText('PayPal Cashback Mastercard')
+  await expect(popup.locator('.reward strong')).toHaveText('$2.70')
+  await popup.getByText('Correct checkout details').click()
+  const method = popup.getByLabel('Payment method')
+  await expect(method).toHaveValue('paypal')
+  await popup.locator('.popup').screenshot({ path: info.outputPath('synthetic', 'paypal-popup.png') })
+  await method.selectOption('direct')
+  await expect(popup.getByTestId('winner')).toHaveText('Active Cash')
+  await expect(popup.locator('.reward strong')).toHaveText('$1.80')
+  await expect.poll(hostedBadge).toMatchObject({ tabId, text: 'WF' })
+})
+
+test('same-URL sign-in, account and receipt screens clear stale checkout results even with a total', async ({
+  extension,
+}) => {
+  const { context, worker } = extension
+  await setupWallet(extension, ['Active Cash'])
+  const store = await context.newPage()
+  await store.goto(nike)
+  const badge = () => badgeFor(worker, 'www.nike.com')
+  const heading = (title: string) =>
+    store.locator('h1').evaluate((el, title) => {
+      el.textContent = title
+    }, title)
+  const suggestion = store.locator('[data-card-router]')
+  for (const title of ['Sign in', 'My account', 'Order receipt']) {
+    await expect(suggestion).toBeVisible()
+    await expect.poll(badge).toMatchObject({ text: 'WF' })
+    const { tabId } = (await badge())!
+    await heading(title)
+    await expect(store.locator('section strong')).toHaveText('$120.00')
+    await expect(suggestion).toHaveCount(0)
+    await expect.poll(badge).toBeUndefined()
+    await expect
+      .poll(() => worker.evaluate((tabId) => chrome.action.getBadgeText({ tabId }), tabId))
+      .toBe('')
+    await heading('Checkout')
+  }
+  await expect(suggestion).toBeVisible()
 })
 
 test('public Apple Store landing page in a fresh profile', { tag: '@live' }, async ({ extension }) => {

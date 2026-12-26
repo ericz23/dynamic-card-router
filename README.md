@@ -2,7 +2,11 @@
 
 A local Chrome extension for choosing a card at checkout. Pick products by name, set your reward preferences and see a short card alias in the toolbar. Open it to compare the estimated value of every card and see why one won. You choose and enter the payment method yourself.
 
-**M2 preview** · 11 US card products · 17 mapped merchant services · 3 optimization modes · No accounts, banking connections, AI downloads or API keys required.
+**M3 preview** · 50 US rewards cards · 250 mapped merchants · Local custom cards · 3 optimization modes · No accounts, banking connections, AI downloads or API keys required.
+
+[Coverage report](docs/coverage.md) · [Card selection and search-interest ranks](docs/selection.md) · [Browser testing](docs/testing.md)
+
+The selection uses US search interest within a measured shortlist. Merchant counts describe identity matches. Of the 250 fixtures, 246 have simulated checkouts and 218 include a readable total. Real layouts and merchant coding can vary.
 
 ## Install
 
@@ -19,6 +23,16 @@ pnpm check
 ```
 
 Load `apps/extension/.output/chrome-mv3` from the project directory. After code changes, run `pnpm build`, press **Reload** on the extensions page, then refresh the merchant tab. For a local ZIP run `pnpm zip`.
+
+## Updating an existing installation
+
+In your existing checkout, run `git pull --ff-only`, `pnpm install --frozen-lockfile` and `pnpm check`. In `chrome://extensions`, reload the existing unpacked extension and refresh any open store tabs. Keeping the same directory and Chrome profile preserves your wallet. Version 0.3 reads version 0.2 profiles.
+
+## Customize your wallet
+
+Use **Wallet** to search by name, issuer or badge, or choose **Add custom card**. Give it a nickname, reward type, base rate and foreign fee. Add individual category rates as totals. For example, enter 4 for a total 4% dining reward. Points and miles accept separate estimated and fixed cash values. Custom cards cover flat and category rates. Built-in products also model features such as caps, portals, quarterly activation and membership. Keep card numbers, credentials and security codes out of every field.
+
+For a chosen category or billing-cycle limit, expand the account to set the details you know. Calendar limits reset automatically. Enter the first day of the new period for account years and billing cycles. Without that date, update those balances manually. The extension does not track spending.
 
 ## Two-minute test
 
@@ -40,7 +54,9 @@ Choose **Try the demo** from the wallet page. The demo uses synthetic accounts a
 3. Expand **Correct checkout details**, select another category and choose **Remember for this merchant**. Reopen the popup after a refresh to verify the correction. Merchant-specific rules can still take priority over the category.
 4. If you reach a recognized checkout, an on-page suggestion appears. Dismiss it with the × or mute it for this site. Stop before paying. Remove sample accounts or use **Reset all local data** before adding your own.
 
-The general shopping badge can work even if the checkout form is hidden in an iframe or uses an unfamiliar layout. Enter an order total manually when it is missing or stale. USD overrides are temporary. The popup uses direct card payment by default and lets you select another method.
+For a quick M3 check, add Sapphire Reserve and Active Cash, open Delta and then choose **Correct checkout details** to simulate another category. You can compare rewards without booking.
+
+The general shopping badge can work even if the checkout form is hidden in an iframe or uses an unfamiliar layout. Enter an order total manually when it is missing or stale. For a foreign total, the popup shows the original currency and compares rates until you enter an estimated USD equivalent. A changed checkout total clears a previous USD edit. No exchange rate is fetched. The popup uses direct card payment by default and lets you select another method.
 
 ## Scoring
 
@@ -54,7 +70,7 @@ See [card coverage and sources](docs/catalog.md) for the supported subset, [merc
 
 ## Privacy
 
-Chrome requests broad website access because the top-frame script looks for shopping cues and visible final prices. It avoids payment fields and payment frames. It does not submit purchases. The M2 build has no analytics, remote classifier, bank sync or external requests during ranking.
+Chrome requests broad website access because the top-frame script looks for shopping cues and visible final prices. It avoids payment fields and payment frames. It does not submit purchases. The M3 build has no analytics, remote classifier, bank sync or external requests during ranking.
 
 Wallet choices, estimates per point, settings and saved corrections live in local extension storage. Per-tab observations use session storage. The router stops reusing them after 15 minutes without an update. Closing a tab removes its entry. A checkout message exposes an alias and an estimate on a merchant page. Switch off **Show checkout suggestions** to use only the badge and popup. Muting hides the message and still allows classification. Manage site access through Chrome for stronger limits.
 
@@ -64,6 +80,6 @@ Run `pnpm exec playwright install chromium --no-shell` once after installing dep
 
 [Verify extension](https://github.com/ericz23/dynamic-card-router/actions/workflows/check.yml) runs on every push and pull request. Pushes to `main` and manual runs also check the public Apple Store. See [Testing](docs/testing.md) for the scenarios, screenshots and local commands.
 
-The WXT/React extension is under `apps/extension`. Independent TypeScript packages contain runtime contracts, routing, merchant logic and the card catalog. Data refresh is a manual, review-only CLI operation. The next milestones expand catalog coverage, then add background classification and optional analytics.
+The WXT/React extension is under `apps/extension`. Independent TypeScript packages contain runtime contracts, routing, merchant logic and the card catalog. Data refresh is a manual, review-only CLI operation. Background classification and opt-in analytics remain future work.
 
 The [OpenCard DB](https://github.com/thedavidweng/opencard-db/tree/v0.4.5) extract is adapted from thedavidweng and contributors under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It is filtered, normalized and corrected against issuer information as described in the catalog review. This project has no affiliation with the issuers.

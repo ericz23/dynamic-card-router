@@ -6,6 +6,7 @@
   "exports": "./src/index.ts",
   "dependencies": {
     "@router/contracts": "workspace:*",
+    "tldts": "7.0.25",
     "zod": "4.3.6"
   }
 }

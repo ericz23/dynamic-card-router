@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ArrowUpRight, ChevronDown, Check, CircleAlert, Layers2, Sparkles } from 'lucide-react'
 import type { Account, Card, Preferences, RankResult } from '@router/contracts'
 import { dollars, pct } from '../lib/state'
@@ -83,7 +83,9 @@ export function Ranking({
   result,
   catalog,
   wallet,
+  children,
 }: {
+  children?: ReactNode
   result: RankResult
   catalog: Card[]
   wallet: Account[]
@@ -96,13 +98,24 @@ export function Ranking({
       <div className="panel">
         <h3>No eligible card</h3>
         {result.warnings.join(' ') || 'Add a card in Wallet to get started.'}
+        {children}
       </div>
     )
+  // A preferred program can outrank a better cash equivalent. Only show
+  // a positive difference over the strongest net alternative.
+  const alternatives = result.ranked.filter(
+    (item) => item.accountId !== q.accountId && item.netCents != null,
+  )
+  const runner = alternatives.length
+    ? alternatives.reduce((a, b) => (a.netCents! >= b.netCents! ? a : b))
+    : undefined
+  const gain =
+    !q.tied && q.netCents != null && runner?.netCents != null ? q.netCents - runner.netCents : 0
   const notes = [...new Set([...result.warnings, ...q.warnings])]
   const alias = (id: string) => wallet.find((a) => a.id === id)?.alias
   return (
     <>
-      <div className="hero">
+      <div className="hero" aria-live="polite" aria-atomic="true">
         <div className="row spread">
           <span className="eyebrow">
             <Sparkles size={13} /> {q.tied ? 'Tied for best' : 'Recommended'}
@@ -114,7 +127,15 @@ export function Ranking({
           <strong>{q.netCents == null ? pct(q.netPct) : dollars(q.netCents)}</strong>
           <span>{q.netCents == null ? 'estimated return' : pct(q.netPct) + ' estimated net'}</span>
         </div>
-        <div className="formula">{q.reasons.join(' · ')}</div>
+        <div className="formula">
+          {q.reasons.join(' · ')}
+          {gain > 0 && runner && (
+            <div className="advantage">
+              {dollars(gain)} more than{' '}
+              {alias(runner.accountId) || catalog.find((c) => c.id === runner.cardId)?.name}
+            </div>
+          )}
+        </div>
       </div>
       {notes.length > 0 && (
         <div className="notice">
@@ -126,16 +147,17 @@ export function Ranking({
           </div>
         </div>
       )}
+      {children}
       <div className="row spread subhead">
         <h3>Compare cards</h3>
-        <span className="muted">Net value</span>
+        <span className="muted">{q.netCents == null ? 'Net rate' : 'Net value'}</span>
       </div>
       <div className="comparison">
         {result.ranked.map((item) => {
           const c = catalog.find((card) => card.id === item.cardId)!
           const chosen = q.accountId === item.accountId
           return (
-            <div className="rank" key={item.accountId}>
+            <div className="rank" data-best={chosen} key={item.accountId}>
               <button
                 className="row"
                 aria-expanded={open === item.accountId}
@@ -168,10 +190,10 @@ export function Ranking({
                     </div>
                   )}
                   {!!item.feeCents && <div>Foreign fee {dollars(item.feeCents)}</div>}
-                  <p>{item.warnings.join(' ')}</p>
-                  {c.issuer !== 'Demo' && (
+                  {item.warnings.length > 0 && <p>{item.warnings.join(' ')}</p>}
+                  {c.issuer !== 'Demo' && c.issuer !== 'Custom' && (
                     <a href={c.source} target="_blank" rel="noreferrer">
-                      Issuer terms <ArrowUpRight size={12} />
+                      Issuer terms · {c.verified} <ArrowUpRight size={12} />
                     </a>
                   )}
                 </div>

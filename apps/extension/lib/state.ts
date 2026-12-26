@@ -8,18 +8,34 @@ import {
   type RankResult,
 } from '@router/contracts'
 import { z } from 'zod'
+import { customCardSchema } from './custom'
 
 const key = z.string().min(1).max(255)
-export const ProfileSchema = z.strictObject({
-  version: z.literal(1),
-  wallet: z.array(AccountSchema).max(60),
-  prefs: PreferencesSchema,
-  stamps: z.record(key, z.record(key, z.string())),
-  overrides: z.record(key, CategorySchema),
-  overlays: z.boolean(),
-  muted: z.array(key),
-})
+export const ProfileSchema = z
+  .strictObject({
+    version: z.literal(1),
+    wallet: z.array(AccountSchema).max(60),
+    prefs: PreferencesSchema,
+    stamps: z.record(key, z.record(key, z.string())),
+    overrides: z.record(key, CategorySchema),
+    overlays: z.boolean(),
+    muted: z.array(key),
+    custom: z.array(customCardSchema).max(60).optional(),
+  })
+  .superRefine(({ wallet, custom = [] }, ctx) => {
+    const ids = new Set(custom.map((c) => c.id))
+    if (ids.size !== custom.length || new Set(wallet.map((a) => a.id)).size !== wallet.length)
+      ctx.addIssue({ code: 'custom', message: 'Duplicate card or account ID' })
+    for (const { cardId } of wallet) {
+      if (cardId.startsWith('custom-') && !ids.delete(cardId))
+        ctx.addIssue({ code: 'custom', message: 'Invalid custom account' })
+    }
+    if (ids.size) ctx.addIssue({ code: 'custom', message: 'Missing custom account' })
+  })
 export type Profile = z.infer<typeof ProfileSchema>
+export function catalogFor(profile: Profile, base: Card[]): Card[] {
+  return profile.custom?.length ? [...base, ...profile.custom] : base
+}
 export const emptyProfile = (): Profile => ({
   version: 1,
   wallet: [],
@@ -41,6 +57,8 @@ export type TabState = {
   dismissed: boolean
   updated: number
   hosted?: boolean
+  foreignMinor?: number
+  amountInvalidated?: boolean
 }
 export type Info = { profile: Profile; tab?: TabState; actual?: Purchase; result?: RankResult }
 export type Display = {
@@ -88,18 +106,31 @@ export function periodKey(time: Date, period: string, zone = 'America/New_York')
 // Missing or old period metadata must not carry an activation or cap into a new period.
 export function currentProfile(profile: Profile, cards: Card[], now = new Date()): Profile {
   const copy = structuredClone(profile)
+  const catalog = catalogFor(copy, cards)
   for (const a of copy.wallet) {
-    const card = cards.find((c) => c.id === a.cardId)
+    const card = catalog.find((c) => c.id === a.cardId)
     if (!card) continue
     const stamps = (copy.stamps[a.id] ??= {})
     const q = periodKey(now, 'quarter', card.timeZone)
     if (stamps.activation !== q) {
       delete a.activated
-      delete a.selected
       stamps.activation = q
     }
     for (const { cap } of card.rules)
       if (cap) {
+        // Account-specific periods have no inferred calendar boundary.
+        if (cap.period === 'anniversary' || cap.period === 'cycle') {
+          const reset = a.resetOn?.[cap.group]
+          const today = now.toLocaleDateString('sv-SE', {
+            timeZone: card.timeZone ?? 'America/New_York',
+          })
+          if (reset && today >= reset) {
+            if (a.remaining) delete a.remaining[cap.group]
+            if (a.resetOn) delete a.resetOn[cap.group]
+            if (cap.period === 'cycle') delete a.cycleSpend
+          }
+          continue
+        }
         const period = periodKey(now, cap.period, card.timeZone)
         if (stamps[cap.group] !== period) {
           if (a.remaining) delete a.remaining[cap.group]

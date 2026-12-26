@@ -42,6 +42,7 @@ export const PurchaseSchema = z.strictObject({
   country: country.optional(),
   method: MethodSchema,
   portal: id.optional(),
+  prepaid: z.boolean().optional(),
   confidence: z.enum(['high', 'likely', 'unknown']),
   currency: z
     .string()
@@ -72,10 +73,22 @@ export const RuleSchema = z
     // Omit for any channel. Null excludes known booking portals.
     portal: id.nullable().optional(),
     notice: z.string().trim().min(1).max(300).optional(),
+    prepaid: z.boolean().optional(),
     member: z.boolean().optional(),
     activation: z.boolean().optional(),
     selected: z.boolean().optional(),
+    onPayment: z.boolean().optional(),
+    // Router categories that the issuer counts in a single spend bucket.
+    groups: z.array(z.array(CategorySchema).min(2)).optional(),
     highest: z.boolean().optional(),
+    // Weekdays begin at Sunday = 0. The interval ends on the next issuer day.
+    overnight: z
+      .strictObject({
+        days: z.array(z.int().min(0).max(6)).nonempty(),
+        from: z.int().min(0).max(23),
+        until: z.int().min(0).max(23),
+      })
+      .optional(),
     starts: date.optional(),
     ends: date.optional(),
     activationDeadline: date.optional(),
@@ -85,6 +98,15 @@ export const RuleSchema = z
   })
   .superRefine((rule, ctx) => {
     const reject = (message: string) => ctx.addIssue({ code: 'custom', message })
+    if (rule.groups) {
+      const keys = rule.groups.flat()
+      if (
+        !(rule.selected || rule.highest) ||
+        keys.length !== new Set(keys).size ||
+        keys.some((c) => !rule.categories?.includes(c))
+      )
+        reject('Invalid or overlapping category groups')
+    }
     if (rule.starts && rule.ends && rule.ends <= rule.starts) reject('Empty reward window')
     if (
       rule.activationDeadline &&
@@ -196,6 +218,7 @@ export const AccountSchema = z.strictObject({
   activated: z.boolean().optional(),
   selected: CategorySchema.optional(),
   remaining: z.record(id, cents).optional(),
+  resetOn: z.record(id, date).optional(),
   feePct: z.number().min(0).max(100).optional(),
   cycleSpend: z.partialRecord(CategorySchema, cents).optional(),
 })

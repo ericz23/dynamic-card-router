@@ -103,6 +103,16 @@ export default defineContentScript({
           subtree: true,
           childList: true,
           characterData: true,
+          attributes: true,
+          attributeFilter: [
+            'hidden',
+            'inert',
+            'data-test',
+            'aria-hidden',
+            'data-order-total',
+            'data-testid',
+            'title',
+          ],
         })
       void inspect(true)
     }

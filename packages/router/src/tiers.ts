@@ -35,11 +35,39 @@ export function tiers(
   day: string,
   floor: boolean,
   warn: Set<string>,
+  asOf: string,
 ) {
   const applicable: Match[] = []
   const balances = new Map<string, number>()
   for (const rule of card.rules) {
     if (!matches(rule, p, day)) continue
+    if (rule.overnight) {
+      if (asOf.length === 10) {
+        warn.add('Authorization time unknown. Using the standard rate.')
+        continue
+      }
+      const hour = Number(
+        new Intl.DateTimeFormat('en-US', {
+          timeZone: card.timeZone ?? 'America/New_York',
+          hourCycle: 'h23',
+          hour: '2-digit',
+        }).format(new Date(asOf)),
+      )
+      const weekday = new Date(day + 'T00:00:00Z').getUTCDay()
+      const { days, from, until } = rule.overnight
+      if (
+        !((hour >= from && days.includes(weekday)) || (hour < until && days.includes((weekday + 6) % 7)))
+      )
+        continue
+      if (floor) {
+        warn.add('Authorization time may change. Using the standard rate.')
+        continue
+      }
+    }
+    if (rule.prepaid && !p.prepaid) {
+      warn.add('Confirm prepayment to include ' + rule.label + '.')
+      continue
+    }
     if (rule.methods && !rule.methods.includes(p.method)) {
       if (p.method === 'unknown') warn.add('Confirm the payment method for ' + rule.label + '.')
       continue
@@ -57,7 +85,17 @@ export function tiers(
       }
       continue
     }
-    if (rule.selected && account.selected !== p.category) {
+    if (rule.onPayment) {
+      warn.add(
+        floor
+          ? 'Extra reward on repayment excluded.'
+          : 'Includes the additional reward earned when you pay the balance.',
+      )
+      if (floor) continue
+    }
+    const bucket = (category: Purchase['category']) =>
+      rule.groups?.find((g) => g.includes(category)) ?? [category]
+    if (rule.selected && (!account.selected || !bucket(p.category).includes(account.selected))) {
       if (!account.selected) warn.add('Set your bonus category to include ' + rule.label + '.')
       continue
     }
@@ -90,8 +128,10 @@ export function tiers(
         )
         if (floor) continue
       } else {
-        previousMax = Math.max(0, ...rule.categories!.map((c) => account.cycleSpend?.[c] ?? 0))
-        start = previousMax - (account.cycleSpend[p.category] ?? 0)
+        const spent = (category: Purchase['category']) =>
+          bucket(category).reduce((sum, c) => sum + (account.cycleSpend?.[c] ?? 0), 0)
+        previousMax = Math.max(0, ...rule.categories!.map(spent))
+        start = previousMax - spent(p.category)
       }
     }
 
@@ -108,7 +148,7 @@ export function tiers(
         )
         if (floor) continue
       }
-      const left = Math.min(cap.limitCents, known ?? cap.limitCents)
+      const left = Math.min(cap.limitCents - (previousMax ?? 0), known ?? cap.limitCents)
       // At 5% a 200-cent reward cap covers 4,000 cents of spend.
       const capacity =
         cap.basis === 'rewards'

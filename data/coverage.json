@@ -1,77 +1,717 @@
 {
-  "status": "Unranked engineering sample. Collect the search interest series before expanding in M3.",
-  "method": "US web searches. Divide each series total by the common anchor total within the same batch. Use the anchor with up to four other queries. Flag sparse or ambiguous names.",
+  "status": "M3 US rewards cohort. Search-interest ranks apply to 50 supported products within a measured shortlist of 51 reward variants.",
+  "method": "Pairwise US Google Trends Web Search, all categories. Divide the sum of 53 weekly indices by the sum for the shared anchor in that chart. When at least 9 weeks are zero, use the secondary ratio times the bridge score. Break ties by product ID.",
   "geo": "US",
   "start": "2025-12-01",
   "end": "2026-11-30",
-  "source": "https://trends.google.com/trends/explore?geo=US",
-  "anchor": "chase sapphire preferred",
+  "source": "https://trends.google.com/trends/explore?date=2025-12-01%202026-11-30&geo=US",
+  "anchor": "Chase Sapphire Preferred",
+  "reviewed": "2026-12-25",
+  "weeklyRows": 53,
+  "firstWeek": "2025-11-30",
+  "lastWeek": "2026-11-29",
+  "bridgeQuery": "amex blue cash preferred",
+  "scope": "US personal credit and charge cards with ongoing rewards. Searches overlap product families and measure attention. Cardholder counts and Rankt wallet additions were unavailable.",
+  "outsideChecks": [
+    {
+      "query": "capital one platinum",
+      "anchor": "chase sapphire preferred",
+      "anchorSum": 2582,
+      "sum": 640,
+      "zeroWeeks": 0,
+      "relativeInterest": 0.24786987,
+      "excluded": "No ongoing purchase rewards to optimize."
+    },
+    {
+      "id": "us-chase-instacart-mastercard",
+      "query": "instacart mastercard",
+      "relativeInterest": 0.00338118,
+      "aliases": [
+        "chase instacart mastercard"
+      ],
+      "anchorSum": 2581,
+      "sum": 4,
+      "zeroWeeks": 49,
+      "bridge": {
+        "anchorSum": 4001,
+        "sum": 172,
+        "zeroWeeks": 33
+      },
+      "excluded": "Lowest measured reward query. Replaced by Citi Strata Elite."
+    }
+  ],
   "products": [
     {
       "id": "us-amex-gold",
       "query": "amex gold card",
-      "relativeInterest": null,
-      "rank": null
+      "relativeInterest": 0.4021697,
+      "rank": 8,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 1038,
+      "zeroWeeks": 0,
+      "flags": [
+        "ambiguous"
+      ]
     },
     {
       "id": "us-amex-blue-cash-everyday",
       "query": "amex blue cash everyday",
-      "relativeInterest": null,
-      "rank": null
+      "relativeInterest": 0.07245254,
+      "rank": 24,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 187,
+      "zeroWeeks": 0,
+      "flags": []
     },
     {
       "id": "us-apple-card",
       "query": "apple card credit card",
-      "relativeInterest": null,
-      "rank": null
+      "relativeInterest": 1.27702441,
+      "rank": 2,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 3296,
+      "zeroWeeks": 0,
+      "flags": [
+        "ambiguous"
+      ]
     },
     {
       "id": "us-capital-one-venture-x",
       "query": "capital one venture x",
-      "relativeInterest": null,
-      "rank": null
+      "relativeInterest": 0.56760945,
+      "rank": 6,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 1465,
+      "zeroWeeks": 0,
+      "flags": []
     },
     {
       "id": "us-chase-amazon-prime",
       "query": "amazon prime visa",
-      "relativeInterest": null,
-      "rank": null
+      "relativeInterest": 0.15497869,
+      "rank": 13,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 400,
+      "zeroWeeks": 0,
+      "flags": []
     },
     {
       "id": "us-chase-freedom-flex",
       "query": "chase freedom flex",
-      "relativeInterest": null,
-      "rank": null
+      "relativeInterest": 0.13173189,
+      "rank": 14,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 340,
+      "zeroWeeks": 0,
+      "flags": []
     },
     {
       "id": "us-chase-freedom-unlimited",
       "query": "chase freedom unlimited",
-      "relativeInterest": null,
-      "rank": null
+      "relativeInterest": 0.39364587,
+      "rank": 9,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 1016,
+      "zeroWeeks": 0,
+      "flags": []
     },
     {
       "id": "us-chase-sapphire-preferred",
-      "query": "chase sapphire preferred",
-      "relativeInterest": null,
-      "rank": null
+      "query": "Chase Sapphire Preferred",
+      "relativeInterest": 1.0,
+      "rank": 5,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 2581,
+      "zeroWeeks": 0,
+      "flags": [
+        "anchor"
+      ]
     },
     {
       "id": "us-chase-sapphire-reserve",
-      "query": "chase sapphire reserve",
-      "relativeInterest": null,
-      "rank": null
+      "query": "Chase Sapphire Reserve",
+      "relativeInterest": 1.19101124,
+      "rank": 3,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 3074,
+      "zeroWeeks": 0,
+      "flags": []
     },
     {
       "id": "us-discover-it-cash-back",
       "query": "discover it cash back",
-      "relativeInterest": null,
-      "rank": null
+      "relativeInterest": 0.06044169,
+      "rank": 29,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 156,
+      "zeroWeeks": 0,
+      "flags": [
+        "ambiguous"
+      ]
     },
     {
       "id": "us-wells-fargo-active-cash",
       "query": "wells fargo active cash",
-      "relativeInterest": null,
-      "rank": null
+      "relativeInterest": 0.10228594,
+      "rank": 18,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 264,
+      "zeroWeeks": 0,
+      "flags": []
+    },
+    {
+      "id": "us-amex-platinum",
+      "query": "amex platinum",
+      "relativeInterest": 1.72783389,
+      "rank": 1,
+      "aliases": [],
+      "anchorSum": 1782,
+      "sum": 3079,
+      "zeroWeeks": 0,
+      "flags": [
+        "ambiguous"
+      ]
+    },
+    {
+      "id": "us-amex-green",
+      "query": "amex green",
+      "relativeInterest": 0.12127083,
+      "rank": 16,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 313,
+      "zeroWeeks": 0,
+      "flags": [
+        "ambiguous"
+      ]
+    },
+    {
+      "id": "us-amex-blue-cash-preferred",
+      "query": "amex blue cash preferred",
+      "relativeInterest": 0.07865169,
+      "rank": 23,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 203,
+      "zeroWeeks": 0,
+      "flags": []
+    },
+    {
+      "id": "us-capital-one-venture",
+      "query": "capital one venture",
+      "relativeInterest": 1.00736149,
+      "rank": 4,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 2600,
+      "zeroWeeks": 0,
+      "flags": [
+        "ambiguous"
+      ]
+    },
+    {
+      "id": "us-capital-one-ventureone",
+      "query": "capital one ventureone",
+      "relativeInterest": 0.02363425,
+      "rank": 39,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 61,
+      "zeroWeeks": 2,
+      "flags": []
+    },
+    {
+      "id": "us-capital-one-savor",
+      "query": "capital one savor",
+      "relativeInterest": 0.29872143,
+      "rank": 10,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 771,
+      "zeroWeeks": 0,
+      "flags": [
+        "ambiguous"
+      ]
+    },
+    {
+      "id": "us-capital-one-quicksilver",
+      "query": "capital one quicksilver",
+      "relativeInterest": 0.24757846,
+      "rank": 11,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 639,
+      "zeroWeeks": 0,
+      "flags": [
+        "ambiguous"
+      ]
+    },
+    {
+      "id": "us-citi-double-cash",
+      "query": "citi double cash",
+      "relativeInterest": 0.19914762,
+      "rank": 12,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 514,
+      "zeroWeeks": 0,
+      "flags": []
+    },
+    {
+      "id": "us-citi-custom-cash",
+      "query": "citi custom cash",
+      "relativeInterest": 0.11545912,
+      "rank": 17,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 298,
+      "zeroWeeks": 0,
+      "flags": [
+        "legacy"
+      ]
+    },
+    {
+      "id": "us-citi-costco-anywhere-visa-card-by-citi",
+      "query": "citi costco card",
+      "relativeInterest": 0.45796203,
+      "rank": 7,
+      "aliases": [
+        "citi costco anywhere visa card by citi"
+      ],
+      "anchorSum": 2581,
+      "sum": 1182,
+      "zeroWeeks": 0,
+      "flags": [
+        "ambiguous"
+      ]
+    },
+    {
+      "id": "us-citi-strata-premier",
+      "query": "citi strata premier",
+      "relativeInterest": 0.09686168,
+      "rank": 19,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 250,
+      "zeroWeeks": 0,
+      "flags": []
+    },
+    {
+      "id": "us-bank-of-america-customized-cash-rewards",
+      "query": "bank of america customized cash rewards",
+      "relativeInterest": 0.03758233,
+      "rank": 34,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 97,
+      "zeroWeeks": 0,
+      "flags": [
+        "ambiguous"
+      ]
+    },
+    {
+      "id": "us-bank-of-america-unlimited-cash-rewards",
+      "query": "bank of america unlimited cash rewards",
+      "relativeInterest": 0.01937234,
+      "rank": 43,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 50,
+      "zeroWeeks": 3,
+      "flags": [
+        "ambiguous",
+        "tie"
+      ]
+    },
+    {
+      "id": "us-bank-of-america-travel-rewards",
+      "query": "bank of america travel rewards",
+      "relativeInterest": 0.06276637,
+      "rank": 27,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 162,
+      "zeroWeeks": 0,
+      "flags": [
+        "ambiguous"
+      ]
+    },
+    {
+      "id": "us-bank-of-america-premium-rewards",
+      "query": "bank of america premium rewards",
+      "relativeInterest": 0.03022084,
+      "rank": 36,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 78,
+      "zeroWeeks": 1,
+      "flags": [
+        "ambiguous"
+      ]
+    },
+    {
+      "id": "us-wells-fargo-autograph",
+      "query": "wells fargo autograph",
+      "relativeInterest": 0.12282061,
+      "rank": 15,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 317,
+      "zeroWeeks": 0,
+      "flags": [
+        "ambiguous"
+      ]
+    },
+    {
+      "id": "us-wells-fargo-autograph-journey",
+      "query": "wells fargo autograph journey",
+      "relativeInterest": 0.01468453,
+      "rank": 45,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 44,
+      "zeroWeeks": 9,
+      "bridge": {
+        "anchorSum": 4001,
+        "sum": 747,
+        "zeroWeeks": 3
+      },
+      "flags": [
+        "sparse"
+      ]
+    },
+    {
+      "id": "us-discover-it-student-cash-back",
+      "query": "discover it student",
+      "relativeInterest": 0.06935296,
+      "rank": 25,
+      "aliases": [
+        "discover it student cash back"
+      ],
+      "anchorSum": 2581,
+      "sum": 179,
+      "zeroWeeks": 0,
+      "flags": [
+        "ambiguous"
+      ]
+    },
+    {
+      "id": "us-discover-it-chrome",
+      "query": "discover it chrome",
+      "relativeInterest": 0.02053468,
+      "rank": 41,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 53,
+      "zeroWeeks": 0,
+      "flags": []
+    },
+    {
+      "id": "us-chase-doordash-rewards-mastercard",
+      "query": "doordash mastercard",
+      "relativeInterest": 0.01431103,
+      "rank": 46,
+      "aliases": [
+        "chase doordash rewards mastercard"
+      ],
+      "anchorSum": 2581,
+      "sum": 42,
+      "zeroWeeks": 13,
+      "bridge": {
+        "anchorSum": 4001,
+        "sum": 728,
+        "zeroWeeks": 1
+      },
+      "flags": [
+        "sparse",
+        "low-volume-tail"
+      ]
+    },
+    {
+      "id": "us-citi-strata-elite",
+      "query": "citi strata elite",
+      "anchor": "chase sapphire preferred",
+      "anchorSum": 2582,
+      "sum": 205,
+      "zeroWeeks": 0,
+      "relativeInterest": 0.07939582,
+      "rank": 22,
+      "aliases": [],
+      "flags": []
+    },
+    {
+      "id": "us-chase-amazon-visa",
+      "query": "chase amazon visa",
+      "relativeInterest": 0.08020147,
+      "rank": 21,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 207,
+      "zeroWeeks": 0,
+      "flags": [
+        "ambiguous"
+      ]
+    },
+    {
+      "id": "us-synchrony-paypal-cashback-mastercard",
+      "query": "paypal cashback mastercard",
+      "relativeInterest": 0.02208446,
+      "rank": 40,
+      "aliases": [
+        "synchrony paypal cashback mastercard"
+      ],
+      "anchorSum": 2581,
+      "sum": 57,
+      "zeroWeeks": 3,
+      "flags": []
+    },
+    {
+      "id": "us-amex-delta-skymiles-blue",
+      "query": "delta skymiles blue",
+      "relativeInterest": 0.02014723,
+      "rank": 42,
+      "aliases": [
+        "amex delta skymiles blue"
+      ],
+      "anchorSum": 2581,
+      "sum": 52,
+      "zeroWeeks": 4,
+      "flags": []
+    },
+    {
+      "id": "us-amex-delta-skymiles-gold",
+      "query": "delta skymiles gold",
+      "relativeInterest": 0.06315382,
+      "rank": 26,
+      "aliases": [
+        "amex delta skymiles gold"
+      ],
+      "anchorSum": 2581,
+      "sum": 163,
+      "zeroWeeks": 0,
+      "flags": [
+        "ambiguous"
+      ]
+    },
+    {
+      "id": "us-amex-delta-skymiles-platinum",
+      "query": "delta skymiles platinum",
+      "relativeInterest": 0.06082914,
+      "rank": 28,
+      "aliases": [
+        "amex delta skymiles platinum"
+      ],
+      "anchorSum": 2581,
+      "sum": 157,
+      "zeroWeeks": 0,
+      "flags": [
+        "ambiguous"
+      ]
+    },
+    {
+      "id": "us-amex-delta-skymiles-reserve",
+      "query": "delta skymiles reserve",
+      "relativeInterest": 0.05656722,
+      "rank": 30,
+      "aliases": [
+        "amex delta skymiles reserve"
+      ],
+      "anchorSum": 2581,
+      "sum": 146,
+      "zeroWeeks": 0,
+      "flags": [
+        "ambiguous"
+      ]
+    },
+    {
+      "id": "us-amex-hilton-honors",
+      "query": "amex hilton honors",
+      "relativeInterest": 0.04300659,
+      "rank": 33,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 111,
+      "zeroWeeks": 0,
+      "flags": [
+        "ambiguous"
+      ]
+    },
+    {
+      "id": "us-amex-hilton-honors-surpass",
+      "query": "hilton surpass",
+      "relativeInterest": 0.04649361,
+      "rank": 32,
+      "aliases": [
+        "amex hilton honors surpass"
+      ],
+      "anchorSum": 2581,
+      "sum": 120,
+      "zeroWeeks": 0,
+      "flags": []
+    },
+    {
+      "id": "us-amex-hilton-honors-aspire",
+      "query": "hilton aspire",
+      "relativeInterest": 0.09259977,
+      "rank": 20,
+      "aliases": [
+        "amex hilton honors aspire"
+      ],
+      "anchorSum": 2581,
+      "sum": 239,
+      "zeroWeeks": 0,
+      "flags": []
+    },
+    {
+      "id": "us-chase-marriott-bonvoy-boundless",
+      "query": "marriott bonvoy boundless",
+      "relativeInterest": 0.03487021,
+      "rank": 35,
+      "aliases": [
+        "chase marriott bonvoy boundless"
+      ],
+      "anchorSum": 2581,
+      "sum": 90,
+      "zeroWeeks": 0,
+      "flags": []
+    },
+    {
+      "id": "us-amex-marriott-bonvoy-brilliant",
+      "query": "marriott bonvoy brilliant",
+      "relativeInterest": 0.02712127,
+      "rank": 37,
+      "aliases": [
+        "amex marriott bonvoy brilliant"
+      ],
+      "anchorSum": 2581,
+      "sum": 70,
+      "zeroWeeks": 4,
+      "flags": []
+    },
+    {
+      "id": "us-chase-world-of-hyatt",
+      "query": "chase world of hyatt",
+      "relativeInterest": 0.02518404,
+      "rank": 38,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 65,
+      "zeroWeeks": 0,
+      "flags": []
+    },
+    {
+      "id": "us-chase-ihg-premier",
+      "query": "chase ihg premier",
+      "relativeInterest": 0.00684099,
+      "rank": 48,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 15,
+      "zeroWeeks": 38,
+      "bridge": {
+        "anchorSum": 4001,
+        "sum": 348,
+        "zeroWeeks": 16
+      },
+      "flags": [
+        "ambiguous",
+        "sparse",
+        "low-volume-tail"
+      ]
+    },
+    {
+      "id": "us-chase-united-explorer",
+      "query": "chase united explorer",
+      "relativeInterest": 0.05462999,
+      "rank": 31,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 141,
+      "zeroWeeks": 0,
+      "flags": []
+    },
+    {
+      "id": "us-chase-united-gateway",
+      "query": "chase united gateway",
+      "relativeInterest": 0.00371536,
+      "rank": 50,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 4,
+      "zeroWeeks": 49,
+      "bridge": {
+        "anchorSum": 4001,
+        "sum": 189,
+        "zeroWeeks": 31
+      },
+      "flags": [
+        "sparse",
+        "low-volume-tail"
+      ]
+    },
+    {
+      "id": "us-chase-united-quest",
+      "query": "chase united quest",
+      "relativeInterest": 0.01937234,
+      "rank": 44,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 50,
+      "zeroWeeks": 3,
+      "flags": [
+        "tie"
+      ]
+    },
+    {
+      "id": "us-chase-southwest-plus",
+      "query": "chase southwest plus",
+      "relativeInterest": 0.00507177,
+      "rank": 49,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 7,
+      "zeroWeeks": 46,
+      "bridge": {
+        "anchorSum": 4001,
+        "sum": 258,
+        "zeroWeeks": 26
+      },
+      "flags": [
+        "ambiguous",
+        "sparse",
+        "low-volume-tail"
+      ]
+    },
+    {
+      "id": "us-chase-southwest-priority",
+      "query": "chase southwest priority",
+      "relativeInterest": 0.00959311,
+      "rank": 47,
+      "aliases": [],
+      "anchorSum": 2581,
+      "sum": 25,
+      "zeroWeeks": 28,
+      "bridge": {
+        "anchorSum": 4001,
+        "sum": 488,
+        "zeroWeeks": 8
+      },
+      "flags": [
+        "ambiguous",
+        "sparse",
+        "low-volume-tail"
+      ]
     }
   ]
 }

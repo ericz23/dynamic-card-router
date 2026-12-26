@@ -21,7 +21,7 @@ On a fresh Linux runner, use `pnpm exec playwright install --with-deps chromium 
 
 ## Browser coverage
 
-The five standard tests use local data and intercept merchant traffic. They never require an account or submit a purchase.
+The nine standard tests use local data and intercept merchant traffic. They never require an account or submit a purchase.
 
 | Scenario | What must work |
 | --- | --- |
@@ -30,6 +30,12 @@ The five standard tests use local data and intercept merchant traffic. They neve
 | Simulated checkout | Detect a total change from $120 to $300, show one suggestion, set the Prime Visa badge and keep the synthetic payment-field marker out of local and session storage. |
 | Wallet and popup | Add cards through the UI, reload saved preferences, check estimates and muting, switch the Nike recommendation with Apple Pay, keep Amazon's badge independent and clear the Nike suggestion on sign-in. |
 | Sapphire cards | Search for CSR and Chase Sapphire Reserve, add it alongside Preferred, then compare their estimates and badges on simulated Delta, Chase Travel and Expedia pages. |
+| Custom cards | Start with a previous wallet, validate inputs, create a category card, check its badge and popup, edit it and delete it without disturbing the existing account. |
+| Hidden frames and currencies | Keep a recommendation on a frame-only Delta checkout, display a Spanish-formatted EUR total, enter a USD equivalent and invalidate it on a cart update. |
+| Hosted payments | Follow Nike to simulated PayPal, verify the new funding recommendation and switch back to direct payment. |
+| Same-page changes | Replace a checkout with a sign-in, account or receipt view. Verify the suggestion and badge clear. |
+
+Run `pnpm coverage:report` to regenerate [the report](coverage.md) when updating mappings. `pnpm catalog:audit` fails on stale output. The report never includes private custom cards or user observations.
 
 The popup test opens the extension's own popup page in a background tab so the store stays active. Check toolbar placement and native popup sizing manually on a desktop browser.
 

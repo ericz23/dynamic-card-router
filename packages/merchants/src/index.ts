@@ -1,134 +1,65 @@
-import type { Category } from '@router/contracts'
-import { checkoutSignals, showsSignIn } from './signals'
+import { getDomain } from 'tldts'
+import { type Merchant, merchantCoverage } from './catalog'
+import { checkoutSignals, showsPrivatePage } from './signals'
 
-export type Merchant = {
-  id: string
-  name: string
-  category: Category
-  confidence: 'high' | 'likely' | 'unknown'
-  country?: string
-  portal?: string
-}
+export {
+  merchantCoverage,
+  directAirlines,
+  directHotels,
+  directCarRentals,
+  type Merchant,
+} from './catalog'
 
 export type Observation = {
   merchant: Merchant
   checkout: boolean
-  /** Only present for USD. No exchange rate is assumed. */
+  /** USD cents alone can be used for dollar thresholds. */
   amountCents?: number
+  /** Display and change detection only. No currency conversion is implied. */
+  foreignMinor?: number
   currency?: string
   hosted?: boolean
 }
 
-type Mapping = Merchant & { domains: string[]; route?: RegExp }
+// Keep the contract narrow. Never send the source host, path or catalog row.
+type Route = { prefix: string; merchant: Merchant }
+const index = new Map<string, Route[]>()
+function register(merchant: Merchant, address: string) {
+  const slash = address.indexOf('/')
+  const host = slash < 0 ? address : address.slice(0, slash)
+  const prefix = slash < 0 ? '' : address.slice(slash)
+  const routes = index.get(host) ?? []
+  routes.push({ prefix, merchant })
+  index.set(host, routes)
+}
+for (const row of merchantCoverage) {
+  const { id, name, category, confidence, portal, country } = row
+  const merchant: Merchant = {
+    id,
+    name,
+    category,
+    confidence,
+    ...(portal && { portal }),
+    ...(country && { country }),
+  }
+  for (const url of [row.url, ...row.aliases]) register(merchant, url.slice('https://'.length))
+}
 
-// Explicit shopping hosts. Do not give a marketplace's name to arbitrary
-// subdomains, third-party sellers, sign-in providers or documentation.
-const merchants: Mapping[] = [
-  {
-    domains: ['amazon.com'],
-    id: 'amazon',
-    name: 'Amazon',
-    category: 'online-retail',
-    confidence: 'likely',
-    country: 'US',
-  },
-  {
-    domains: ['target.com'],
-    id: 'target',
-    name: 'Target',
-    category: 'retail',
-    confidence: 'high',
-    country: 'US',
-  },
-  {
-    domains: ['walmart.com'],
-    id: 'walmart',
-    name: 'Walmart',
-    category: 'retail',
-    confidence: 'high',
-    country: 'US',
-  },
-  {
-    domains: ['apple.com'],
-    route: /^\/(?:shop|store|checkout)(?:\/|$)/,
-    id: 'apple',
-    name: 'Apple',
-    category: 'online-retail',
-    confidence: 'high',
-    country: 'US',
-  },
-  { domains: ['nike.com'], id: 'nike', name: 'Nike', category: 'online-retail', confidence: 'high' },
-  {
-    domains: ['doordash.com'],
-    id: 'doordash',
-    name: 'DoorDash',
-    category: 'delivery',
-    confidence: 'likely',
-  },
-  {
-    domains: ['ubereats.com'],
-    id: 'uber-eats',
-    name: 'Uber Eats',
-    category: 'delivery',
-    confidence: 'likely',
-  },
-  {
-    domains: ['instacart.com'],
-    id: 'instacart',
-    name: 'Instacart',
-    category: 'online-grocery',
-    confidence: 'likely',
-  },
-  {
-    domains: ['wholefoodsmarket.com'],
-    id: 'whole-foods',
-    name: 'Whole Foods Market',
-    category: 'online-grocery',
-    confidence: 'likely',
-    country: 'US',
-  },
-  {
-    domains: ['united.com'],
-    id: 'united',
-    name: 'United Airlines',
-    category: 'airfare',
-    confidence: 'high',
-  },
-  {
-    domains: ['delta.com'],
-    id: 'delta',
-    name: 'Delta Air Lines',
-    category: 'airfare',
-    confidence: 'high',
-  },
-  { domains: ['hilton.com'], id: 'hilton', name: 'Hilton', category: 'hotel', confidence: 'high' },
-  { domains: ['marriott.com'], id: 'marriott', name: 'Marriott', category: 'hotel', confidence: 'high' },
-  { domains: ['expedia.com'], id: 'expedia', name: 'Expedia', category: 'travel', confidence: 'likely' },
-  {
-    domains: ['chasetravel.com', 'travel.chase.com'],
-    id: 'chase-travel',
-    name: 'Chase Travel',
-    category: 'travel',
-    confidence: 'high',
-    portal: 'chase-travel',
-  },
-  {
-    domains: ['netflix.com'],
-    id: 'netflix',
-    name: 'Netflix',
-    category: 'streaming',
-    confidence: 'high',
-  },
-  {
-    domains: ['spotify.com'],
-    id: 'spotify',
-    name: 'Spotify',
-    category: 'streaming',
-    confidence: 'high',
-  },
+// Services share a seller but get distinct IDs for rules and manual corrections.
+// None of these variants increase the 250-merchant count.
+const streaming: [string, string, ...string[]][] = [
+  ['prime-video', 'Prime Video', 'amazon.com/gp/video', 'amazon.com/primevideo', 'primevideo.com'],
+  ['amazon-music', 'Amazon Music', 'music.amazon.com'],
+  ['apple-music', 'Apple Music', 'music.apple.com', 'apple.com/apple-music'],
+  ['apple-tv', 'Apple TV', 'tv.apple.com', 'apple.com/apple-tv-plus', 'apple.com/apple-tv'],
+  ['youtube-premium', 'YouTube Premium', 'youtube.com/premium'],
 ]
+for (const [id, name, ...hosts] of streaming) {
+  for (const host of hosts) register({ id, name, category: 'streaming', confidence: 'likely' }, host)
+}
+for (const routes of index.values()) routes.sort((a, b) => b.prefix.length - a.prefix.length)
 
-const blockedSites = [
+const blockedSites = new Set([
   'chase.com',
   'citi.com',
   'capitalone.com',
@@ -136,11 +67,15 @@ const blockedSites = [
   'americanexpress.com',
   'bankofamerica.com',
   'wellsfargo.com',
+  'wellsfargorewards.com',
   'usbank.com',
   'vanguard.com',
   'fidelity.com',
-  'appleid.apple.com',
-  'account.apple.com',
+  'schwab.com',
+  'synchrony.com',
+  'barclaysus.com',
+  'amex.com',
+  'citibank.com',
   'icloud.com',
   'outlook.com',
   'proton.me',
@@ -149,14 +84,27 @@ const blockedSites = [
   'google.com',
   'epic.com',
   'mychart.org',
-]
+])
 const privateHost =
-  /(?:^|\.)(?:auth|accounts?|login|signin|bank(?:ing)?|securebanking|health|mail|webmail|email|portal|mychart|pharmacy|medical|patient|inbox)(?:\.|$)/
+  /(?:^|\.)(?:appleid|auth|accounts?|login|signin|bank(?:ing)?|securebanking|health|mail|webmail|email|portal|mychart|pharmacy|medical|patient|inbox|sso|oauth|prescriptions?|rx)(?:\.|$)/
 const privatePath =
-  /(?:^|[/.])(?:log[-_]?in|sign[-_]?(?:in|out|up)|oauth\d*|auth(?:enticate|orize)?|password|register|profile|accounts?|my-?account|banking|wallet|settings|inbox|mail|health|pharmacy|patients?|orders|order[-_]?(?:history|details|confirmation)|receipts?|confirmation|thank[-_]?you|success|completed?|billing[-_]?history)(?:[/.\-_]|$)/
+  /(?:^|[/.])(?:log[-_]?in|sign[-_]?(?:in|out|up)|sso|oauth\d*|auth(?:enticate|orize)?|password|register|profile|accounts?|my-?account|banking|wallet|settings|inbox|mail|health|pharmacy|patients?|rx|prescriptions?|orders|order[-_]?(?:history|details|received|confirmation|placed|success|complete|status)|receipts?|confirmation|confirmed|thank[-_]?you|thanks|success|completed?|billing[-_]?history|invoices?|manage[-_]?booking|mis[-_]pedidos|mi[-_]cuenta|iniciar[-_]sesion|gracias|connexion|mon[-_]compte|mein[-_]konto)(?:[/.\-_]|$)/
 const paymentPath =
-  /(?:^|\/)(?:checkouts?|pay|payment|purchase|place-order|review-order|onepage|buy\/spc|gp\/buy|book\/review)(?:\/|$|\.)/
+  /(?:^|\/)(?:checkouts?|pay|payment|purchase|place-order|review-order|onepage|buy\/spc|gp\/buy|book\/review|pago|finalizar-compra|paiement|kasse)(?:\/|$|\.)/
 const paypalPath = /^\/(?:checkoutnow|checkout|webapps\/hermes)(?:\/|$)/
+
+// Exact public shopping surfaces on issuer-owned domains. All other bank
+// pages stay excluded even when a URL resembles another checkout.
+function publicPortal(host: string, path: string) {
+  return (
+    host === 'travel.chase.com' ||
+    host === 'entertainment.capitalone.com' ||
+    (['www.americanexpress.com', 'americanexpress.com', 'consumer-travel.americanexpress.com'].includes(
+      host,
+    ) &&
+      /^\/en-us\/travel(?:\/|$)/.test(path))
+  )
+}
 
 function locationInfo(input: string) {
   try {
@@ -164,36 +112,65 @@ function locationInfo(input: string) {
     const host = url.hostname.toLowerCase().replace(/\.$/, '')
     if (
       !['https:', 'http:'].includes(url.protocol) ||
-      !host.includes('.') ||
       url.username ||
       url.password ||
-      /^[\d.]+$/.test(host) ||
-      host.includes(':') ||
-      /\.(?:local|localhost|internal|lan|arpa|onion)$/.test(host)
+      /\.(?:local|localhost|internal|lan|arpa|onion)$/.test(host) ||
+      privateHost.test(host)
+    )
+      return null
+    const site = getDomain(host, { allowPrivateDomains: true })
+    if (!site) return null
+
+    // Strip query strings and fragment data. Support only fragments that
+    // unambiguously describe an in-page route.
+    const pathname = decodeURIComponent(url.pathname).toLowerCase()
+    const hashPath = /^#!?\//.test(url.hash)
+      ? decodeURIComponent(url.hash.replace(/^#!/, '').replace(/^#/, '').split('?')[0]).toLowerCase()
+      : ''
+    const path = pathname + hashPath
+    if (privatePath.test(path) || (blockedSites.has(site) && !publicPortal(host, pathname))) return null
+
+    const paypal =
+      ['paypal.com', 'www.paypal.com', 'secure.paypal.com'].includes(host) && paypalPath.test(path)
+    const stripe = host === 'checkout.stripe.com' || host === 'buy.stripe.com'
+    const shopPay = host === 'shop.app' && /^\/pay(?:\/|$)/.test(path)
+    if (
+      (site === 'paypal.com' && !paypal) ||
+      (site === 'stripe.com' && !stripe) ||
+      (site === 'shop.app' && !shopPay)
     )
       return null
 
-    // Fragments are ignored except for path-based SPA routing. Neither path
-    // nor query or fragment is ever included in the observation.
-    const hashPath = /^#!?\//.test(url.hash)
-      ? url.hash.replace(/^#!/, '').replace(/^#/, '').split('?')[0]
-      : ''
-    const path = decodeURIComponent(url.pathname + hashPath).toLowerCase()
-    const domain = host.replace(/^(?:www\d*|m|shop|checkout|secure\d*\.store)\./, '')
-    const isPayPal = domain === 'paypal.com' && paypalPath.test(path)
-    const isStripe = host === 'checkout.stripe.com' || host === 'buy.stripe.com'
-    if (privateHost.test(host) || privatePath.test(path)) return null
-    if (
-      domain !== 'travel.chase.com' &&
-      blockedSites.some((site) => host === site || host.endsWith('.' + site))
-    )
-      return null
-    if ((!isPayPal && /(^|\.)paypal\.com$/.test(host)) || (!isStripe && /(^|\.)stripe\.com$/.test(host)))
-      return null
-    return { domain, path, hosted: isPayPal || isStripe }
+    // Look up exact hosts first. Permit a single common storefront prefix,
+    // never a suffix match or a user-controlled subdomain of a public host.
+    let domain = host
+    if (!index.has(host) && host !== site) {
+      domain = host.replace(/^(?:www\d*|m|shop|checkout)\./, '')
+      if (site === 'apple.com' && /^secure\d*\.store\.apple\.com$/.test(host)) domain = 'apple.com'
+    }
+    return { domain, path, hosted: paypal || stripe || shopPay }
   } catch {
     return null
   }
+}
+
+function lookup(domain: string, path: string): Merchant | undefined {
+  const base = index
+    .get(domain)
+    ?.find(({ prefix }) => !prefix || path === prefix || path.startsWith(prefix + '/'))?.merchant
+  if (
+    !base ||
+    base.category !== 'travel' ||
+    (!base.portal && !['booking', 'expedia', 'priceline', 'hotels-com'].includes(base.id))
+  )
+    return base
+  // On mixed booking sites the provider is known but the itinerary is not.
+  // Only a single unambiguous service token can refine a generic travel match.
+  const flight = /\/(?:book-)?(?:flights?|airfare|air)(?:\/|\.|$)/.test(path)
+  const hotel = /\/(?:book-)?(?:hotels?|stays?|lodging)(?:\/|\.|$)/.test(path)
+  const car = /\/(?:book-)?(?:cars?|car-rentals?|rental-cars?)(?:\/|\.|$)/.test(path)
+  if (Number(flight) + Number(hotel) + Number(car) !== 1) return base
+  return { ...base, category: flight ? 'airfare' : hotel ? 'hotel' : 'car-rental', confidence: 'likely' }
 }
 
 export function isExcluded(url: string): boolean {
@@ -202,27 +179,15 @@ export function isExcluded(url: string): boolean {
 
 export function inspectPage(url: string, doc: Document): Observation | null {
   const info = locationInfo(url)
-  if (!info || showsSignIn(doc)) return null
+  if (!info || showsPrivatePage(doc)) return null
   const { domain, path, hosted } = info
-  const match = merchants.find(
-    (row) => row.domains.includes(domain) && (!row.route || row.route.test(path)),
-  )
-  const merchant: Merchant = match
-    ? {
-        id: match.id,
-        name: match.name,
-        category: match.category,
-        confidence: match.confidence,
-        ...(match.country && { country: match.country }),
-        ...(match.portal && { portal: match.portal }),
-      }
-    : {
-        id: 'unknown',
-        name: hosted ? 'Hosted checkout' : 'Unknown store',
-        category: 'other',
-        confidence: 'unknown',
-      }
-
+  const match = lookup(domain, path)
+  const merchant: Merchant = match ?? {
+    id: 'unknown',
+    name: hosted ? 'Hosted checkout' : 'Unknown store',
+    category: 'other',
+    confidence: 'unknown',
+  }
   const signals = checkoutSignals(doc, hosted || (!!match && paymentPath.test(path)))
   if (!match && !signals.shopping && !hosted) return null
   return { merchant, checkout: signals.checkout, ...signals.total, ...(hosted && { hosted: true }) }

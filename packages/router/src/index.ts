@@ -29,7 +29,7 @@ function quoteFor(card: Card, account: Account, input: RankInput, day: string, v
     warnings.add('Foreign fee unknown. Estimate excludes it.')
   if (fee && !purchase.country) warnings.add('Assumes domestic purchase. Foreign fee may apply.')
   const feePct = purchase.country && purchase.country !== 'US' ? (fee ?? 0) : 0
-  const bands = tiers(card, account, purchase, day, floor || verifiedOnly, warnings)
+  const bands = tiers(card, account, purchase, day, floor || verifiedOnly, warnings, input.asOf)
   const known = purchase.amountCents !== undefined
   const amount = purchase.amountCents ?? 100
   const slices: QuoteSlice[] = []

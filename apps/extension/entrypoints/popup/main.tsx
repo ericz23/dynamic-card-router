@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ChevronDown, ExternalLink, Settings2, Store } from 'lucide-react'
-import { cards } from '@router/catalog'
+import { cards as builtins } from '@router/catalog'
 import { categories, type Category, type Method, type Purchase } from '@router/contracts'
 import { Brand, Modes, Ranking } from '../../ui/common'
-import { labels, toCents, type Info, type Profile } from '../../lib/state'
+import { catalogFor, labels, toCents, type Info, type Profile } from '../../lib/state'
 import { activeTab, openPage, send } from '../../lib/client'
+
+function localTotal(minor: number, currency: string) {
+  const format = new Intl.NumberFormat('en-US', { style: 'currency', currency, currencyDisplay: 'code' })
+  return format.format(minor / 10 ** (format.resolvedOptions().maximumFractionDigits ?? 2))
+}
 
 function Popup() {
   const [info, set] = useState<Info>()
@@ -22,6 +27,43 @@ function Popup() {
       })
       .catch(() => fail('Reopen the extension to try again.'))
   }, [])
+  // A cart may update while the popup stays open. Only replace the draft
+  // when the observed price changes, never on background focus refreshes.
+  useEffect(() => {
+    if (id == null) return
+    let active = true
+    function sync(changes: Record<string, chrome.storage.StorageChange>, area: string) {
+      const change = changes['tab:' + id]
+      if (area !== 'session' || !change) return
+      const before = change.oldValue as Info['tab'],
+        after = change.newValue as Info['tab']
+      if (
+        before &&
+        after &&
+        before.doc === after.doc &&
+        before.key === after.key &&
+        before.checkout === after.checkout &&
+        before.foreignMinor === after.foreignMinor &&
+        before.purchase.currency === after.purchase.currency &&
+        before.purchase.amountCents === after.purchase.amountCents
+      )
+        return
+      void send({ type: 'get', tabId: id })
+        .then((next) => {
+          if (!active) return
+          set(next)
+          editAmount(next.actual?.amountCents == null ? '' : (next.actual.amountCents / 100).toFixed(2))
+        })
+        .catch(() => {
+          if (active) fail('Reopen the extension to refresh the total.')
+        })
+    }
+    chrome.storage.onChanged.addListener(sync)
+    return () => {
+      active = false
+      chrome.storage.onChanged.removeListener(sync)
+    }
+  }, [id])
   async function action(msg: object) {
     try {
       set(await send({ ...msg, tabId: id }))
@@ -31,6 +73,13 @@ function Popup() {
     }
   }
   const { tab, profile, result, actual } = info ?? {}
+  const methodNames: Record<Method, string> = {
+    direct: 'Direct card',
+    'apple-pay': 'Apple Pay',
+    paypal: 'PayPal',
+    wallet: 'Other wallet',
+    unknown: 'Unknown',
+  }
   function save(diff: Partial<Profile>) {
     if (info) set({ ...info, profile: { ...info.profile, ...diff } })
     return action({ type: 'save', profile: { ...profile, ...diff } })
@@ -46,6 +95,7 @@ function Popup() {
       editAmount((tab.purchase.amountCents / 100).toFixed(2))
     void update({ amountCents })
   }
+  const cards = profile ? catalogFor(profile, builtins) : builtins
   const programs = cards
     .filter((c) => c.unit !== 'cash' && profile?.wallet.some((a) => a.cardId === c.id))
     .map((c) => c.program)
@@ -84,7 +134,16 @@ function Popup() {
               <div className="grow">
                 <h2>{tab.name}</h2>
                 <small>
-                  {labels[actual.category]} · {actual.confidence === 'high' ? 'Matched' : 'Estimated'}
+                  {labels[actual.category]} ·{' '}
+                  <span
+                    className={
+                      tab.edits.category || profile.overrides[tab.key] ? 'corrected' : actual.confidence
+                    }
+                  >
+                    {tab.edits.category || profile.overrides[tab.key]
+                      ? 'Corrected'
+                      : { high: 'Matched', likely: 'Estimated', unknown: 'Unknown' }[actual.confidence]}
+                  </span>
                 </small>
               </div>
               <form
@@ -95,96 +154,121 @@ function Popup() {
                 }}
               >
                 <label>
-                  USD
+                  Total · USD
                   <input
                     type="text"
                     inputMode="decimal"
                     aria-label="Total in USD"
                     value={draft}
-                    placeholder="Total"
+                    placeholder="Add total"
                     onBlur={submitAmount}
                     onChange={(e) => editAmount(e.target.value)}
                   />
                 </label>
               </form>
             </div>
+            {tab.foreignMinor != null && tab.purchase.currency && (
+              <p className="foreign-total">
+                {localTotal(tab.foreignMinor, tab.purchase.currency)} detected.{' '}
+                {actual.amountCents == null
+                  ? 'Enter a USD estimate to compare caps.'
+                  : 'Using your USD estimate.'}
+              </p>
+            )}
+            {tab.amountInvalidated && <p className="notice">Total changed. Check the amount again.</p>}
             <Modes
               compact
               prefs={profile.prefs}
               programs={[...new Set([...programs, 'Cash'])]}
               onChange={(prefs) => save({ prefs })}
             />
-            <Ranking result={result} wallet={profile.wallet} catalog={cards} />
-            <details className="adjust">
-              <summary className="row spread">
-                Correct checkout details <ChevronDown size={16} />
-              </summary>
-              <label>
-                Category
-                <select
-                  aria-label="Category"
-                  value={actual.category}
-                  onChange={(e) => update({ category: e.target.value as Category })}
-                >
-                  {categories.map((c) => (
-                    <option value={c} key={c}>
-                      {labels[c]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="row">
-                <input
-                  type="checkbox"
-                  checked={profile.overrides[tab.key] === actual.category}
-                  disabled={tab.hosted && actual.merchant === 'unknown'}
-                  onChange={(e) => {
-                    const overrides = { ...profile.overrides }
-                    if (e.target.checked) overrides[tab.key] = actual.category
-                    else delete overrides[tab.key]
-                    void save({ overrides })
+            <Ranking result={result} wallet={profile.wallet} catalog={cards}>
+              <details className="adjust">
+                <summary className="row spread">
+                  <span>Correct checkout details</span>
+                  <span className="row current-method">
+                    {methodNames[actual.method]} <ChevronDown size={15} />
+                  </span>
+                </summary>
+                <label>
+                  Category
+                  <select
+                    aria-label="Category"
+                    value={actual.category}
+                    onChange={(e) => update({ category: e.target.value as Category })}
+                  >
+                    {categories.map((c) => (
+                      <option value={c} key={c}>
+                        {labels[c]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="row">
+                  <input
+                    type="checkbox"
+                    checked={profile.overrides[tab.key] === actual.category}
+                    disabled={tab.hosted && actual.merchant === 'unknown'}
+                    onChange={(e) => {
+                      const overrides = { ...profile.overrides }
+                      if (e.target.checked) overrides[tab.key] = actual.category
+                      else delete overrides[tab.key]
+                      void save({ overrides })
+                    }}
+                  />
+                  Remember for this merchant
+                </label>
+                <label>
+                  Payment method
+                  <select
+                    aria-label="Payment method"
+                    value={actual.method}
+                    onChange={(e) => update({ method: e.target.value as Method })}
+                  >
+                    {Object.entries(methodNames).map(([method, name]) => (
+                      <option key={method} value={method}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {actual.portal === 'amex-travel' && actual.category === 'hotel' && (
+                  <label className="row">
+                    <input
+                      type="checkbox"
+                      checked={!!actual.prepaid}
+                      onChange={(e) => update({ prepaid: e.target.checked })}
+                    />
+                    Prepaid hotel booking
+                  </label>
+                )}
+                <label>
+                  Merchant location
+                  <select
+                    aria-label="Merchant location"
+                    value={actual.country ?? ''}
+                    onChange={(e) => update({ country: e.target.value || undefined })}
+                  >
+                    <option value="">Automatic</option>
+                    <option value="US">United States</option>
+                    <option value="ZZ">Outside US</option>
+                  </select>
+                </label>
+                <button
+                  className="link bottom"
+                  onClick={() => {
+                    editAmount(
+                      tab.purchase.amountCents == null
+                        ? ''
+                        : (tab.purchase.amountCents / 100).toFixed(2),
+                    )
+                    void action({ type: 'edit', doc: tab.doc, key: tab.key, edits: {} })
                   }}
-                />
-                Remember for this merchant
-              </label>
-              <label>
-                Payment method
-                <select
-                  aria-label="Payment method"
-                  value={actual.method}
-                  onChange={(e) => update({ method: e.target.value as Method })}
                 >
-                  <option value="direct">Direct card</option>
-                  <option value="apple-pay">Apple Pay</option>
-                  <option value="paypal">PayPal</option>
-                  <option value="wallet">Other wallet</option>
-                  <option value="unknown">Unknown</option>
-                </select>
-              </label>
-              <label>
-                Merchant location
-                <select
-                  aria-label="Merchant location"
-                  value={actual.country ?? ''}
-                  onChange={(e) => update({ country: e.target.value || undefined })}
-                >
-                  <option value="">Automatic</option>
-                  <option value="US">United States</option>
-                  <option value="ZZ">Outside US</option>
-                </select>
-              </label>
-              <button
-                className="link bottom"
-                onClick={() => {
-                  editAmount(
-                    tab.purchase.amountCents == null ? '' : (tab.purchase.amountCents / 100).toFixed(2),
-                  )
-                  void action({ type: 'edit', doc: tab.doc, key: tab.key, edits: {} })
-                }}
-              >
-                Reset temporary edits
-              </button>
-            </details>
+                  Reset temporary edits
+                </button>
+              </details>
+            </Ranking>
             <label className="row mute">
               <input
                 type="checkbox"

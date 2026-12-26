@@ -176,7 +176,7 @@ describe('total extraction', () => {
     ['£2.35', 'GBP'],
     ['$18.24 CAD', 'CAD'],
     ['CA$18', 'CAD'],
-  ])('retains %s as currency only', (amount, currency) => {
+  ])('retains %s without converting to USD', (amount, currency) => {
     const result = visit('<p>Grand total ' + amount + '</p>')
     expect(result?.currency).toBe(currency)
     expect(result?.amountCents).toBeUndefined()

@@ -10,11 +10,11 @@ const offer = z.object({
   network: z.string(),
   country: z.literal('us'),
   segment: z.literal('personal'),
-  status: z.literal('active'),
+  status: z.enum(['active', 'discontinued']),
   type: z.enum(['credit', 'charge']),
   official_url: z.url({ protocol: /^https$/ }),
   last_verified: z.iso.date(),
-  fx_fee: z.object({ percent: rate }),
+  fx_fee: z.object({ percent: rate.nullable() }),
   rewards: z.object({
     rate_type: z.enum(['cashback_percent', 'points_multiplier', 'miles_multiplier']),
     base_rate: z.object({ points_per_dollar: rate }),
@@ -26,7 +26,14 @@ const offer = z.object({
           .object({
             amount: z.int().positive(),
             currency: z.literal('USD'),
-            period: z.enum(['calendar_year', 'quarter']),
+            period: z.enum([
+              'calendar_year',
+              'quarter',
+              'billing_cycle',
+              'account_year',
+              'account_anniversary_year',
+              'year',
+            ]),
           })
           .nullable(),
       }),
@@ -34,7 +41,11 @@ const offer = z.object({
   }),
 })
 
-export type Extract = (typeof reviewed)[number]
+type Row = (typeof reviewed)[number]
+export type Extract = Omit<Row, 'tiers' | 'fee'> & {
+  fee: number | null
+  tiers: Array<Row['tiers'][number]>
+}
 export const ids = worksheet.products.map((product) => product.id)
 
 // Normalize the selected variants only. An unreadable field is a review
@@ -50,6 +61,8 @@ export function project(raw: unknown): Extract[] {
     const pinned = reviewed.find((product) => product.id === id)
     if (
       !pinned ||
+      (card.status !== 'active' && id !== 'us-citi-custom-cash') ||
+      (card.fx_fee.percent === null && pinned.fee !== null) ||
       card.network !== pinned.network ||
       card.rewards.rate_type !== pinned.unit ||
       card.issuer !== pinned.issuer ||

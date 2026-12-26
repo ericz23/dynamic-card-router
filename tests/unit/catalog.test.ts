@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { cards } from '@router/catalog'
 import { rank } from '@router/router'
 import type { Account, Preferences, Purchase } from '@router/contracts'
+import evidence from '../../data/coverage.json'
 import pinned from '../../data/opencard-v0.4.5.json'
 import { changes, ids, project } from '../../tools/catalog/provider'
 
@@ -29,9 +30,24 @@ const feed = () =>
 describe('catalog import', () => {
   it('reproduces the selected catalog even with unrelated rows and shuffled input', () => {
     expect(cards.map((c) => c.id)).toEqual(ids)
-    expect(new Set(ids).size).toBe(11)
+    expect(new Set(ids).size).toBe(50)
     expect(project([null, ...feed().reverse(), { id: 'us-unselected' }])).toEqual(pinned)
     expect(changes(project(feed()))).toEqual([])
+  })
+  it('reproduces the frozen search ordering from chart sums including sparse queries', () => {
+    const bridge = evidence.products.find((p) => p.query === evidence.bridgeQuery)!
+    const byInterest = [...evidence.products].sort(
+      (a, b) => b.relativeInterest - a.relativeInterest || a.id.localeCompare(b.id),
+    )
+    for (const [index, p] of byInterest.entries()) {
+      expect(p.rank).toBe(index + 1)
+      expect(p.anchorSum).toBeGreaterThan(0)
+      if (p.zeroWeeks >= 9) expect(p.bridge).toBeDefined()
+      const score = p.bridge
+        ? ((p.bridge.sum / p.bridge.anchorSum) * bridge.sum) / bridge.anchorSum
+        : p.sum / p.anchorSum
+      expect(p.relativeInterest).toBeCloseTo(score, 8)
+    }
   })
   it('quarantines modified fee, cap and reward fields without changing bundled rules', () => {
     const input = feed()

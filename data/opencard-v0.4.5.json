@@ -324,5 +324,1100 @@
     "unit": "cashback_percent",
     "base": 2,
     "tiers": []
+  },
+  {
+    "id": "us-amex-platinum",
+    "name": "The Platinum Card®",
+    "issuer": "American Express",
+    "network": "amex",
+    "source": "https://www.americanexpress.com/us/credit-cards/card/platinum/",
+    "checked": "2026-07-24",
+    "fee": 0,
+    "unit": "points_multiplier",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Flights booked directly with airlines or through American Express Travel",
+        "rate": 5,
+        "cap": {
+          "amount": 500000,
+          "currency": "USD",
+          "period": "calendar_year"
+        }
+      },
+      {
+        "label": "Prepaid hotels booked on American Express Travel",
+        "rate": 5,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-amex-green",
+    "name": "American Express® Green Card",
+    "issuer": "American Express",
+    "network": "amex",
+    "source": "https://www.americanexpress.com/us/credit-cards/card/green/",
+    "checked": "2026-07-23",
+    "fee": 0,
+    "unit": "points_multiplier",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Eligible travel (airfare, hotels, cruises, car rentals, Amex Travel, etc.)",
+        "rate": 3,
+        "cap": null
+      },
+      {
+        "label": "Eligible transit (trains, rideshare, ferries, tolls, parking, buses, subways)",
+        "rate": 3,
+        "cap": null
+      },
+      {
+        "label": "Restaurants",
+        "rate": 3,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-amex-blue-cash-preferred",
+    "name": "Blue Cash Preferred® Card",
+    "issuer": "American Express",
+    "network": "amex",
+    "source": "https://www.americanexpress.com/us/credit-cards/card/blue-cash-preferred/",
+    "checked": "2026-07-24",
+    "fee": 2.7,
+    "unit": "cashback_percent",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "U.S. supermarkets",
+        "rate": 6,
+        "cap": {
+          "amount": 6000,
+          "currency": "USD",
+          "period": "calendar_year"
+        }
+      },
+      {
+        "label": "Select U.S. streaming subscriptions",
+        "rate": 6,
+        "cap": null
+      },
+      {
+        "label": "Transit",
+        "rate": 3,
+        "cap": null
+      },
+      {
+        "label": "U.S. gas stations",
+        "rate": 3,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-capital-one-venture",
+    "name": "Capital One Venture Rewards Credit Card",
+    "issuer": "Capital One",
+    "network": "visa",
+    "source": "https://www.capitalone.com/credit-cards/venture/",
+    "checked": "2026-07-25",
+    "fee": 0,
+    "unit": "miles_multiplier",
+    "base": 2,
+    "tiers": [
+      {
+        "label": "Hotels and rental cars booked through Capital One Travel",
+        "rate": 5,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-capital-one-ventureone",
+    "name": "Capital One VentureOne Rewards Credit Card",
+    "issuer": "Capital One",
+    "network": "visa",
+    "source": "https://www.capitalone.com/credit-cards/ventureone/",
+    "checked": "2026-07-24",
+    "fee": 0,
+    "unit": "miles_multiplier",
+    "base": 1.25,
+    "tiers": [
+      {
+        "label": "Capital One Entertainment purchases",
+        "rate": 5,
+        "cap": null
+      },
+      {
+        "label": "Hotels and rental cars booked through Capital One Travel",
+        "rate": 5,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-capital-one-savor",
+    "name": "Capital One Savor Cash Rewards Credit Card",
+    "issuer": "Capital One",
+    "network": "mastercard",
+    "source": "https://www.capitalone.com/credit-cards/savor/",
+    "checked": "2026-12-04",
+    "fee": 0,
+    "unit": "cashback_percent",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Eligible purchases through Capital One Entertainment",
+        "rate": 8,
+        "cap": null
+      },
+      {
+        "label": "Hotels, vacation rentals and rental cars booked through Capital One Travel",
+        "rate": 5,
+        "cap": null
+      },
+      {
+        "label": "Grocery stores (excluding superstores like Walmart and Target), dining, entertainment, and popular streaming services",
+        "rate": 3,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-capital-one-quicksilver",
+    "name": "Quicksilver from Capital One",
+    "issuer": "Capital One",
+    "network": "visa",
+    "source": "https://www.capitalone.com/credit-cards/quicksilver/",
+    "checked": "2026-07-24",
+    "fee": 0,
+    "unit": "cashback_percent",
+    "base": 1.5,
+    "tiers": [
+      {
+        "label": "Capital One Entertainment purchases",
+        "rate": 5,
+        "cap": null
+      },
+      {
+        "label": "Hotels, rental cars, vacation rentals and activities booked through Capital One Travel",
+        "rate": 5,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-citi-double-cash",
+    "name": "Citi Double Cash® Card",
+    "issuer": "Citi",
+    "network": "mastercard",
+    "source": "https://www.citi.com/credit-cards/citi-double-cash-credit-card",
+    "checked": "2026-07-25",
+    "fee": 3,
+    "unit": "cashback_percent",
+    "base": 2,
+    "tiers": [
+      {
+        "label": "Hotels, car rentals, and attractions booked through Citi Travel",
+        "rate": 5,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-citi-custom-cash",
+    "name": "Citi Custom Cash® Card",
+    "issuer": "Citi",
+    "network": "mastercard",
+    "source": "https://www.citi.com/credit-cards/citi-custom-cash-credit-card",
+    "checked": "2026-12-04",
+    "fee": 3,
+    "unit": "cashback_percent",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Top eligible spend category each billing cycle",
+        "rate": 5,
+        "cap": {
+          "amount": 500,
+          "currency": "USD",
+          "period": "billing_cycle"
+        }
+      }
+    ]
+  },
+  {
+    "id": "us-citi-costco-anywhere-visa-card-by-citi",
+    "name": "Costco Anywhere Visa® Card by Citi",
+    "issuer": "Citi",
+    "network": "visa",
+    "source": "https://www.citi.com/credit-cards/costco-anywhere-visa-card",
+    "checked": "2026-07-25",
+    "fee": 0,
+    "unit": "cashback_percent",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Gas at Costco (worldwide)",
+        "rate": 5,
+        "cap": {
+          "amount": 7000,
+          "currency": "USD",
+          "period": "calendar_year"
+        }
+      },
+      {
+        "label": "Other eligible gas and EV charging",
+        "rate": 4,
+        "cap": {
+          "amount": 7000,
+          "currency": "USD",
+          "period": "calendar_year"
+        }
+      },
+      {
+        "label": "Restaurants and eligible travel (incl. Costco Travel)",
+        "rate": 3,
+        "cap": null
+      },
+      {
+        "label": "All other Costco and Costco.com purchases",
+        "rate": 2,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-citi-strata-premier",
+    "name": "Citi Strata Premier® Card",
+    "issuer": "Citi",
+    "network": "mastercard",
+    "source": "https://www.citi.com/credit-cards/citi-premier-credit-card",
+    "checked": "2026-07-25",
+    "fee": 0,
+    "unit": "points_multiplier",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Hotels, car rentals and attractions booked through cititravel.com",
+        "rate": 10,
+        "cap": null
+      },
+      {
+        "label": "Air travel and other eligible travel categories per Citi terms",
+        "rate": 3,
+        "cap": null
+      },
+      {
+        "label": "Restaurants",
+        "rate": 3,
+        "cap": null
+      },
+      {
+        "label": "Supermarkets",
+        "rate": 3,
+        "cap": null
+      },
+      {
+        "label": "Gas and EV charging stations",
+        "rate": 3,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-bank-of-america-customized-cash-rewards",
+    "name": "Bank of America® Customized Cash Rewards Credit Card",
+    "issuer": "Bank of America",
+    "network": "visa",
+    "source": "https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/",
+    "checked": "2026-07-24",
+    "fee": 3,
+    "unit": "cashback_percent",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Choice category for the first year",
+        "rate": 6,
+        "cap": {
+          "amount": 2500,
+          "currency": "USD",
+          "period": "quarter"
+        }
+      },
+      {
+        "label": "Choice category after the first year",
+        "rate": 3,
+        "cap": {
+          "amount": 2500,
+          "currency": "USD",
+          "period": "quarter"
+        }
+      },
+      {
+        "label": "Grocery stores and wholesale clubs",
+        "rate": 2,
+        "cap": {
+          "amount": 2500,
+          "currency": "USD",
+          "period": "quarter"
+        }
+      }
+    ]
+  },
+  {
+    "id": "us-bank-of-america-unlimited-cash-rewards",
+    "name": "Bank of America® Unlimited Cash Rewards Credit Card",
+    "issuer": "Bank of America",
+    "network": "visa",
+    "source": "https://www.bankofamerica.com/credit-cards/products/unlimited-cash-back-credit-card/",
+    "checked": "2026-07-24",
+    "fee": 3,
+    "unit": "cashback_percent",
+    "base": 1.5,
+    "tiers": [
+      {
+        "label": "All purchases during the first year from account opening",
+        "rate": 2,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-bank-of-america-travel-rewards",
+    "name": "Bank of America® Travel Rewards Credit Card",
+    "issuer": "Bank of America",
+    "network": "visa",
+    "source": "https://www.bankofamerica.com/credit-cards/products/travel-rewards-credit-card/",
+    "checked": "2026-07-24",
+    "fee": 0,
+    "unit": "points_multiplier",
+    "base": 1.5,
+    "tiers": [
+      {
+        "label": "Travel purchases booked through the Bank of America Travel Center",
+        "rate": 3,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-bank-of-america-premium-rewards",
+    "name": "Bank of America® Premium Rewards® credit card",
+    "issuer": "Bank of America",
+    "network": "visa",
+    "source": "https://www.bankofamerica.com/credit-cards/products/premium-rewards-credit-card/",
+    "checked": "2026-07-24",
+    "fee": 0,
+    "unit": "points_multiplier",
+    "base": 1.5,
+    "tiers": [
+      {
+        "label": "Travel purchases",
+        "rate": 2,
+        "cap": null
+      },
+      {
+        "label": "Dining purchases",
+        "rate": 2,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-wells-fargo-autograph",
+    "name": "Wells Fargo Autograph℠ Card",
+    "issuer": "Wells Fargo",
+    "network": "visa",
+    "source": "https://creditcards.wellsfargo.com/autograph-visa-credit-card/",
+    "checked": "2026-07-25",
+    "fee": 0,
+    "unit": "points_multiplier",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Restaurants",
+        "rate": 3,
+        "cap": null
+      },
+      {
+        "label": "Travel",
+        "rate": 3,
+        "cap": null
+      },
+      {
+        "label": "Gas and transit",
+        "rate": 3,
+        "cap": null
+      },
+      {
+        "label": "Popular streaming services",
+        "rate": 3,
+        "cap": null
+      },
+      {
+        "label": "Phone plans",
+        "rate": 3,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-wells-fargo-autograph-journey",
+    "name": "Wells Fargo Autograph Journey℠ Card",
+    "issuer": "Wells Fargo",
+    "network": "visa",
+    "source": "https://creditcards.wellsfargo.com/autograph-journey-visa-credit-card",
+    "checked": "2026-07-24",
+    "fee": 0,
+    "unit": "points_multiplier",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Hotels",
+        "rate": 5,
+        "cap": null
+      },
+      {
+        "label": "Airlines",
+        "rate": 4,
+        "cap": null
+      },
+      {
+        "label": "Restaurants",
+        "rate": 3,
+        "cap": null
+      },
+      {
+        "label": "Other travel",
+        "rate": 3,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-discover-it-student-cash-back",
+    "name": "Discover it Student Cash Back Card",
+    "issuer": "Discover",
+    "network": "discover",
+    "source": "https://www.discover.com/credit-cards/student-credit-card/it-card/",
+    "checked": "2026-07-25",
+    "fee": null,
+    "unit": "cashback_percent",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "5% cash back rotating quarterly categories (activation required)",
+        "rate": 5,
+        "cap": {
+          "amount": 1500,
+          "currency": "USD",
+          "period": "quarter"
+        }
+      }
+    ]
+  },
+  {
+    "id": "us-discover-it-chrome",
+    "name": "Discover it Chrome",
+    "issuer": "Discover",
+    "network": "discover",
+    "source": "https://www.discover.com/credit-cards/cash-back/chrome/",
+    "checked": "2026-07-25",
+    "fee": 0,
+    "unit": "cashback_percent",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Gas stations and restaurants",
+        "rate": 2,
+        "cap": {
+          "amount": 1000,
+          "currency": "USD",
+          "period": "quarter"
+        }
+      }
+    ]
+  },
+  {
+    "id": "us-chase-doordash-rewards-mastercard",
+    "name": "DoorDash Rewards Mastercard",
+    "issuer": "Chase",
+    "network": "mastercard",
+    "source": "https://creditcards.chase.com/cash-back-credit-cards/doordash",
+    "checked": "2026-10-22",
+    "fee": 0,
+    "unit": "cashback_percent",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "DoorDash and Caviar orders",
+        "rate": 4,
+        "cap": null
+      },
+      {
+        "label": "Dining purchased directly from a restaurant",
+        "rate": 3,
+        "cap": null
+      },
+      {
+        "label": "Grocery stores, online or in-store",
+        "rate": 2,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-citi-strata-elite",
+    "name": "Citi Strata Elite℠",
+    "issuer": "Citi",
+    "network": "mastercard",
+    "source": "https://www.citi.com/credit-cards/citi-strata-elite-credit-card",
+    "checked": "2026-07-25",
+    "fee": 0.0,
+    "unit": "points_multiplier",
+    "base": 1.5,
+    "tiers": [
+      {
+        "label": "Hotels, Car Rentals & Attractions booked on cititravel.com",
+        "rate": 12,
+        "cap": null
+      },
+      {
+        "label": "Air Travel booked on cititravel.com",
+        "rate": 6,
+        "cap": null
+      },
+      {
+        "label": "Restaurants on Citi Nights (Friday & Saturday 6 PM - 6 AM ET)",
+        "rate": 6,
+        "cap": null
+      },
+      {
+        "label": "Restaurants (any other time)",
+        "rate": 3,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-chase-amazon-visa",
+    "name": "Amazon Visa",
+    "issuer": "Chase",
+    "network": "visa",
+    "source": "https://creditcards.chase.com/cash-back-credit-cards/amazon-rewards",
+    "checked": "2026-10-22",
+    "fee": 0,
+    "unit": "cashback_percent",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Amazon.com, Audible.com, Whole Foods Market and Chase Travel purchases",
+        "rate": 3,
+        "cap": null
+      },
+      {
+        "label": "Gas stations, restaurants, and local transit and commuting (including rideshare)",
+        "rate": 2,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-synchrony-paypal-cashback-mastercard",
+    "name": "PayPal Cashback Mastercard",
+    "issuer": "Synchrony",
+    "network": "mastercard",
+    "source": "https://www.paypal.com/us/digital-wallet/manage-money/paypal-cashback-mastercard",
+    "checked": "2026-10-22",
+    "fee": 3,
+    "unit": "cashback_percent",
+    "base": 1.5,
+    "tiers": [
+      {
+        "label": "Purchases when checking out with PayPal",
+        "rate": 3,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-amex-delta-skymiles-blue",
+    "name": "Delta SkyMiles® Blue American Express Card",
+    "issuer": "American Express",
+    "network": "amex",
+    "source": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-blue-american-express-card/",
+    "checked": "2026-07-25",
+    "fee": 0,
+    "unit": "miles_multiplier",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Restaurants, including takeout and delivery in the U.S.",
+        "rate": 2,
+        "cap": null
+      },
+      {
+        "label": "Delta purchases made directly with Delta",
+        "rate": 2,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-amex-delta-skymiles-gold",
+    "name": "Delta SkyMiles® Gold American Express Card",
+    "issuer": "American Express",
+    "network": "amex",
+    "source": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-gold-american-express-card/",
+    "checked": "2026-07-25",
+    "fee": 0,
+    "unit": "miles_multiplier",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Delta purchases made directly with Delta",
+        "rate": 2,
+        "cap": null
+      },
+      {
+        "label": "Restaurants, including takeout and delivery in the U.S.",
+        "rate": 2,
+        "cap": null
+      },
+      {
+        "label": "U.S. supermarkets",
+        "rate": 2,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-amex-delta-skymiles-platinum",
+    "name": "Delta SkyMiles® Platinum American Express Card",
+    "issuer": "American Express",
+    "network": "amex",
+    "source": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-platinum-american-express-card/",
+    "checked": "2026-07-24",
+    "fee": 0,
+    "unit": "miles_multiplier",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Delta purchases made directly with Delta (including Delta flights and Delta Vacations)",
+        "rate": 3,
+        "cap": null
+      },
+      {
+        "label": "Hotels (purchases made directly with hotels)",
+        "rate": 3,
+        "cap": null
+      },
+      {
+        "label": "Restaurants, including takeout and delivery in the U.S.",
+        "rate": 2,
+        "cap": null
+      },
+      {
+        "label": "U.S. supermarkets",
+        "rate": 2,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-amex-delta-skymiles-reserve",
+    "name": "Delta SkyMiles® Reserve American Express Card",
+    "issuer": "American Express",
+    "network": "amex",
+    "source": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-reserve-american-express-card/",
+    "checked": "2026-07-24",
+    "fee": 0,
+    "unit": "miles_multiplier",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Delta purchases made directly with Delta (including Delta flights and Delta Vacations)",
+        "rate": 3,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-amex-hilton-honors",
+    "name": "Hilton Honors American Express Card",
+    "issuer": "American Express",
+    "network": "amex",
+    "source": "https://www.americanexpress.com/us/credit-cards/card/hilton-honors/",
+    "checked": "2026-07-24",
+    "fee": 0,
+    "unit": "points_multiplier",
+    "base": 3,
+    "tiers": [
+      {
+        "label": "Hilton hotels and resorts (eligible purchases made directly with hotels and resorts in the Hilton portfolio)",
+        "rate": 7,
+        "cap": null
+      },
+      {
+        "label": "U.S. restaurants, including takeout and delivery",
+        "rate": 5,
+        "cap": null
+      },
+      {
+        "label": "U.S. supermarkets",
+        "rate": 5,
+        "cap": null
+      },
+      {
+        "label": "U.S. gas stations",
+        "rate": 5,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-amex-hilton-honors-surpass",
+    "name": "Hilton Honors American Express Surpass® Card",
+    "issuer": "American Express",
+    "network": "amex",
+    "source": "https://www.americanexpress.com/us/credit-cards/card/hilton-honors-surpass/",
+    "checked": "2026-07-25",
+    "fee": 0,
+    "unit": "points_multiplier",
+    "base": 3,
+    "tiers": [
+      {
+        "label": "Hilton hotels and resorts (eligible purchases made directly with hotels and resorts within the Hilton portfolio)",
+        "rate": 12,
+        "cap": null
+      },
+      {
+        "label": "U.S. restaurants, including takeout and delivery",
+        "rate": 6,
+        "cap": null
+      },
+      {
+        "label": "U.S. supermarkets",
+        "rate": 6,
+        "cap": null
+      },
+      {
+        "label": "U.S. gas stations",
+        "rate": 6,
+        "cap": null
+      },
+      {
+        "label": "U.S. online retail purchases",
+        "rate": 4,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-amex-hilton-honors-aspire",
+    "name": "Hilton Honors American Express Aspire Card",
+    "issuer": "American Express",
+    "network": "amex",
+    "source": "https://www.americanexpress.com/us/credit-cards/card/hilton-honors-aspire/",
+    "checked": "2026-07-25",
+    "fee": 0,
+    "unit": "points_multiplier",
+    "base": 3,
+    "tiers": [
+      {
+        "label": "Hilton hotels and resorts (eligible purchases made directly with hotels and resorts within the Hilton Portfolio)",
+        "rate": 14,
+        "cap": null
+      },
+      {
+        "label": "Select travel: flights booked directly with airlines or AmexTravel.com, and car rentals booked directly with select car rental companies",
+        "rate": 7,
+        "cap": null
+      },
+      {
+        "label": "U.S. restaurants, including takeout and delivery",
+        "rate": 7,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-chase-marriott-bonvoy-boundless",
+    "name": "Marriott Bonvoy Boundless® Credit Card",
+    "issuer": "Chase",
+    "network": "visa",
+    "source": "https://creditcards.chase.com/travel-credit-cards/marriott-bonvoy/boundless",
+    "checked": "2026-07-24",
+    "fee": 0,
+    "unit": "points_multiplier",
+    "base": 2,
+    "tiers": [
+      {
+        "label": "Hotels participating in Marriott Bonvoy",
+        "rate": 6,
+        "cap": null
+      },
+      {
+        "label": "Combined grocery stores, gas stations, and dining purchases",
+        "rate": 3,
+        "cap": {
+          "amount": 6000,
+          "currency": "USD",
+          "period": "account_year"
+        }
+      }
+    ]
+  },
+  {
+    "id": "us-amex-marriott-bonvoy-brilliant",
+    "name": "Marriott Bonvoy Brilliant® American Express® Card",
+    "issuer": "American Express",
+    "network": "amex",
+    "source": "https://www.americanexpress.com/us/credit-cards/card/marriott-bonvoy-brilliant/",
+    "checked": "2026-07-24",
+    "fee": 0,
+    "unit": "points_multiplier",
+    "base": 2,
+    "tiers": [
+      {
+        "label": "Eligible purchases at hotels participating in Marriott Bonvoy",
+        "rate": 6,
+        "cap": null
+      },
+      {
+        "label": "Restaurants worldwide",
+        "rate": 3,
+        "cap": null
+      },
+      {
+        "label": "Flights booked directly with airlines",
+        "rate": 3,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-chase-world-of-hyatt",
+    "name": "World of Hyatt Credit Card",
+    "issuer": "Chase",
+    "network": "visa",
+    "source": "https://creditcards.chase.com/travel-credit-cards/world-of-hyatt-credit-card",
+    "checked": "2026-07-24",
+    "fee": 0,
+    "unit": "points_multiplier",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Qualifying purchases at Hyatt hotels and resorts",
+        "rate": 4,
+        "cap": null
+      },
+      {
+        "label": "Restaurants, airline tickets purchased directly from airlines, local transit and commuting, fitness clubs and gym memberships",
+        "rate": 2,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-chase-ihg-premier",
+    "name": "IHG One Rewards Premier Credit Card",
+    "issuer": "Chase",
+    "network": "mastercard",
+    "source": "https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/premier",
+    "checked": "2026-07-24",
+    "fee": 0,
+    "unit": "points_multiplier",
+    "base": 3,
+    "tiers": [
+      {
+        "label": "Qualifying purchases at IHG Hotels and Resorts",
+        "rate": 10,
+        "cap": null
+      },
+      {
+        "label": "Travel excluding IHG purchases that qualify for 10x",
+        "rate": 5,
+        "cap": null
+      },
+      {
+        "label": "Gas stations",
+        "rate": 5,
+        "cap": null
+      },
+      {
+        "label": "Dining at restaurants including takeout and eligible delivery services",
+        "rate": 5,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-chase-united-explorer",
+    "name": "United Explorer Credit Card",
+    "issuer": "Chase",
+    "network": "visa",
+    "source": "https://creditcards.chase.com/travel-credit-cards/united/united-explorer",
+    "checked": "2026-07-25",
+    "fee": 0,
+    "unit": "miles_multiplier",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Eligible United flights",
+        "rate": 9,
+        "cap": null
+      },
+      {
+        "label": "All other eligible United purchases",
+        "rate": 3,
+        "cap": null
+      },
+      {
+        "label": "Hotel stays booked with the hotel",
+        "rate": 2,
+        "cap": null
+      },
+      {
+        "label": "Dining including eligible delivery services",
+        "rate": 2,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-chase-united-gateway",
+    "name": "United Gateway Card",
+    "issuer": "Chase",
+    "network": "visa",
+    "source": "https://creditcards.chase.com/travel-credit-cards/united/united-gateway",
+    "checked": "2026-07-25",
+    "fee": 0,
+    "unit": "miles_multiplier",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Eligible United flights",
+        "rate": 5,
+        "cap": null
+      },
+      {
+        "label": "All other eligible United purchases",
+        "rate": 2,
+        "cap": null
+      },
+      {
+        "label": "Gas stations",
+        "rate": 2,
+        "cap": null
+      },
+      {
+        "label": "Local transit and commuting (ride share, taxicabs, train tickets, tolls, mass transit)",
+        "rate": 2,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-chase-united-quest",
+    "name": "United Quest Card",
+    "issuer": "Chase",
+    "network": "visa",
+    "source": "https://creditcards.chase.com/travel-credit-cards/united/united-quest",
+    "checked": "2026-07-25",
+    "fee": 0,
+    "unit": "miles_multiplier",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Eligible United flights",
+        "rate": 10,
+        "cap": null
+      },
+      {
+        "label": "All other eligible United purchases",
+        "rate": 4,
+        "cap": null
+      },
+      {
+        "label": "Hotel stays prepaid through Renowned Hotels and Resorts for United Cardmembers",
+        "rate": 5,
+        "cap": null
+      },
+      {
+        "label": "All other travel (airfare, trains, local transit, cruise lines, hotels, car rentals, taxicabs, resorts, ride share, tolls)",
+        "rate": 2,
+        "cap": null
+      },
+      {
+        "label": "Dining including eligible delivery services",
+        "rate": 2,
+        "cap": null
+      },
+      {
+        "label": "Select streaming services",
+        "rate": 2,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-chase-southwest-plus",
+    "name": "Southwest Rapid Rewards® Plus Credit Card",
+    "issuer": "Chase",
+    "network": "visa",
+    "source": "https://creditcards.chase.com/travel-credit-cards/southwest/plus",
+    "checked": "2026-07-24",
+    "fee": 0,
+    "unit": "miles_multiplier",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Southwest Airlines purchases",
+        "rate": 2,
+        "cap": null
+      },
+      {
+        "label": "Gas stations and grocery stores",
+        "rate": 2,
+        "cap": {
+          "amount": 5000,
+          "currency": "USD",
+          "period": "account_anniversary_year"
+        }
+      },
+      {
+        "label": "Qualifying Lyft purchases through 12/31/2027",
+        "rate": 2,
+        "cap": null
+      }
+    ]
+  },
+  {
+    "id": "us-chase-southwest-priority",
+    "name": "Southwest Rapid Rewards Priority Credit Card",
+    "issuer": "Chase",
+    "network": "visa",
+    "source": "https://creditcards.chase.com/travel-credit-cards/southwest/priority",
+    "checked": "2026-07-25",
+    "fee": 0,
+    "unit": "points_multiplier",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Southwest Airlines purchases",
+        "rate": 4,
+        "cap": null
+      },
+      {
+        "label": "Gas stations and restaurants",
+        "rate": 2,
+        "cap": null
+      }
+    ]
   }
 ]

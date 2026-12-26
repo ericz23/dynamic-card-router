@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { cards, catalogVersion } from '@router/catalog'
 import source from '../../data/opencard-v0.4.5.json'
+import { coverageReport } from './report'
 import { changes, ids, project } from './provider'
 
 async function getRelease(tag: string): Promise<unknown> {
@@ -43,7 +44,7 @@ function audit() {
   const unique = new Set(cards.map((card) => card.id))
   const aliases = new Set(cards.map((card) => card.alias.toLowerCase()))
   if (
-    ids.length === 0 ||
+    ids.length !== 50 ||
     new Set(ids).size !== ids.length ||
     unique.size !== cards.length ||
     aliases.size !== cards.length ||
@@ -54,7 +55,7 @@ function audit() {
     throw new Error('Product IDs, badge aliases or coverage worksheet disagree')
   }
   const today = new Date().toISOString().slice(0, 10)
-  console.log('M2 catalog ' + catalogVersion + ' · offline audit on ' + today)
+  console.log('M3 catalog ' + catalogVersion + ' · offline audit on ' + today)
   for (const card of cards) {
     const row = source.find((r) => r.id === card.id)
     if (!row || card.feePct === null || card.alias.length > 4) {
@@ -87,8 +88,14 @@ function audit() {
 try {
   const [command, input] = process.argv.slice(2)
   if (command === 'refresh') await refresh(input)
-  else if (command === 'audit') audit()
-  else throw new Error('Use audit or refresh [release tag or local cards-all.json]')
+  else if (command === 'report') {
+    await writeFile('docs/coverage.md', coverageReport())
+    console.log('Wrote docs/coverage.md')
+  } else if (command === 'audit') {
+    audit()
+    if ((await readFile('docs/coverage.md', 'utf8')) !== coverageReport())
+      throw new Error('Coverage report is stale. Run pnpm coverage:report and review the diff.')
+  } else throw new Error('Use audit, report or refresh [release tag or local cards-all.json]')
 } catch (error) {
   console.error(error instanceof Error ? error.message : 'Catalog validation failed')
   process.exitCode = 1

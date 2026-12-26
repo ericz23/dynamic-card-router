@@ -105,6 +105,9 @@ importers:
       '@router/contracts':
         specifier: workspace:*
         version: link:../contracts
+      '@router/merchants':
+        specifier: workspace:*
+        version: link:../merchants
       zod:
         specifier: 4.3.6
         version: 4.3.6
@@ -120,6 +123,9 @@ importers:
       '@router/contracts':
         specifier: workspace:*
         version: link:../contracts
+      tldts:
+        specifier: 7.0.25
+        version: 7.0.25
       zod:
         specifier: 4.3.6
         version: 4.3.6
@@ -1526,6 +1532,13 @@ packages:
   tinyrainbow@3.2.1:
     resolution: {integrity: sha512-r3yUlyWK2Y942xGPwo7OOb0Qsb6/XtFfcyZxbCbvHjhg5BsyjbWwaWIrubnOprzT22aJQo5JgC4ChRlg6AscgA==}
     engines: {node: '>=14.0.0'}
+
+  tldts-core@7.6.10:
+    resolution: {integrity: sha512-vzgx1/xfJPXPeq9CsQn1iWvAAlwRiMuy62EXUNo8Sxgb5T2BHKhSt0uFLmx0OCTIECZS5qwaRz1IdolM4UneRA==}
+
+  tldts@7.0.25:
+    resolution: {integrity: sha512-keinCnPbwXEUG3ilrWQZU+CqcTTzHq9m2HhoUP2l7Xmi8l1LuijAXLpAJ5zRW+ifKTNscs4NdCkfkDCBYm352w==}
+    hasBin: true
 
   ts-api-utils@2.5.0:
     resolution: {integrity: sha512-OJ/ibxhPlqrMM0UiNHJ/0CKQkoKF243/AEmplt3qpRgkW8VG7IfOS41h7V8TjITqdByHzrjcS/2si+y4lIh8NA==}
@@ -3092,6 +3105,12 @@ snapshots:
       picomatch: 4.0.7
 
   tinyrainbow@3.2.1: {}
+
+  tldts-core@7.6.10: {}
+
+  tldts@7.0.25:
+    dependencies:
+      tldts-core: 7.6.10
 
   ts-api-utils@2.5.0(typescript@5.9.3):
     dependencies:

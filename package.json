@@ -1,7 +1,7 @@
 {
   "name": "dynamic-card-router",
   "private": true,
-  "version": "0.2.1",
+  "version": "0.3.0",
   "type": "module",
   "packageManager": "pnpm@11.25.0",
   "engines": {
@@ -17,6 +17,7 @@
     "test:e2e": "pnpm build && playwright test",
     "verify": "pnpm check && playwright test",
     "catalog:audit": "node --import tsx tools/catalog/cli.ts audit",
+    "coverage:report": "node --import tsx tools/catalog/cli.ts report",
     "catalog:refresh": "node --import tsx tools/catalog/cli.ts refresh",
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm catalog:audit && pnpm build"
   },

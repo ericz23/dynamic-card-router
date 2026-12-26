@@ -1,9 +1,9 @@
 import { defineBackground } from 'wxt/utils/define-background'
 import { cards } from '@router/catalog'
-import { CategorySchema, PurchaseSchema } from '@router/contracts'
-import { z } from 'zod'
+import { PurchaseSchema } from '@router/contracts'
 import { quote } from '../lib/scoring'
 import {
+  catalogFor,
   currentProfile,
   emptyProfile,
   isMerchantHost,
@@ -14,26 +14,14 @@ import {
   type Reply,
   type TabState,
 } from '../lib/state'
+import { observeCheckout, observation } from '../lib/checkout'
 
-const observation = z.strictObject({
-  merchant: z.strictObject({
-    id: z.string().regex(/^[a-z0-9-]{1,50}$/),
-    name: z.string().min(1).max(80),
-    category: CategorySchema,
-    confidence: PurchaseSchema.shape.confidence,
-    portal: z.string().max(64).optional(),
-    country: PurchaseSchema.shape.country,
-  }),
-  checkout: z.boolean(),
-  hosted: z.boolean().optional(),
-  amountCents: PurchaseSchema.shape.amountCents,
-  currency: PurchaseSchema.shape.currency,
-})
 const edits = PurchaseSchema.pick({
   category: true,
   amountCents: true,
   country: true,
   method: true,
+  prepaid: true,
 }).partial()
 const lifetime = 15 * 60_000
 const keyFor = (tabId: number) => 'tab:' + tabId
@@ -57,11 +45,12 @@ async function storeTab(id: number, tab?: TabState) {
 }
 function view(info: Info) {
   const q = info.result?.winner
-  const c = cards.find((c) => c.id === q?.cardId)
+  const c = catalogFor(info.profile, cards).find((c) => c.id === q?.cardId)
   if (!q || !c) return
   const account = info.profile.wallet.find((a) => a.id === q.accountId)
   const alias = (account?.alias || c.alias).slice(0, 4)
   const warning =
+    (info.tab?.amountInvalidated ? 'Order total changed. Review your estimate.' : undefined) ||
     info.result?.warnings[0] ||
     q.warnings[0] ||
     (info.actual?.confidence !== 'high' ? 'Estimated category. Check the popup.' : undefined)
@@ -127,6 +116,7 @@ async function handle(raw: unknown, sender: chrome.runtime.MessageSender): Promi
     }
     if (msg.type === 'edit' && id !== undefined && tab && msg.doc === tab.doc && msg.key === tab.key) {
       tab.edits = edits.parse(msg.edits)
+      delete tab.amountInvalidated
       await storeTab(id, tab)
       const info = quote(profile, tab)
       await render(id, info, true)
@@ -151,43 +141,7 @@ async function handle(raw: unknown, sender: chrome.runtime.MessageSender): Promi
     return { ok: true }
   }
   const seen = observation.parse(msg.value)
-  const host = url.hostname
-  const carried =
-    seen.hosted && prev && (prev.checkout || prev.hosted) && prev.purchase.merchant !== 'unknown'
-      ? prev
-      : undefined
-  const key = carried?.key ?? (seen.merchant.id === 'unknown' ? host : seen.merchant.id)
-  const same = prev?.key === key && (prev.checkout === seen.checkout || !!carried)
-  const merchant = seen.merchant
-  const purchase = PurchaseSchema.parse({
-    merchant: carried?.purchase.merchant ?? merchant.id,
-    category: carried?.purchase.category ?? merchant.category,
-    portal: carried?.purchase.portal ?? merchant.portal,
-    confidence: carried ? 'likely' : merchant.confidence,
-    country: carried?.purchase.country ?? merchant.country,
-    method: seen.hosted ? (host.endsWith('paypal.com') ? 'paypal' : 'unknown') : 'direct',
-    amountCents: seen.amountCents,
-    currency: seen.currency,
-  })
-  const saved = same ? { ...prev.edits } : {}
-  if (
-    prev?.purchase.amountCents !== purchase.amountCents ||
-    prev?.purchase.currency !== purchase.currency
-  )
-    delete saved.amountCents
-  if (carried && prev?.host !== host) delete saved.method
-  const tab: TabState = {
-    doc: sender.documentId,
-    host,
-    key,
-    name: carried?.name ?? merchant.name,
-    checkout: seen.checkout,
-    hosted: seen.hosted,
-    purchase,
-    edits: saved,
-    dismissed: same && prev.dismissed,
-    updated: Date.now(),
-  }
+  const tab = observeCheckout(seen, url.hostname, sender.documentId, prev)
   await storeTab(id, tab)
   return { ok: true, display: await render(id, quote(profile, tab)) }
 }
