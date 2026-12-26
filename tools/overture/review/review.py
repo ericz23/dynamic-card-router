@@ -130,59 +130,8 @@ def reserve(body, standard=False):
 
 def check_budget(spent, pending):
     if spent + pending > LIMIT:
-        raise ValueError(f'Budget stop before submission. Spent + reserve =                          f'{(spent + pending)/1e6:.4f}, ceiling $10.00')
-
-
-def parse(body):
-    if body.get('status') != 'completed':
-        raise ValueError('Incomplete response')
-    texts = [part['text'] for msg in body['output'] if msg['type'] == 'message'
-             for part in msg['content'] if part['type'] == 'output_text']
-    if len(texts) != 1:
-        raise ValueError('Missing or refused review')
-    return validate(json.loads(texts[0]))
-
-
-def report(records, cache, spent, stage):
-    reviews, proposals, by_category = [], {}, {}
-    for domain, record in sorted(records.items()):
-        f = key(record)
-        first, second = (cache.get(model, {}).get(f) for model in MODELS)
-        result = decide(record, first, second)
-        category = record['category']
-        by_category.setdefault(category, Counter())[result] += 1
-        reviews.append(dict(domain=domain, original=category, fingerprint=f, luna=first,
-                            terra=second, outcome=result))
-        if result in ('correct', 'exclude', 'abstain'):
-            proposals[domain] = dict(original=category, fingerprint=f, action=result,
-                                     category=second['label'] if result == 'correct' else None)
-    totals = Counter(r['outcome'] for r in reviews)
-    shared = [r for r in reviews if r['terra']]
-    agree = sum(r['luna']['label'] == r['terra']['label'] for r in shared)
-    enriched = sum(bool(r['homepage']) for r in records.values())
-    stats = dict(stage=stage, total=len(records), enriched=enriched, outcomes=dict(totals),
-                 escalated=len(shared), agreements=agree, by_category=by_category,
-                 usd=spent / 1e6, projected_usd=spent / 1e6 * 15000 / len(records))
-    save(ROOT / 'summary.json', stats)
-    save(ROOT / 'proposals.json', proposals)
-    (ROOT / 'merchant-reviews.jsonl').write_text(''.join(encode(r) + '\n' for r in reviews))
-    lines = ['# Merchant review', '', f"{len(records)} merchants, {enriched} with homepage evidence.",
-             f"Terra agreed with Luna on {agree} of {len(shared)} escalations.",
-             f"Estimated token cost so far is ${spent/1e6:.5f}.",
-             '', '| Category | Keep | Correct | Exclude | Abstain | Inspect |',
-             '|---|---:|---:|---:|---:|---:|']
-    for category, counts in sorted(by_category.items()):
-        lines.append('| ' + category + ' | ' + ' | '.join(str(counts[k]) for k in
-                     ['keep', 'correct', 'exclude', 'abstain', 'inspect']) + ' |')
-    (ROOT / 'review-report.md').write_text('\n'.join(lines) + '\n')
-    print(encode(stats))
-    # Machine-readable public sample for spot checks. No page text or model-generated prose in logs.
-    for r in sorted(reviews, key=lambda r: fingerprint(r['domain']))[:100]:
-        print('CHECK', r['domain'], r['original'], r['luna']['label'], r['luna']['confidence'],
-              r['terra']['label'] if r['terra'] else '-', r['outcome'])
-    return stats
-
-                         f'{(spent + pending)/1e6:.4f}, ceiling $10.00')
+        amount = (spent + pending) / 1e6
+        raise ValueError(f'Budget stop before submission. Spent + reserve = USD {amount:.4f}, ceiling USD 10.')
 
 
 def parse(body):
