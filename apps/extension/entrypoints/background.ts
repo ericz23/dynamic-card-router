@@ -10,6 +10,7 @@ import {
   emptyProfile,
   isMerchantHost,
   ProfileSchema,
+  removeAccount,
   themeFor,
   type Theme,
   type Info,
@@ -98,13 +99,19 @@ async function handle(raw: unknown, sender: chrome.runtime.MessageSender): Promi
     const id = typeof msg.tabId === 'number' ? msg.tabId : undefined
     const tab = id === undefined ? undefined : await readTab(id)
     if (msg.type === 'get') return { ok: true, info: quote(profile, tab) }
-    if (msg.type === 'save' || msg.type === 'reset' || msg.type === 'saveSettings') {
-      const next =
-        msg.type === 'reset'
-          ? emptyProfile()
-          : ProfileSchema.parse(
-              msg.type === 'saveSettings' ? applySettings(profile, msg.patch) : msg.profile,
-            )
+    if (
+      msg.type === 'save' ||
+      msg.type === 'reset' ||
+      msg.type === 'saveSettings' ||
+      msg.type === 'removeAccount'
+    ) {
+      let next: Profile
+      if (msg.type === 'removeAccount') {
+        if (typeof msg.accountId !== 'string') return { ok: false }
+        next = ProfileSchema.parse(removeAccount(profile, msg.accountId, cards))
+      } else if (msg.type === 'reset') next = emptyProfile()
+      else if (msg.type === 'saveSettings') next = ProfileSchema.parse(applySettings(profile, msg.patch))
+      else next = ProfileSchema.parse(msg.profile)
       if (msg.type === 'reset') {
         await chrome.storage.local.remove('theme')
         theme = 'dark'

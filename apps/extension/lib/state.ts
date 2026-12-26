@@ -8,7 +8,7 @@ import {
   type RankResult,
 } from '@router/contracts'
 import { z } from 'zod'
-import { customCardSchema } from './custom'
+import { customCardSchema, isCustomCard, updateCustom } from './custom'
 
 const key = z.string().min(1).max(255)
 export const ProfileSchema = z
@@ -36,6 +36,29 @@ export type Profile = z.infer<typeof ProfileSchema>
 export function catalogFor(profile: Profile, base: Card[]): Card[] {
   return profile.custom?.length ? [...base, ...profile.custom] : base
 }
+// Resolve by account ID against the worker's current wallet. Two accounts can
+// share a product, a rewards program, or even the same badge.
+export function removeAccount(profile: Profile, accountId: string, cards: Card[]): Profile {
+  const account = profile.wallet.find((entry) => entry.id === accountId)
+  if (!account) return profile
+  const catalog = catalogFor(profile, cards)
+  const card = catalog.find((entry) => entry.id === account.cardId)
+  if (card && isCustomCard(card)) return { ...profile, ...updateCustom(profile, card) }
+
+  const wallet = profile.wallet.filter((entry) => entry.id !== accountId)
+  const stamps = { ...profile.stamps }
+  delete stamps[accountId]
+  const prefs = { ...profile.prefs }
+  if (
+    card && card.unit !== 'cash' && prefs.preferred === card.program &&
+    !wallet.some((entry) => catalog.find((c) => c.id === entry.cardId)?.program === card.program)
+  ) {
+    delete prefs.preferred
+    if (prefs.mode === 'preferred') prefs.mode = 'value'
+  }
+  return { ...profile, wallet, stamps, prefs }
+}
+
 export const emptyProfile = (): Profile => ({
   version: 1,
   wallet: [],

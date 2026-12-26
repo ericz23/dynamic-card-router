@@ -41,6 +41,7 @@ The standard tests use local data and intercept merchant traffic. They never req
 | Startup | Check the Topdeck name, toolbar icons and window titles. Load the Manifest V3 worker and report local model availability without a download. |
 | Offline demo | Choose the right winner in all three modes, switch winners at the spending cap and keep a dismissed suggestion hidden. |
 | Simulated checkout | Detect a total change from $120 to $300, show one suggestion, set the Prime Visa badge and keep the synthetic payment-field marker out of local and session storage. |
+| Remove a card | Confirm the name and badge before removing one duplicate. Test Cancel and Escape, a custom card, shared reward preferences, reload, and the last card clearing the active checkout suggestion and badge. |
 | Wallet and popup | Add cards through the UI, reload saved preferences, check estimates and muting, switch the Nike recommendation with Apple Pay, keep Amazon's badge independent and clear the Nike suggestion on sign-in. |
 | Sapphire cards | Search for CSR and Chase Sapphire Reserve, add it alongside Preferred, then compare their estimates and badges on simulated Delta, Chase Travel and Expedia pages. |
 | Vault themes | Change appearance with the keyboard, check the popup at 390 × 600, expand both estimates, reload the wallet and check the demo and on-page message. Confirm the wallet data stays unchanged. |

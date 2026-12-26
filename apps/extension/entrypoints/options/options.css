@@ -114,32 +114,82 @@ summary {
 summary::-webkit-details-marker {
   display: none;
 }
-.account > summary {
+.account-toggle {
   display: block;
-  padding-bottom: 4px;
+  width: 100%;
+  text-align: left;
   border-radius: 15px;
 }
-.account > summary > .row {
+.account-toggle > .row {
   margin-top: 15px;
   gap: 6px;
   font-size: 16px;
   letter-spacing: -0.025em;
 }
-.account > summary svg {
+.account-toggle > .row svg {
   flex: none;
   color: var(--mute);
 }
-.account > summary:hover,
-.account[open] > summary {
+.account-toggle:hover,
+.account-toggle[aria-expanded='true'] {
   color: var(--accent);
 }
-.account[open] > summary > .row svg {
+.account-toggle[aria-expanded='true'] > .row svg {
   transform: rotate(180deg);
 }
-.account > summary small {
+.account-meta {
+  gap: 6px;
+}
+.account-meta small {
   font-weight: 450;
-  margin-top: 3px;
   font-size: 13px;
+}
+.remove-link {
+  flex: none;
+  gap: 5px;
+  min-height: 32px;
+  padding-inline: 7px;
+  margin-right: -7px;
+  border-radius: 8px;
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 500;
+}
+.remove-link:hover,
+.remove-link:focus-visible {
+  color: var(--danger);
+  background: var(--alert);
+}
+.remove-dialog {
+  width: min(380px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 22px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  overflow-wrap: anywhere;
+}
+.remove-card {
+  margin-top: 17px;
+  padding: 12px;
+  background: var(--raised);
+  border-radius: 12px;
+}
+.remove-dialog p {
+  margin: 14px 0 20px;
+}
+.remove-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.remove-actions .primary {
+  background: var(--danger);
+  color: var(--bg);
+}
+.remove-actions .primary:hover {
+  filter: brightness(0.92);
 }
 .account-edit {
   border-radius: 14px;
@@ -168,9 +218,6 @@ summary::-webkit-details-marker {
 }
 .rates small {
   font-size: 11px;
-}
-.account-edit .bottom {
-  flex-wrap: wrap;
 }
 .capitalize:first-letter {
   text-transform: uppercase;
@@ -359,6 +406,7 @@ footer a {
   overscroll-behavior: contain;
   scroll-padding-bottom: 96px;
 }
+.remove-dialog::backdrop,
 .custom-editor::backdrop {
   background: #05080980;
   backdrop-filter: blur(3px);
@@ -551,6 +599,6 @@ footer a {
   box-shadow: var(--shadow);
   transition: transform 0.2s ease;
 }
-.account > summary:hover .card-art {
+.account-toggle:hover .card-art {
   transform: translateY(-2px);
 }

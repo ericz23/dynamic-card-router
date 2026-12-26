@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowUpRight, Check, ChevronDown, LockKeyhole, Play, Plus, Search, Trash2 } from 'lucide-react'
 import { cards } from '@router/catalog'
@@ -10,6 +10,7 @@ import { ThemeToggle } from '../../ui/ThemeToggle'
 import { catalogFor, currentProfile, labels, pct, type Profile } from '../../lib/state'
 import { isCustomCard, updateCustom } from '../../lib/custom'
 import { AccountRules } from './AccountRules'
+import { RemoveCard } from './RemoveCard'
 import { CustomEditor } from './CustomEditor'
 import { send } from '../../lib/client'
 import './options.css'
@@ -18,31 +19,51 @@ function AccountRow({
   a,
   card,
   patch,
+  open,
+  toggle,
   remove,
   edit,
 }: {
   a: Account
   card: Card
   patch: (v: Partial<Account>) => void
+  open: boolean
+  toggle: () => void
   remove: () => void
   edit: () => void
 }) {
-  const [confirm, setConfirm] = useState(false)
+  const panelId = useId()
   const custom = isCustomCard(card)
+  const alias = a.alias || card.alias
   return (
-    <details className="account" name="open-card">
-      <summary>
+    <div className="account">
+      <button
+        className="account-toggle"
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-label={card.name + ' · ' + alias}
+        onClick={toggle}
+      >
         <CardArt card={card} />
         <span className="row spread">
           <b>{card.name}</b>
-          <ChevronDown size={17} />
+          <ChevronDown size={17} aria-hidden />
         </span>
+      </button>
+      <div className="row spread account-meta">
         <small>
-          {custom ? 'Custom' : card.unit === 'cash' ? 'Cash back' : card.program} ·{' '}
-          {a.alias || card.alias}
+          {custom ? 'Custom' : card.unit === 'cash' ? 'Cash back' : card.program} · {alias}
         </small>
-      </summary>
-      <div className="account-edit">
+        <button
+          className="remove-link"
+          aria-label={'Remove ' + card.name + ' · ' + alias}
+          aria-haspopup="dialog"
+          onClick={remove}
+        >
+          <Trash2 size={14} aria-hidden /> Remove
+        </button>
+      </div>
+      <div className="account-edit" id={panelId} hidden={!open}>
         <div className="row spread account-base">
           {card.network} · Base rate
           <b>{card.unit === 'cash' ? pct(card.base) : card.base + '×'}</b>
@@ -65,28 +86,9 @@ function AccountRow({
                 <b>{card.unit === 'cash' ? pct(rule.rate) : rule.rate + '×'}</b>
               </div>
             ))}
-            {confirm ? (
-              <>
-                <p>Delete this custom card and its rates from this device?</p>
-                <div className="row spread">
-                  <button className="link" onClick={() => setConfirm(false)}>
-                    Cancel
-                  </button>
-                  <button className="link danger" onClick={remove}>
-                    Confirm deletion
-                  </button>
-                </div>
-              </>
-            ) : (
-              <div className="row spread bottom">
-                <button className="link" onClick={edit}>
-                  Edit custom card
-                </button>
-                <button className="link danger" onClick={() => setConfirm(true)}>
-                  <Trash2 size={14} /> Delete custom card
-                </button>
-              </div>
-            )}
+            <button className="link bottom" onClick={edit}>
+              Edit custom card
+            </button>
           </>
         ) : (
           <>
@@ -140,19 +142,13 @@ function AccountRow({
               </label>
             </div>
             <AccountRules a={a} card={card} patch={patch} />
-            <div className="row spread bottom">
-              <a target="_blank" rel="noreferrer" href={card.source}>
-                Issuer terms <ArrowUpRight size={13} />
-              </a>
-              <button className="link danger" onClick={remove}>
-                <Trash2 size={14} />
-                Remove
-              </button>
-            </div>
+            <a className="bottom" target="_blank" rel="noreferrer" href={card.source}>
+              Issuer terms <ArrowUpRight size={13} />
+            </a>
           </>
         )}
       </div>
-    </details>
+    </div>
   )
 }
 
@@ -162,6 +158,8 @@ function Options() {
   const [profile, set] = useState<Profile>()
   const [status, setStatus] = useState('Loading…')
   const [editor, setEditor] = useState<Card | 'new'>()
+  const [expanded, setExpanded] = useState<string>()
+  const [removing, setRemoving] = useState<string>()
   const [search, setSearch] = useState('')
   const [issuer, setIssuer] = useState('')
   useEffect(() => {
@@ -186,6 +184,8 @@ function Options() {
   const catalog = catalogFor(profile, cards)
   const mine = wallet.map((a) => catalog.find((c) => c.id === a.cardId)!).filter(Boolean)
   const full = wallet.length >= 60
+  const target = wallet.find((a) => a.id === removing)
+  const targetCard = target && catalog.find((c) => c.id === target.cardId)
   async function change(fields: Partial<Profile>) {
     const next = currentProfile({ ...profile!, ...fields }, cards)
     set(next)
@@ -226,6 +226,26 @@ function Options() {
   const badges = wallet.map((a) => a.alias || catalog.find((card) => card.id === a.cardId)?.alias)
   return (
     <main className="shell">
+      {target && targetCard && (
+        <RemoveCard
+          profile={profile}
+          account={target}
+          card={targetCard}
+          cancel={() => setRemoving(undefined)}
+          removed={(next) => {
+            const index = wallet.indexOf(target)
+            setRemoving(undefined)
+            if (expanded === target.id) setExpanded(undefined)
+            set(next)
+            setStatus('Saved locally')
+            requestAnimationFrame(() => {
+              const buttons = document.querySelectorAll<HTMLButtonElement>('.account-toggle')
+              const focus = buttons[Math.min(index, buttons.length - 1)] ?? document.getElementById('add-card')
+              focus?.focus()
+            })
+          }}
+        />
+      )}
       {editor && (
         <CustomEditor
           card={editor === 'new' ? undefined : editor}
@@ -266,7 +286,7 @@ function Options() {
             <button className="quiet" onClick={() => setEditor('new')} disabled={full}>
               Add custom card
             </button>
-            <button className="primary" onClick={() => goTo('catalog-search')} disabled={full}>
+            <button id="add-card" className="primary" onClick={() => goTo('catalog-search')} disabled={full}>
               <Plus size={16} /> Add card
             </button>
           </div>
@@ -303,15 +323,9 @@ function Options() {
                     })
                   }
                   edit={() => setEditor(card)}
-                  remove={() => {
-                    if (isCustomCard(card)) {
-                      void change(updateCustom(profile, card))
-                      return
-                    }
-                    const stamps = { ...profile.stamps }
-                    delete stamps[a.id]
-                    change({ wallet: wallet.filter((x) => x.id !== a.id), stamps })
-                  }}
+                  open={expanded === a.id}
+                  toggle={() => setExpanded(expanded === a.id ? undefined : a.id)}
+                  remove={() => setRemoving(a.id)}
                 />
               ) : null
             })}

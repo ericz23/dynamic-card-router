@@ -248,12 +248,12 @@ async function setupWallet({ context, origin }: Extension, names: string[]) {
     await saved()
   }
   if (names.includes('Prime Visa')) {
-    await page.locator('details.account summary').filter({ hasText: 'Prime Visa' }).click()
+    await page.locator('.account-toggle').filter({ hasText: 'Prime Visa' }).click()
     await page.getByLabel('Eligible Prime membership').check()
     await saved()
   }
   await page.reload()
-  await expect(page.locator('details.account')).toHaveCount(names.length)
+  await expect(page.locator('.account')).toHaveCount(names.length)
   return page
 }
 
@@ -299,7 +299,7 @@ test('Chrome enables Topdeck and the saved wallet drives the popup across tabs',
   })
   expect(self).toMatchObject({ enabled: true, name: 'Topdeck', popup: 'popup.html' })
   console.log('QA enabled', self)
-  await wallet.locator('details.account summary').filter({ hasText: 'Prime Visa' }).click()
+  await wallet.locator('.account-toggle').filter({ hasText: 'Prime Visa' }).click()
   await expect(wallet.getByLabel('Eligible Prime membership')).toBeChecked()
   await wallet.screenshot({ path: info.outputPath('synthetic', 'wallet.png'), fullPage: true })
 
@@ -373,7 +373,7 @@ test('Sapphire Reserve and Preferred rank differently by travel booking channel'
   await add.click()
   await expect(wallet.getByRole('status')).toHaveText('Saved locally')
   await wallet.reload()
-  await expect(wallet.locator('details.account')).toHaveCount(2)
+  await expect(wallet.locator('.account')).toHaveCount(2)
 
   const store = await extension.context.newPage()
   for (const [url, badge, reserve, preferred] of [
@@ -425,6 +425,7 @@ test('all catalog images load locally and the same artwork follows the card to c
   const preferred = await face.getAttribute('src')
   expect(preferred).toContain('sapphire-preferred')
   await wallet.locator('.card-grid').screenshot({ path: path('chase-wallet') })
+  console.log('PREVIEW-wallet ' + (await wallet.locator('.card-grid').screenshot({ type: 'jpeg', quality: 68 })).toString('base64'))
 
   const page = await context.newPage()
   await page.route(expedia, (route) =>
@@ -516,11 +517,11 @@ test('Vault switches appearance across the wallet, popup, checkout and demo with
   await wallet.getByRole('button', { name: 'Add card', exact: true }).click()
   await expect(wallet.getByLabel('Search cards')).toBeFocused()
   await wallet.getByRole('button', { name: 'Wallet', exact: true }).click()
-  const reserve = wallet.locator('details.account').filter({ hasText: 'Sapphire Reserve' })
-  await reserve.locator('summary').first().click()
+  const reserve = wallet.locator('.account').filter({ hasText: 'Sapphire Reserve' })
+  await reserve.locator('.account-toggle').click()
   await reserve.getByText('Reward rates', { exact: true }).click()
   await expect(reserve.locator('.rates')).toContainText('Direct airline fare')
-  await reserve.locator('summary').first().click()
+  await reserve.locator('.account-toggle').click()
   const screenshot = (name: string) => info.outputPath('synthetic', name + '.png')
   await wallet.screenshot({ path: screenshot('vault-dark-wallet') })
 
@@ -540,6 +541,7 @@ test('Vault switches appearance across the wallet, popup, checkout and demo with
   await expect(popup.getByTestId('winner')).toHaveText('Sapphire Reserve')
   expect(await surface.evaluate((el) => el.scrollWidth <= 390 && el.scrollHeight <= 600)).toBe(true)
   await surface.screenshot({ path: screenshot('vault-dark-popup') })
+  console.log('PREVIEW-popup ' + (await surface.screenshot({ type: 'jpeg', quality: 68 })).toString('base64'))
   await toggle(popup).press('Enter')
   await expectTheme(popup, 'light')
   await expectTheme(wallet, 'light')
@@ -577,6 +579,7 @@ test('Vault switches appearance across the wallet, popup, checkout and demo with
       ),
   ).toBe(false)
   await wallet.screenshot({ path: screenshot('vault-light-wallet') })
+  console.log('PREVIEW-light ' + (await wallet.locator('.card-grid').screenshot({ type: 'jpeg', quality: 68 })).toString('base64'))
   const demo = await context.newPage()
   await demo.goto(origin + '/demo.html')
   await expectTheme(demo, 'light')
@@ -612,8 +615,76 @@ test('catalog filters by issuer and search without changing the wallet or its se
   await expect(issuer).toHaveValue('')
   await expect(search).toHaveValue('')
   await expect(rows).toHaveCount(count)
-  await expect(wallet.locator('details.account')).toHaveCount(1)
+  await expect(wallet.locator('.account')).toHaveCount(1)
   await expect(save).toBeDisabled()
+})
+
+test('remove a single wallet account and update the active recommendation', async ({
+  extension,
+}, info) => {
+  const { context, worker } = extension
+  const wallet = await setupWallet(extension, ['Sapphire Preferred', 'Sapphire Reserve'])
+  const stored = () =>
+    worker.evaluate(async () => (await chrome.storage.local.get('profile')).profile as Profile)
+  await wallet.getByRole('button', { name: 'Add another Sapphire Preferred' }).click()
+  await expect(wallet.getByRole('status')).toHaveText('Saved locally')
+  const before = await stored()
+  const [preferred, reserve, duplicate] = before.wallet
+  const remove = (name: string) => wallet.getByRole('button', { name: 'Remove ' + name, exact: true })
+  const dialog = wallet.getByRole('dialog', { name: 'Remove from wallet?' })
+  const confirm = dialog.getByRole('button', { name: 'Remove card', exact: true })
+  const second = remove('Sapphire Preferred · CSP2')
+  await expect(wallet.locator('.account-edit:visible')).toHaveCount(0)
+  await expect(second).toBeVisible()
+  await second.click()
+  await expect(dialog).toContainText('CSP2')
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
+  await wallet.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(second).toBeFocused()
+  expect(await stored()).toEqual(before)
+
+  await wallet.setViewportSize({ width: 320, height: 540 })
+  await second.click()
+  await expect(confirm).toBeInViewport()
+  await dialog.screenshot({ path: info.outputPath('synthetic', 'remove-confirmation.png') })
+  console.log('PREVIEW-confirm ' + (await dialog.screenshot({ type: 'jpeg', quality: 68 })).toString('base64'))
+  await confirm.click()
+  await expect(second).toHaveCount(0)
+  const reduced = await stored()
+  expect(reduced.wallet).toEqual([preferred, reserve])
+  expect(reduced.stamps[duplicate.id]).toBeUndefined()
+  expect(reduced.stamps[preferred.id]).toEqual(before.stamps[preferred.id])
+  await wallet.setViewportSize({ width: 1280, height: 720 })
+  await wallet.reload()
+  await expect(wallet.locator('.account')).toHaveCount(2)
+  await expect(remove('Sapphire Preferred · CSP')).toBeVisible()
+  await expect(wallet.getByRole('button', { name: 'Add another Sapphire Preferred' })).toBeVisible()
+
+  const page = await context.newPage()
+  await page.goto(delta)
+  const badge = () => badgeFor(worker, 'www.delta.com')
+  const suggestion = page.locator('[data-card-router]')
+  await expect.poll(badge).toMatchObject({ text: 'CSR' })
+  await expect(suggestion).toBeVisible()
+  await wallet.bringToFront()
+  await remove('Sapphire Reserve · CSR').click()
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(remove('Sapphire Reserve · CSR')).toBeVisible()
+  await remove('Sapphire Reserve · CSR').click()
+  await confirm.click()
+  await expect.poll(badge).toMatchObject({ text: 'CSP' })
+  await expect(wallet.getByRole('button', { name: 'Add Sapphire Reserve', exact: true })).toBeVisible()
+  await remove('Sapphire Preferred · CSP').click()
+  await confirm.click()
+  await expect(wallet.getByText('Start with the cards you carry')).toBeVisible()
+  await expect(wallet.getByRole('button', { name: 'Add card', exact: true })).toBeFocused()
+  await expect.poll(badge).toMatchObject({ text: '' })
+  await expect(suggestion).toHaveCount(0)
+  await wallet.reload()
+  await expect(wallet.locator('.account')).toHaveCount(0)
+  await expect(wallet.getByText('Start with the cards you carry')).toBeVisible()
+  expect((await stored()).wallet).toEqual([])
 })
 
 test('wallet preferences stay in the draft until Save settings', async ({ extension }, info) => {
@@ -761,7 +832,7 @@ test('custom card validates, drives a checkout and leaves the existing wallet in
   )
   expect(saved.ok).toBe(true)
   await wallet.reload()
-  const accounts = wallet.locator('details.account')
+  const accounts = wallet.locator('.account')
   await expect(accounts).toContainText('Active Cash')
   const stored = () =>
     worker.evaluate(async () => (await chrome.storage.local.get('profile')).profile as Profile)
@@ -830,7 +901,7 @@ test('custom card validates, drives a checkout and leaves the existing wallet in
 
   await wallet.bringToFront()
   const custom = accounts.filter({ hasText: 'Trail rewards' })
-  await custom.locator('summary').click()
+  await custom.locator('.account-toggle').click()
   await custom.getByRole('button', { name: 'Edit custom card' }).click()
   await expect(rate).toHaveValue('4')
   await expect(dialog.getByLabel(/Your value/)).toHaveValue('1.25')
@@ -842,8 +913,9 @@ test('custom card validates, drives a checkout and leaves the existing wallet in
   await expect.poll(deltaBadge).toMatchObject({ text: 'JET' })
   expect((await stored()).wallet).toEqual(original)
   await expect(custom.locator('.custom-rate')).toContainText('3×')
-  await custom.getByRole('button', { name: 'Delete custom card' }).click()
-  await custom.getByRole('button', { name: 'Confirm deletion' }).click()
+  await custom.getByRole('button', { name: 'Remove Trail rewards · JET' }).click()
+  await expect(dialog).toContainText('custom card and its rates')
+  await dialog.getByRole('button', { name: 'Remove card' }).click()
   await expect.poll(deltaBadge).toMatchObject({ text: 'OLD' })
   await wallet.reload()
   await expect(accounts).toHaveCount(1)
