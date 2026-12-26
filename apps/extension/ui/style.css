@@ -157,14 +157,27 @@ header {
   border-bottom: 1px solid var(--line);
 }
 .brand {
-  font-size: 19px;
-  font-weight: 700;
+  font-size: 20px;
+  font-weight: 750;
+  line-height: 1.1;
   letter-spacing: -0.045em;
-  gap: 9px;
+  gap: 8px;
   white-space: nowrap;
 }
 .brand svg {
-  color: var(--accent);
+  flex: none;
+  color: #c1f875;
+}
+:root[data-theme='light'] .brand svg {
+  padding: 0.18em;
+  background: #111516;
+  border-radius: 25%;
+}
+.brand small {
+  margin-top: 3px;
+  font-weight: 450;
+  letter-spacing: normal;
+  line-height: 1.25;
 }
 .shell {
   max-width: 1080px;

@@ -1,4 +1,4 @@
-# Testing Dynamic Card Router
+# Testing Topdeck
 
 ## Standard verification
 
@@ -25,7 +25,7 @@ The standard tests use local data and intercept merchant traffic. They never req
 
 | Scenario | What must work |
 | --- | --- |
-| Startup | Load the Manifest V3 worker and report local model availability without a download. |
+| Startup | Check the Topdeck name, toolbar icons and window titles. Load the Manifest V3 worker and report local model availability without a download. |
 | Offline demo | Choose the right winner in all three modes, switch winners at the spending cap and keep a dismissed suggestion hidden. |
 | Simulated checkout | Detect a total change from $120 to $300, show one suggestion, set the Prime Visa badge and keep the synthetic payment-field marker out of local and session storage. |
 | Wallet and popup | Add cards through the UI, reload saved preferences, check estimates and muting, switch the Nike recommendation with Apple Pay, keep Amazon's badge independent and clear the Nike suggestion on sign-in. |

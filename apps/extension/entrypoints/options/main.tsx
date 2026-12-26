@@ -244,7 +244,7 @@ function Options() {
         />
       )}
       <header className="row spread wallet-header">
-        <Brand />
+        <Brand tagline />
         <nav aria-label="Wallet sections">
           <button onClick={() => goTo('wallet')}>Wallet</button>
           <button onClick={() => goTo('values')}>Point values</button>
@@ -436,7 +436,7 @@ function Options() {
       <footer>
         <div className="row local-note">
           <LockKeyhole size={14} />
-          Card Router checks stores and order totals on this device. It skips payment fields and sends no
+          Topdeck checks stores and order totals on this device. It skips payment fields and sends no
           analytics.
         </div>
         Adapted from{' '}
