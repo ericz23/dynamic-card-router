@@ -1,9 +1,19 @@
 import { fileURLToPath } from 'node:url'
 import type { TabState } from '../../apps/extension/lib/state'
-import { chromium, expect, test as base, type BrowserContext, type Worker } from '@playwright/test'
+import {
+  chromium,
+  expect,
+  test as base,
+  type BrowserContext,
+  type Page,
+  type Worker,
+} from '@playwright/test'
 
 const extensionDir = fileURLToPath(new URL('../../apps/extension/.output/chrome-mv3', import.meta.url))
 const checkout = 'https://www.amazon.com/checkout'
+const nike = 'https://www.nike.com/checkout'
+const signIn = 'https://www.nike.com/login'
+const mockUrls = new Set([checkout, nike, signIn])
 const marker = 'ROUTER_TEST_NEVER_STORE'
 const merchantPage = `<!doctype html><html lang="en"><body>
   <h1>Checkout</h1>
@@ -27,11 +37,11 @@ const test = base.extend<{ extension: Extension }>({
       args: [`--disable-extensions-except=${extensionDir}`, `--load-extension=${extensionDir}`],
     })
     try {
-      // Fulfill exactly one fabricated merchant page. Fail closed for every
+      // Use fabricated merchant documents. Fail closed for every
       // other HTTP(S) request, including images and form submissions.
       await context.route(/^https?:\/\//, (route) => {
         const req = route.request()
-        return req.url() === checkout && req.isNavigationRequest() && req.method() === 'GET'
+        return mockUrls.has(req.url()) && req.isNavigationRequest() && req.method() === 'GET'
           ? route.fulfill({ contentType: 'text/html', body: merchantPage })
           : route.abort()
       })
@@ -175,4 +185,158 @@ test('mock checkout shows one recommendation, sets the badge and never saves fie
     )
     .toBe(30000)
   await expect(overlay).toHaveCount(1)
+})
+
+async function setupWallet({ context, origin }: Extension, names: string[]) {
+  const options = () => context.pages().find((p) => p.url() === origin + '/options.html')
+  await expect.poll(() => Boolean(options()), { timeout: 12000 }).toBe(true)
+  const page = options()!
+  const saved = () => expect(page.getByRole('status')).toHaveText('Saved locally')
+  for (const name of names) {
+    await page.getByRole('button', { name: 'Add ' + name, exact: true }).click()
+    await saved()
+  }
+  if (names.includes('Prime Visa')) {
+    await page.locator('details.account summary').filter({ hasText: 'Prime Visa' }).click()
+    await page.getByLabel('Eligible Prime membership').check()
+    await saved()
+  }
+  await page.reload()
+  await expect(page.locator('details.account')).toHaveCount(names.length)
+  return page
+}
+
+// Keep the merchant active while loading the extension's own popup document.
+// A foreground tab would make chrome.tabs.query select the popup itself.
+async function popupFor({ context, worker, origin }: Extension, merchant: Page) {
+  await merchant.bringToFront()
+  const url = origin + '/popup.html'
+  const created = context.waitForEvent('page')
+  await worker.evaluate(async (url) => {
+    await chrome.tabs.create({ active: false, url })
+  }, url)
+  const page = await created
+  await expect(page).toHaveURL(url)
+  await expect(page.getByTestId('winner')).toBeVisible()
+  return page
+}
+
+function badgeFor(worker: Worker, host: string) {
+  return worker.evaluate(async (host) => {
+    const store = await chrome.storage.session.get(null)
+    const key = Object.keys(store).find(
+      (k) => k.startsWith('tab:') && (store[k] as TabState).host === host,
+    )
+    if (!key) return undefined
+    const tabId = Number(key.slice(4))
+    return { tabId, text: await chrome.action.getBadgeText({ tabId }) }
+  }, host)
+}
+
+test('Chrome enables Card Router and the saved wallet drives the popup across tabs', async ({
+  extension,
+}, info) => {
+  const { context, worker } = extension
+  const wallet = await setupWallet(extension, ['Prime Visa', 'Active Cash', 'Apple Card'])
+  const self = await worker.evaluate(async () => {
+    const { enabled, name, version } = await chrome.management.getSelf()
+    return { enabled, name, version, popup: chrome.runtime.getManifest().action?.default_popup }
+  })
+  expect(self).toMatchObject({ enabled: true, name: 'Dynamic Card Router', popup: 'popup.html' })
+  console.log('QA enabled', self)
+  await wallet.locator('details.account summary').filter({ hasText: 'Prime Visa' }).click()
+  await expect(wallet.getByLabel('Eligible Prime membership')).toBeChecked()
+  await wallet.screenshot({ path: info.outputPath('synthetic', 'wallet.png'), fullPage: true })
+
+  const amazon = await context.newPage()
+  await amazon.goto(checkout)
+  const suggestion = amazon.locator('[data-card-router]')
+  await expect(suggestion).toBeVisible()
+  const amazonBadge = () => badgeFor(worker, 'www.amazon.com')
+  await expect.poll(amazonBadge).toMatchObject({ text: 'PRME' })
+  const popup = await popupFor(extension, amazon)
+  await expect(popup.getByTestId('winner')).toHaveText('Prime Visa')
+  await expect(popup.locator('.reward strong')).toHaveText('$6.00')
+  await expect(popup.getByRole('button', { name: /Active Cash/ })).toContainText('$2.40')
+  await popup.locator('.popup').screenshot({ path: info.outputPath('synthetic', 'amazon-popup.png') })
+  console.log('QA Amazon fixture • $120 total • Prime Visa $6.00 • Active Cash $2.40 • PRME')
+  await popup.getByLabel('Total in USD').fill('300')
+  await popup.getByLabel('Total in USD').press('Enter')
+  await expect(popup.locator('.reward strong')).toHaveText('$15.00')
+  await popup.getByLabel('Mute checkout messages here').check()
+  await expect(suggestion).toHaveCount(0)
+  await expect.poll(amazonBadge).toMatchObject({ text: 'PRME' })
+  await popup.getByLabel('Mute checkout messages here').uncheck()
+  await expect(suggestion).toBeVisible()
+  await popup.close()
+  console.log('QA $300 manual total • Prime Visa $15.00 • mute and unmute kept the badge')
+
+  const shoeStore = await context.newPage()
+  await shoeStore.goto(nike)
+  await expect(shoeStore.locator('[data-card-router]')).toBeVisible()
+  const shoePopup = await popupFor(extension, shoeStore)
+  await shoePopup.getByText('Correct checkout details').click()
+  await shoePopup.getByLabel('Merchant location').selectOption('US')
+  await expect(shoePopup.getByTestId('winner')).toHaveText('Active Cash')
+  await expect(shoePopup.locator('.reward strong')).toHaveText('$2.40')
+  const nikeBadge = () => badgeFor(worker, 'www.nike.com')
+  await expect.poll(nikeBadge).toMatchObject({ text: 'WF' })
+  await shoePopup.getByLabel('Payment method').selectOption('apple-pay')
+  await expect(shoePopup.getByTestId('winner')).toHaveText('Apple Card')
+  await expect(shoePopup.locator('.reward strong')).toHaveText('$3.60')
+  await expect.poll(nikeBadge).toMatchObject({ text: 'APPL' })
+  await expect.poll(amazonBadge).toMatchObject({ text: 'PRME' })
+  await shoePopup.locator('.popup').screenshot({ path: info.outputPath('synthetic', 'nike-popup.png') })
+  const nikeTab = (await nikeBadge())!.tabId
+  await shoePopup.close()
+  console.log(
+    'QA Nike fixture • Direct Active Cash $2.40 → Apple Pay Apple Card $3.60 • APPL and PRME on separate tabs',
+  )
+
+  await shoeStore.goto(signIn)
+  await expect.poll(nikeBadge).toBeUndefined()
+  await expect
+    .poll(() => worker.evaluate((tabId) => chrome.action.getBadgeText({ tabId }), nikeTab))
+    .toBe('')
+  await expect(shoeStore.locator('[data-card-router]')).toHaveCount(0)
+  console.log('QA Sign-in cleared recommendation and badge')
+})
+
+test('public Apple Store landing page in a fresh profile', { tag: '@live' }, async ({ extension }) => {
+  const { context, worker } = extension
+  await setupWallet(extension, ['Apple Card', 'Active Cash'])
+  const url = 'https://www.apple.com/shop'
+  const page = await context.newPage()
+  // One anonymous top-level GET. No third-party resources, cart or payment actions.
+  await page.route(url, (route) => {
+    const req = route.request()
+    return req.method() === 'GET' && req.isNavigationRequest() && req.frame() === page.mainFrame()
+      ? route.continue()
+      : route.abort()
+  })
+  const response = await page
+    .goto(url, { waitUntil: 'domcontentloaded', timeout: 12000 })
+    .catch((error: Error) => {
+      if (error.name !== 'TimeoutError' && !error.message.includes('net::ERR_')) throw error
+      return null
+    })
+  if (!response?.ok() || !/Apple Store/i.test(await page.title())) {
+    const status = response ? 'HTTP ' + response.status() : 'navigation unavailable'
+    console.log('Skipping public store check •', status)
+    test.skip(true, 'Public store unavailable • ' + status)
+  }
+  const destination = new URL(page.url())
+  console.log('QA Apple Store navigation', destination.hostname, destination.pathname)
+  await expect.poll(() => badgeFor(worker, 'www.apple.com')).toMatchObject({ text: 'APPL' })
+  await expect(page.locator('[data-card-router]')).toHaveCount(0)
+  const popup = await popupFor(extension, page)
+  await expect(popup.getByTestId('winner')).toHaveText('Apple Card')
+  await popup.getByLabel('Total in USD').fill('120')
+  await popup.getByLabel('Total in USD').press('Enter')
+  await expect(popup.locator('.reward strong')).toHaveText('$3.60')
+  console.log(
+    'QA Public Apple Store • HTTP',
+    response?.status(),
+    '• APPL • Apple Card $3.60 for manual $120',
+  )
 })

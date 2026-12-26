@@ -16,6 +16,7 @@ describe('seller and portal matching', () => {
     ['www.amazon.com', 'amazon', 'online-retail'],
     ['www.target.com', 'target', 'retail'],
     ['walmart.com', 'walmart', 'retail'],
+    ['www.apple.com/store', 'apple', 'online-retail'],
     ['secure2.store.apple.com/shop', 'apple', 'online-retail'],
     ['NIKE.com', 'nike', 'online-retail'],
     ['www.doordash.com', 'doordash', 'delivery'],
@@ -33,6 +34,11 @@ describe('seller and portal matching', () => {
       merchant: { id, category },
       checkout: false,
     })
+  })
+
+  it('limits Apple Store recognition to shopping paths', () => {
+    expect(visit('<p>Support</p>', 'https://www.apple.com/storefront')).toBeNull()
+    expect(visit(fixture, 'https://www.apple.com/store/account')).toBeNull()
   })
 
   it('distinguishes the booking channel from the airline', () => {

@@ -60,6 +60,10 @@ Wallet choices, estimates per point, settings and saved corrections live in loca
 
 ## Development
 
+Run `pnpm exec playwright install chromium --no-shell` once after installing dependencies and again when Playwright changes. Run **`pnpm verify`** before handing off a change. It runs the code checks, builds the extension once and loads that build into fresh Chrome profiles.
+
+[Verify extension](https://github.com/ericz23/dynamic-card-router/actions/workflows/check.yml) runs on every push and pull request. Pushes to `main` and manual runs also check the public Apple Store. See [Testing](docs/testing.md) for the scenarios, screenshots and local commands.
+
 The WXT/React extension is under `apps/extension`. Independent TypeScript packages contain runtime contracts, routing, merchant logic and the card catalog. Data refresh is a manual, review-only CLI operation. The next milestones expand catalog coverage, then add background classification and optional analytics.
 
 The [OpenCard DB](https://github.com/thedavidweng/opencard-db/tree/v0.4.5) extract is adapted from thedavidweng and contributors under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It is filtered, normalized and corrected against issuer information as described in the catalog review. This project has no affiliation with the issuers.
