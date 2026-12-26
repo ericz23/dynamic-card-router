@@ -28,7 +28,7 @@ The review date records checks of the local mappings and simulated HTML. No live
 
 A saved category wins for its site. Curated matches and portal rules take priority over imports. The worker searches a sorted array using Chrome's sender URL, only on eligible pages. The index appears only in the background bundle. Imported matches display **Estimated** and assert no country, direct-booking eligibility, portal or seller-specific benefits. Cashback omits unconfirmed bonuses. A miss keeps the usual unknown-store behavior.
 
-A model helped map the business labels once, during development. The [category map](../tools/overture/categories.json) records those decisions for reuse. No user browsing history, model weights, inference calls or external keys are involved. There is no model running during future refreshes either. Review new or changed labels when the upstream taxonomy changes.
+The [category map](../tools/overture/categories.json) is a static lookup table. Routine builds and refreshes use no model. A separate [offline review](merchant-review.md) can check each public business against its website and listing evidence. It writes proposed changes for inspection. The extension never receives an API key or calls a model to classify these domains.
 
 ### Refresh the snapshot
 
