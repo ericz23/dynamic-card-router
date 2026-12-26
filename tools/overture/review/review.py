@@ -97,8 +97,17 @@ def validate(result):
     return result
 
 
+def mixed_business(record):
+    # A location label cannot establish domain-wide coding across fuel and food.
+    hints = encode(record.get('homepage', {})).lower()
+    return record.get('domain') in {'caseys.com'} or bool(
+        re.search(r'\b(gas stations?|convenience stores?|fuel pumps?|truck stops?)\b', hints))
+
+
 def escalate(record, first):
-    return first['label'] != record['category'] or first['confidence'] < 90
+    sparse = record.get('mapped', 1) * 10 < record.get('total', 1) * 9
+    return (first['label'] != record['category'] or first['confidence'] < 90
+            or sparse or mixed_business(record))
 
 
 def decide(record, first, second):
@@ -106,6 +115,8 @@ def decide(record, first, second):
         return 'keep'
     if second is None:
         raise ValueError('Missing independent review')
+    if mixed_business(record):
+        return 'inspect'
     if first['label'] != second['label'] or second['confidence'] < 90:
         return 'inspect'
     if second['label'] == 'ambiguous':

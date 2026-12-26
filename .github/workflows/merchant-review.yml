@@ -8,7 +8,7 @@ on:
         type: string
       stage:
         type: choice
-        options: [pilot, full, resume]
+        options: [pilot, recheck, full, resume]
         required: true
       approval:
         description: Approved pilot run id for full
@@ -51,7 +51,7 @@ jobs:
             jq -n --arg s "$STAGE" --argjson n "$SOURCE" --arg a "$APPROVAL" \
               '{stage:$s,source:$n,approved_pilot:($a|tonumber? // null)}' > "$file"
           fi
-          jq -e '(.stage=="pilot" or .stage=="full" or .stage=="resume") and (.source|type=="number")' "$file"
+          jq -e '(.stage=="pilot" or .stage=="recheck" or .stage=="full" or .stage=="resume") and (.source|type=="number")' "$file"
           echo "source=$(jq -r .source "$file")" >> "$GITHUB_OUTPUT"
           echo "stage=$(jq -r .stage "$file")" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v8

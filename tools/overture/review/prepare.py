@@ -6,10 +6,10 @@ from review import ROOT, CONFIG, catalog, pilot, read, save, key
 def prepare():
     config = read(CONFIG)
     stage = config['stage']
-    if stage not in ('pilot', 'full', 'resume'):
+    if stage not in ('pilot', 'recheck', 'full', 'resume'):
         raise ValueError('Invalid stage')
     rows = catalog()
-    subset = pilot(rows) if stage == 'pilot' else set(rows)
+    subset = pilot(rows) if stage in ('pilot', 'recheck') else set(rows)
     source = read(ROOT / 'evidence.json')
     prior = read(ROOT / 'records.json') if (ROOT / 'records.json').exists() else {}
     records = {}
@@ -27,7 +27,7 @@ def prepare():
         record['homepage'] = new[d] if d in new else prior[d]['homepage']
     if stage == 'full':
         stats = read(ROOT / 'summary.json')
-        if (stats['stage'] != 'pilot' or stats['total'] != 100 or stats['projected_usd'] > 10
+        if (stats['stage'] not in ('pilot', 'recheck') or stats['total'] != 100 or stats['projected_usd'] > 10
                 or any(key(records[d]) != key(prior[d]) for d in pilot(rows))
                 or config.get('approved_pilot') != config['source']):
             raise ValueError('Pilot evidence, approval or projection failed')

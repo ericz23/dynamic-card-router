@@ -48,13 +48,20 @@ def run():
     stage = config['stage']
     records = read(ROOT / 'records.json')
     rows = catalog()
-    if set(records) != (pilot(rows) if stage == 'pilot' else set(rows)):
+    if set(records) != (pilot(rows) if stage in ('pilot', 'recheck') else set(rows)):
         raise ValueError('Unexpected input set')
     state_file = ROOT / 'state.json'
     state = read(state_file) if state_file.exists() else dict(
         spent=0, usage={}, cache={m: {} for m in MODELS})
     if stage == 'pilot' and state_file.exists():
         raise ValueError('Refusing to repeat a paid pilot')
+    if stage != 'pilot' and not state_file.exists():
+        raise ValueError('Checkpoint missing')
+    if stage == 'resume' and 'approval' not in state:
+        raise ValueError('Missing pilot approval')
+    if stage == 'full':
+        state['approval'] = config['approved_pilot']
+        save(state_file, state)
     for index, model in enumerate(MODELS):
         pending = {}
         for record in records.values():
@@ -65,7 +72,7 @@ def run():
                 validate(state['cache'][model][ref])
             else:
                 pending[ref] = record
-        if stage == 'pilot':
+        if stage in ('pilot', 'recheck'):
             run_pilot(state, model, pending)
         else:
             from batch import run_batch

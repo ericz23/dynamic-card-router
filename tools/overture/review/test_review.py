@@ -19,6 +19,10 @@ class ReviewTest(unittest.TestCase):
         good = {'label': 'dining', 'confidence': 95, 'reason': 'Restaurant'}
         change = dict(good, label='hotel')
         self.assertEqual(decide(r, good, None), 'keep')
+        self.assertEqual(decide(dict(r, domain='caseys.com'), good, good), 'inspect')
+        self.assertEqual(decide(dict(r, homepage={'title': 'Gas stations'}), good, good), 'inspect')
+        with self.assertRaises(ValueError):
+            decide(dict(r, mapped=8, total=10), good, None)
         self.assertEqual(decide(r, change, good), 'inspect')
         self.assertEqual(decide(r, change, change), 'correct')
         for label, action in [('ambiguous', 'abstain'), ('shared_platform', 'exclude')]:
