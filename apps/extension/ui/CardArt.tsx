@@ -1,4 +1,5 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
+import { artwork, artZoom } from '../lib/artwork'
 import type { Card } from '@router/contracts'
 
 // Catalog badges belong to products. Account nicknames never affect the artwork.
@@ -188,6 +189,43 @@ function Network({ name }: { name: string }) {
 }
 
 export function CardArt({ card, mini = false }: { card: Card; mini?: boolean }) {
+  const path = artwork(card.id)
+  const [failed, setFailed] = useState<string>()
+  if (path && path !== failed) {
+    return (
+      <span
+        className={mini ? 'card-art mini' : 'card-art'}
+        aria-hidden="true"
+        style={{
+          display: 'inline-block',
+          width: mini ? 44 : '100%',
+          flexShrink: 0,
+          aspectRatio: '1.586',
+          borderRadius: '5% / 7.93%',
+          overflow: 'hidden',
+          verticalAlign: 'middle',
+        }}
+      >
+        <img
+          alt=""
+          src={'/' + path}
+          draggable={false}
+          onError={() => setFailed(path)}
+          style={{
+            display: 'block',
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            transform: 'scale(' + artZoom + ')',
+          }}
+        />
+      </span>
+    )
+  }
+  return <Illustration card={card} mini={mini} />
+}
+
+function Illustration({ card, mini }: { card: Card; mini: boolean }) {
   const id = useId()
   const colors = finishFor(card)
   const darkInk = colors === platinum || colors === gold || card.id === 'us-amex-green'
