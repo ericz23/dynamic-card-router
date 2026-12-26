@@ -347,6 +347,98 @@ test('Sapphire Reserve and Preferred rank differently by travel booking channel'
   }
 })
 
+test('all catalog images load locally and the same artwork follows the card to checkout', async ({
+  extension,
+}, info) => {
+  const { context } = extension
+  const wallet = await setupWallet(extension, [
+    'Freedom Unlimited',
+    'Sapphire Preferred',
+    'Sapphire Reserve',
+  ])
+  const path = (name: string) => info.outputPath('synthetic', name + '.png')
+  const images = wallet.locator('.catalog-list .card-art img')
+  await expect(images).toHaveCount(50)
+  const sources = await images.evaluateAll(async (nodes: HTMLImageElement[]) =>
+    Promise.all(nodes.map(async (img) => {
+      await img.decode()
+      return { source: img.src, width: img.naturalWidth }
+    })),
+  )
+  expect(new Set(sources.map((row) => row.source)).size).toBe(50)
+  for (const { source, width } of sources) {
+    expect(source.startsWith(extension.origin + '/cards/')).toBe(true)
+    expect(width).toBeGreaterThan(200)
+  }
+  const face = wallet.locator('.account .card-art img').nth(1)
+  const preferred = await face.getAttribute('src')
+  expect(preferred).toContain('sapphire-preferred')
+  await wallet.locator('.card-grid').screenshot({ path: path('chase-wallet') })
+  console.log("PREVIEW-chase-wallet " + (await wallet.locator('.card-grid').screenshot({type: "jpeg", quality: 54})).toString("base64"))
+
+  const page = await context.newPage()
+  await page.route(expedia, (route) =>
+    route.fulfill({
+      headers: { 'content-security-policy': "default-src 'none'; img-src 'none'" },
+      contentType: 'text/html',
+      body: merchantPage.replace('$120.00', '$898.56'),
+    }),
+  )
+  await page.goto(expedia)
+  const panel = page.locator('[data-card-router]')
+  await expect(panel).toBeVisible()
+  const browser = await context.newCDPSession(page)
+  // Check what assistive technology can read without opening the shadow root to stores.
+  const accessible = async () =>
+    (await browser.send('Accessibility.getFullAXTree')).nodes
+      .filter((node) => node.role?.value === 'StaticText')
+      .map((node) => node.name?.value)
+      .join(' ')
+  await expect.poll(accessible).toContain('Chase Sapphire Preferred')
+  const summary = await accessible()
+  expect(summary).toContain('$17.97 est. rewards')
+  expect(summary).not.toMatch(/Merchant coding|Recommended card|Sapphire Reserve|Freedom Unlimited/)
+  expect(await panel.evaluate((host) => host.shadowRoot)).toBeNull()
+  await panel.screenshot({ path: path('hotel-suggestion') })
+  console.log("PREVIEW-hotel-suggestion " + (await panel.screenshot({type: "jpeg", quality: 54})).toString("base64"))
+  await panel.click({ position: { x: 47, y: 34 } })
+  await expect.poll(accessible).toContain('Other cards')
+  const comparison = await accessible()
+  expect(comparison).toContain('How it adds up')
+  expect(comparison).toContain('Chase Sapphire Reserve')
+  expect(comparison).toContain('Chase Freedom Unlimited')
+  expect(comparison).toContain('1,797.12')
+  expect(comparison).not.toContain('Merchant coding may vary')
+  await panel.screenshot({ path: path('hotel-comparison') })
+  console.log("PREVIEW-hotel-comparison " + (await panel.screenshot({type: "jpeg", quality: 54})).toString("base64"))
+  await page.keyboard.press('Escape')
+  await expect.poll(accessible).not.toContain('Other cards')
+  await expect(panel).toBeVisible()
+  await page.keyboard.press('Enter')
+  await expect.poll(accessible).toContain('Other cards')
+  await page.locator('section strong').evaluate((el) => { el.textContent = '$300.00' })
+  await expect.poll(accessible).toContain('$6.00 est. rewards')
+  expect(await accessible()).not.toContain('$17.97')
+  await page.setViewportSize({ width: 350, height: 400 })
+  await panel.click({ position: { x: 40, y: 30 } })
+  await expect.poll(accessible).toContain('Other cards')
+  const bounds = (await panel.boundingBox())!
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(350)
+  expect(bounds.y + bounds.height).toBeLessThanOrEqual(400)
+  await panel.screenshot({ path: path('hotel-narrow') })
+  console.log("PREVIEW-hotel-narrow " + (await panel.screenshot({type: "jpeg", quality: 54})).toString("base64"))
+  await panel.click({ position: { x: bounds.width - 20, y: 18 } })
+  await expect(panel).toHaveCount(0)
+  await page.locator('section strong').evaluate((el) => { el.textContent = '$900.00' })
+  await expect.poll(() => badgeFor(extension.worker, 'www.expedia.com')).toMatchObject({ text: 'CSP' })
+  const popup = await popupFor(extension, page)
+  await expect(popup.locator('.featured .card-art img')).toHaveAttribute('src', preferred!)
+  await expect(popup.locator('.reward strong')).toHaveText('$18.00')
+  await expect(panel).toHaveCount(0)
+  await popup.close()
+  await browser.detach()
+})
+
 test('Vault switches appearance across the wallet, popup, checkout and demo without changing the wallet', async ({
   extension,
 }, info) => {
@@ -385,6 +477,7 @@ test('Vault switches appearance across the wallet, popup, checkout and demo with
   await expect(popup.getByTestId('winner')).toHaveText('Sapphire Reserve')
   expect(await surface.evaluate((el) => el.scrollWidth <= 390 && el.scrollHeight <= 600)).toBe(true)
   await surface.screenshot({ path: screenshot('vault-dark-popup') })
+  console.log("PREVIEW-vault-dark-popup " + (await surface.screenshot({type: "jpeg", quality: 54})).toString("base64"))
   await toggle(popup).press('Enter')
   await expectTheme(popup, 'light')
   await expectTheme(wallet, 'light')
@@ -397,6 +490,7 @@ test('Vault switches appearance across the wallet, popup, checkout and demo with
     /Sapphire|CSR|APPL|120\.00|ROUTER_TEST/,
   )
   await suggestion.screenshot({ path: screenshot('vault-light-suggestion') })
+  console.log("PREVIEW-vault-light-suggestion " + (await suggestion.screenshot({type: "jpeg", quality: 54})).toString("base64"))
   await surface.screenshot({ path: screenshot('vault-light-popup') })
   await popup.getByRole('button', { name: /Sapphire Reserve/ }).click()
   await expect(popup.locator('.detail')).toContainText('1¢ per point · 480 earned')

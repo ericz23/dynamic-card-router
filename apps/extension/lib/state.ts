@@ -64,15 +64,30 @@ export type Info = { profile: Profile; tab?: TabState; actual?: Purchase; result
 export type Theme = 'light' | 'dark'
 export const themeFor = (value: unknown): Theme => (value === 'light' ? 'light' : 'dark')
 
+// Only the winning card leaves the worker automatically. Comparisons are
+// requested separately by the checkout suggestion on an explicit click.
 export type Display = {
   theme: Theme
   alias: string
-  netPct: number
-  value: number | null
+  title: string
+  rate: string
+  reward: string
+  secondary: string
   warning?: string
-  reason?: string
+  pixels?: string
 }
-export type Reply = { ok: boolean; info?: Info; error?: string; display?: Display }
+export type SuggestionDetails = {
+  calculation: string[]
+  alternatives: { title: string; value: string }[]
+  notes: string[]
+}
+export type Reply = {
+  ok: boolean
+  info?: Info
+  error?: string
+  display?: Display
+  details?: SuggestionDetails
+}
 
 export const dollars = (cents: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100)

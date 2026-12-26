@@ -2,13 +2,13 @@ import { defineBackground } from 'wxt/utils/define-background'
 import { cards } from '@router/catalog'
 import { PurchaseSchema } from '@router/contracts'
 import { quote } from '../lib/scoring'
+import { suggestion, breakdown } from '../lib/suggestion'
+import { thumbnail } from '../lib/thumbnail'
 import { applySettings } from '../lib/settings'
 import {
-  catalogFor,
   currentProfile,
   emptyProfile,
   isMerchantHost,
-  pct,
   ProfileSchema,
   themeFor,
   type Theme,
@@ -48,27 +48,14 @@ async function storeTab(id: number, tab?: TabState) {
   if (tab) await chrome.storage.session.set({ [keyFor(id)]: tab })
   else await chrome.storage.session.remove(keyFor(id))
 }
-function view(info: Info) {
-  const q = info.result?.winner
-  const c = catalogFor(info.profile, cards).find((c) => c.id === q?.cardId)
-  if (!q || !c) return
-  const account = info.profile.wallet.find((a) => a.id === q.accountId)
-  const alias = (account?.alias || c.alias).slice(0, 4)
-  const warning =
-    (info.tab?.amountInvalidated ? 'Order total changed. Review your estimate.' : undefined) ||
-    // Cross-card comparisons can name other accounts. Keep those inside the popup.
-    (info.result?.warnings.length ? 'Check the popup for details about this estimate.' : undefined) ||
-    q.warnings[0] ||
-    (info.actual?.confidence !== 'high' ? 'Estimated category. Check the popup.' : undefined)
-  return { theme, alias, netPct: q.netPct, value: q.netCents, warning, reason: q.reasons[0] }
+function canShow(profile: Profile, tab: TabState) {
+  return tab.checkout && !tab.dismissed && profile.overlays && !profile.muted.includes(tab.key)
 }
 async function render(tabId: number, info: Info, notify = false) {
-  const display = view(info)
+  const display = suggestion(info, theme)
   const { tab, profile } = info
-  const visible =
-    tab?.checkout && !tab.dismissed && profile.overlays && !profile.muted.includes(tab.key)
-      ? display
-      : undefined
+  const visible = tab && canShow(profile, tab) ? display : undefined
+  if (visible && info.result?.winner) visible.pixels = await thumbnail(info.result.winner.cardId)
   try {
     await Promise.all([
       chrome.action.setBadgeText({ tabId, text: display?.alias ?? '' }),
@@ -76,7 +63,7 @@ async function render(tabId: number, info: Info, notify = false) {
       chrome.action.setTitle({
         tabId,
         title: display
-          ? `${tab?.name} · ${display.alias} · ${pct(display.netPct)} est.${display.warning ? ' · ' + display.warning : ''}`
+          ? `${tab?.name} · ${display.title} · ${display.rate} est.${display.warning ? ' · ' + display.warning : ''}`
           : 'Card Router',
       }),
     ])
@@ -145,6 +132,14 @@ async function handle(raw: unknown, sender: chrome.runtime.MessageSender): Promi
   const url = new URL(sender.url)
   if (!['http:', 'https:'].includes(url.protocol) || !isMerchantHost(url.hostname)) return { ok: false }
   const prev = await readTab(id)
+  if (msg.type === 'details') {
+    if (!prev || prev.doc !== sender.documentId || !canShow(profile, prev)) return { ok: false }
+    const info = quote(profile, prev)
+    const current = suggestion(info, theme)
+    if (!current || current.title !== msg.title || current.reward !== msg.reward)
+      return { ok: false }
+    return { ok: true, details: breakdown(info) }
+  }
   if (msg.type === 'dismiss' && prev?.doc === sender.documentId) {
     await storeTab(id, { ...prev, dismissed: true })
     return { ok: true }
