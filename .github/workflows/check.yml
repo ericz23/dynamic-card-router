@@ -17,6 +17,24 @@ jobs:
           node-version: 24
       - run: npm install --global pnpm@11.25.0
       - run: pnpm install --frozen-lockfile
+      - name: Verify the reviewed candidate separately from the shipping snapshot
+        run: |
+          python3 tools/overture/review/overrides.py
+          cp data/overture-us.json "$RUNNER_TEMP/original-domains.json"
+          trap 'cp "$RUNNER_TEMP/original-domains.json" data/overture-us.json' EXIT
+          cp .merchant-candidates/review/overture-us.json data/overture-us.json
+          pnpm exec vitest run tests/unit/overture-data.test.ts tests/unit/overture-runtime.test.ts
+      - name: Save candidate and review report for inspection
+        uses: actions/upload-artifact@v7
+        with:
+          name: merchant-release-candidate
+          path: |
+            .merchant-candidates/review/overture-us.json
+            data/merchant-overrides.json
+            docs/review-report.md
+          include-hidden-files: true
+          retention-days: 30
+          if-no-files-found: error
       - run: pnpm exec playwright install --with-deps chromium --no-shell
       - name: Verify code, build the extension and run Chrome tests
         run: pnpm verify

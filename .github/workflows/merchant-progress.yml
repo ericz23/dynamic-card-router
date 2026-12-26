@@ -1,34 +1,34 @@
-name: Archive completed merchant decisions
+name: Merchant batch progress
 on:
-  push:
-    branches: [feature/m4-overture]
-    paths: ['tools/overture/review/archive.py']
+  workflow_dispatch:
 permissions:
-  actions: read
-  contents: write
+  contents: read
 jobs:
-  archive:
-    if: github.repository == 'ericz23/dynamic-card-router' && github.event.before == '0efb9739cfae5aa41d6e8b1ad2e6fb9dec0cdd83' && github.run_attempt == 1
+  progress:
+    if: github.repository == 'ericz23/dynamic-card-router'
+    environment: merchant-review
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 3
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/download-artifact@v8
         with:
-          github-token: ${{ github.token }}
-          run-id: 51986136946
-          name: merchant-checkpoint
-          path: .merchant-candidates/review
-      - name: Check evidence, budget, outcomes and cache identity
+          persist-credentials: false
+      - name: Show counts for merchant batches without submitting requests
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
-          python3 -m unittest discover -s tools/overture/review
-          python3 tools/overture/review/archive.py
-          python3 tools/overture/review/overrides.py
-          cmp data/overture-us.json .merchant-candidates/review/overture-us.json
-      - name: Save only the validated offline cache to the feature branch
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- data/merchant-reviews.jsonl
-          git commit -m "Record the checked M4 review of 15,000 domains from run 51986136946" -- data/merchant-reviews.jsonl
-          git push origin HEAD:refs/heads/feature/m4-overture
+          cd tools/overture/review
+          python3 - <<'PY'
+          import re
+          from api import api
+          from review import MODELS
+          for item in api('batches?limit=20')['data']:
+              tag = (item.get('metadata') or {}).get('review', '')
+              if not re.fullmatch('[a-f0-9]{64}', tag) or item['endpoint'] != '/v1/responses':
+                  continue
+              if item.get('model') and item['model'] not in MODELS:
+                  continue
+              counts = item['request_counts']
+              print('Merchant batch', item['status'], 'total', int(counts['total']),
+                    'done', int(counts['completed']), 'failed', int(counts['failed']))
+          PY

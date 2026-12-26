@@ -2,6 +2,8 @@
 
 The 15,000 Overture domains are estimates. This process checks whether the business model fits the proposed rewards category. It cannot verify an issuer's merchant category code, an active checkout or a bonus. No card details, browsing history, customer data or extension traffic are part of the process.
 
+See the [December 2026 results and proposed changes](review-report.md). Use [Merchant batch progress](../.github/workflows/merchant-progress.yml) for a read-only progress check. It reports aggregate counts from recent merchant batches without submitting any inference requests.
+
 ## How a decision is made
 
 1. Join public listing counts, a sample label, the most common name and the domain from the pinned Overture export. Check the name and original category against the packaged data.
@@ -12,7 +14,7 @@ The 15,000 Overture domains are estimates. This process checks whether the busin
 
 ## Run on GitHub
 
-The [workflow](../.github/workflows/merchant-review.yml) has no push, schedule or pull request trigger. GitHub shows the manual button once the workflow is on the default branch. Keep the OpenAI key in the `merchant-review` GitHub environment as `OPENAI_API_KEY`. Only the classification step receives it. Use trusted branches. GitHub Actions artifacts and logs in this public project must contain public data only.
+The [workflow](../.github/workflows/merchant-review.yml) has no push, schedule or pull request trigger. GitHub shows the manual button once the workflow is on the default branch. Keep the OpenAI key in the `merchant-review` GitHub environment as `OPENAI_API_KEY`. Only the classification and read-only batch progress steps receive it. Use trusted branches. GitHub Actions artifacts and logs in this public project must contain public data only.
 
 | Phase | Source run ID | What happens |
 | --- | --- | --- |
