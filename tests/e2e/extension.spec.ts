@@ -398,7 +398,7 @@ test('custom card validates, drives a checkout and leaves the existing wallet in
   await addCategory.click()
   await expect(
     dialog.getByLabel('Category 2', { exact: true }).locator('option[value="airfare"]'),
-  ).toBeDisabled()
+  ).toHaveJSProperty('disabled', true)
   await dialog.getByRole('button', { name: 'Remove category 2' }).click()
   const rate = dialog.getByLabel('Category rate 1')
   await rate.fill('101')
