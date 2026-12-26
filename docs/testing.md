@@ -1,22 +1,47 @@
-# Testing the M2 build
+# Testing Dynamic Card Router
 
-Install dependencies as described in the [README](../README.md). No real checkout or bank account is required.
+## Standard verification
 
-| Command | Purpose |
+After [installing dependencies](../README.md#install), install Playwright's full Chrome for Testing build. Repeat the installation whenever Playwright changes.
+
+```sh
+pnpm exec playwright install chromium --no-shell
+pnpm verify
+```
+
+On a fresh Linux runner, use `pnpm exec playwright install --with-deps chromium --no-shell` to install the system libraries too. Each test loads the unpacked production build in a temporary profile with its own extension storage. Your regular Chrome profile stays untouched.
+
+| Command | What it covers |
 | --- | --- |
-| `pnpm test` | Run Vitest on the packages, period rollover, synthetic cards, catalog corrections, merchant recognition and DOM fixtures. |
-| `pnpm check` | Type-check, lint, run unit tests, audit the bundled catalog and build a production directory. |
-| `pnpm exec playwright install chromium --no-shell` | Download the full extension-capable Chromium binary for browser tests. |
-| `pnpm test:e2e` | Build and run three Playwright journeys using isolated temporary profiles. |
-| `pnpm dev` | Run WXT with a development profile. |
-| `pnpm zip` | Create an installable archive in `apps/extension/.output`. |
+| `pnpm verify` | Run `pnpm check`, then test that build in Chrome. |
+| `pnpm test` | Run the unit tests, including reward rules, period rollover, catalog corrections and merchant matching. |
+| `pnpm check` | Type-check, lint, run unit tests, audit the catalog and build. The Mac setup helper uses this command. |
+| `pnpm test:e2e` | Rebuild and run just the browser tests. |
+| `ROUTER_PUBLIC_STORE=1 pnpm test:e2e` | Include the public Apple Store check on macOS or Linux. |
 
-The browser suite loads the actual unpacked extension through a persistent Chromium context. It reads the manifest, checks whether the local LanguageModel API exists, exercises the offline demo and intercepts the test merchant document. The fixture contains a synthetic payment-field marker. Assertions verify that neither local storage nor session storage contains that marker. No purchase is submitted. The model probe does not download anything and M2 does not use the model.
+## Browser coverage
 
-For a second manual check, add Apple Card and Active Cash and open the Nike US store. Set the country to United States. Switch between direct checkout and Apple Pay in the popup. Watch how the winner changes. A visible wallet button alone is insufficient evidence that Apple Pay is selected.
+The four standard tests use local data and intercept merchant traffic. They never require an account or submit a purchase.
 
-## What remains to verify on a real device
+| Scenario | What must work |
+| --- | --- |
+| Startup | Load the Manifest V3 worker and report local model availability without a download. |
+| Offline demo | Choose the right winner in all three modes, switch winners at the spending cap and keep a dismissed suggestion hidden. |
+| Simulated checkout | Detect a total change from $120 to $300, show one suggestion, set the Prime Visa badge and keep the synthetic payment-field marker out of local and session storage. |
+| Wallet and popup | Add cards through the UI, reload saved preferences, check estimates and muting, switch the Nike recommendation with Apple Pay, keep Amazon's badge independent and clear the Nike suggestion on sign-in. |
 
-Browser tests use deterministic fixtures. They do not measure coverage on live checkout variants, actual issuer categorization, or completed transactions. Recheck a representative set of merchant pages and unsupported routes in a clean profile before enabling this preview for day-to-day purchases.
+The popup test opens the extension's own popup page in a background tab so the store stays active. Check toolbar placement and native popup sizing manually on a desktop browser.
 
-When testing a new release, compare the product list, check the quarterly schedules, run the commands above and test the extension with the model unavailable. A Chrome installation may have different model support from the test runner. Keep test credentials, account details, real transaction history and saved web pages out of the repository.
+## GitHub Actions
+
+Every push and pull request runs [Verify extension](https://github.com/ericz23/dynamic-card-router/actions/workflows/check.yml). For a manual run, open that workflow, click **Run workflow** and select a branch. A failed browser assertion fails the job.
+
+Pushes to `main` and manual runs also visit Apple's public store in a fresh profile. After any redirect, the test checks the Apple Card badge, the absence of a checkout overlay and a $3.60 estimate for a manually entered $120. If the store is unreachable or the runner gets a different page, the test reports a skip. Review the log before counting the live check as verified.
+
+The wallet test saves synthetic screenshots under `test-results/*/synthetic/`. In GitHub Actions, open the run and download **chrome-screenshots** under **Artifacts**. The workflow retains the images for seven days and uploads only captures from the simulated wallet and checkout tests.
+
+## Manual checks before a release
+
+Open the **Try the demo** flow from the wallet and compare the [expected results](../README.md#two-minute-test). On a US Nike product page, compare Apple Card and Active Cash. Set the merchant country to United States and switch from direct payment to Apple Pay. Verify that the badge changes. Stop before paying.
+
+Live checkout layouts and issuer categorization still need separate review. Keep real account details, transaction history, credentials and saved merchant pages out of this repository.

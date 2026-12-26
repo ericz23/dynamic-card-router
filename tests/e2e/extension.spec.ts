@@ -246,7 +246,7 @@ test('Chrome enables Card Router and the saved wallet drives the popup across ta
   console.log('QA enabled', self)
   await wallet.locator('details.account summary').filter({ hasText: 'Prime Visa' }).click()
   await expect(wallet.getByLabel('Eligible Prime membership')).toBeChecked()
-  await wallet.screenshot({ path: info.outputPath('wallet.png'), fullPage: true })
+  await wallet.screenshot({ path: info.outputPath('synthetic', 'wallet.png'), fullPage: true })
 
   const amazon = await context.newPage()
   await amazon.goto(checkout)
@@ -258,7 +258,7 @@ test('Chrome enables Card Router and the saved wallet drives the popup across ta
   await expect(popup.getByTestId('winner')).toHaveText('Prime Visa')
   await expect(popup.locator('.reward strong')).toHaveText('$6.00')
   await expect(popup.getByRole('button', { name: /Active Cash/ })).toContainText('$2.40')
-  await popup.locator('.popup').screenshot({ path: info.outputPath('amazon-popup.png') })
+  await popup.locator('.popup').screenshot({ path: info.outputPath('synthetic', 'amazon-popup.png') })
   console.log('QA Amazon fixture • $120 total • Prime Visa $6.00 • Active Cash $2.40 • PRME')
   await popup.getByLabel('Total in USD').fill('300')
   await popup.getByLabel('Total in USD').press('Enter')
@@ -286,7 +286,7 @@ test('Chrome enables Card Router and the saved wallet drives the popup across ta
   await expect(shoePopup.locator('.reward strong')).toHaveText('$3.60')
   await expect.poll(nikeBadge).toMatchObject({ text: 'APPL' })
   await expect.poll(amazonBadge).toMatchObject({ text: 'PRME' })
-  await shoePopup.locator('.popup').screenshot({ path: info.outputPath('nike-popup.png') })
+  await shoePopup.locator('.popup').screenshot({ path: info.outputPath('synthetic', 'nike-popup.png') })
   const nikeTab = (await nikeBadge())!.tabId
   await shoePopup.close()
   console.log(
@@ -302,8 +302,7 @@ test('Chrome enables Card Router and the saved wallet drives the popup across ta
   console.log('QA Sign-in cleared recommendation and badge')
 })
 
-test('optional public Apple Store landing page in a fresh profile', async ({ extension }) => {
-  test.skip(process.env.ROUTER_PUBLIC_STORE !== '1', 'Public network check is opt-in')
+test('public Apple Store landing page in a fresh profile', { tag: '@live' }, async ({ extension }) => {
   const { context, worker } = extension
   await setupWallet(extension, ['Apple Card', 'Active Cash'])
   const url = 'https://www.apple.com/shop'
@@ -317,11 +316,15 @@ test('optional public Apple Store landing page in a fresh profile', async ({ ext
   })
   const response = await page
     .goto(url, { waitUntil: 'domcontentloaded', timeout: 12000 })
-    .catch(() => null)
-  test.skip(
-    !response?.ok() || !/Apple Store/i.test(await page.title()),
-    'Public store was unavailable from this runner',
-  )
+    .catch((error: Error) => {
+      if (error.name !== 'TimeoutError' && !error.message.includes('net::ERR_')) throw error
+      return null
+    })
+  if (!response?.ok() || !/Apple Store/i.test(await page.title())) {
+    const status = response ? 'HTTP ' + response.status() : 'navigation unavailable'
+    console.log('Skipping public store check •', status)
+    test.skip(true, 'Public store unavailable • ' + status)
+  }
   const destination = new URL(page.url())
   console.log('QA Apple Store navigation', destination.hostname, destination.pathname)
   await expect.poll(() => badgeFor(worker, 'www.apple.com')).toMatchObject({ text: 'APPL' })
