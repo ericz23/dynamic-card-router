@@ -322,7 +322,10 @@ test('optional public Apple Store landing page in a fresh profile', async ({ ext
     !response?.ok() || !/Apple Store/i.test(await page.title()),
     'Public store was unavailable from this runner',
   )
+  const destination = new URL(page.url())
+  console.log('QA Apple Store navigation', destination.hostname, destination.pathname)
   await expect.poll(() => badgeFor(worker, 'www.apple.com')).toMatchObject({ text: 'APPL' })
+  await expect(page.locator('[data-card-router]')).toHaveCount(0)
   const popup = await popupFor(extension, page)
   await expect(popup.getByTestId('winner')).toHaveText('Apple Card')
   await popup.getByLabel('Total in USD').fill('120')

@@ -50,7 +50,7 @@ const merchants: Mapping[] = [
   },
   {
     domains: ['apple.com'],
-    route: /^\/(?:shop|checkout)(?:\/|$)/,
+    route: /^\/(?:shop|store|checkout)(?:\/|$)/,
     id: 'apple',
     name: 'Apple',
     category: 'online-retail',

@@ -7,7 +7,7 @@ The extension recognizes 15 sellers and services. Each mapping below has a synth
 | Amazon | amazon.com | Online retail, likely |
 | Target | target.com | Retail |
 | Walmart | walmart.com | Retail |
-| Apple | apple.com/shop, apple.com/checkout | Online retail |
+| Apple | apple.com/shop, apple.com/store, apple.com/checkout | Online retail |
 | Nike | nike.com | Online retail |
 | DoorDash | doordash.com | Delivery, likely |
 | Uber Eats | ubereats.com | Delivery, likely |
