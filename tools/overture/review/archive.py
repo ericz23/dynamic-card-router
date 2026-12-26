@@ -28,6 +28,8 @@ def export():
             or 'active' in state or not state.get('approval') or state.get('quarantine')):
         raise ValueError('Only a completed, approved full review can be archived')
     check_budget(state['spent'], 0)
+    if len(state['cache'][MODELS[0]]) != len(snapshot) or len(state['cache'][MODELS[1]]) != summary['escalated']:
+        raise ValueError('Model coverage mismatch')
     lines = []
     buckets = {}
     for domain, (name, category) in sorted(snapshot.items()):
@@ -38,6 +40,8 @@ def export():
         luna = clean(state['cache'][MODELS[0]][ref])
         terra = clean(state['cache'][MODELS[1]].get(ref))
         decision = decide(row, luna, terra)
+        if decision == 'correct':
+            print('Proposed', domain, category, luna['label'], luna['confidence'], terra['confidence'])
         buckets[decision] = buckets.get(decision, 0) + 1
         lines.append(encode(dict(domain=domain, original=category, fingerprint=ref,
                                  luna=luna, terra=terra, outcome=decision)))
