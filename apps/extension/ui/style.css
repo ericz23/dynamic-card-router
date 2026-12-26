@@ -86,16 +86,8 @@ a,
   align-items: center;
   gap: 7px;
 }
-button,
-a,
-summary,
-input,
-select {
-  transition:
-    background-color 0.15s,
-    color 0.15s,
-    border-color 0.15s;
-}
+/* Switch controls and surfaces in the same frame. Animating field colors
+   separately briefly leaves dark controls on a light wallet during reload. */
 a,
 .link {
   color: var(--accent);

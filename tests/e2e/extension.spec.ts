@@ -408,6 +408,19 @@ test('Vault switches appearance across the wallet, popup, checkout and demo with
   await wallet.bringToFront()
   await wallet.reload()
   await expectTheme(wallet, 'light')
+  // During reload the search box used to fade from dark on a fully light panel.
+  expect(
+    await wallet
+      .getByLabel('Search cards')
+      .evaluate((field) =>
+        field
+          .getAnimations()
+          .some(
+            (animation) =>
+              animation instanceof CSSTransition && animation.transitionProperty === 'background-color',
+          ),
+      ),
+  ).toBe(false)
   await wallet.screenshot({ path: screenshot('vault-light-wallet') })
   const demo = await context.newPage()
   await demo.goto(origin + '/demo.html')
