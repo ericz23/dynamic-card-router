@@ -1,4 +1,5 @@
 import type { Display, Reply, SuggestionDetails } from '../lib/state'
+import { deckPath } from './mark'
 import { suggestionStyles } from './suggestionStyles'
 
 function add<K extends keyof HTMLElementTagNameMap>(parent: HTMLElement, tag: K, text = '', cls = '') {
@@ -74,18 +75,26 @@ export function mountSuggestion(display: Display, dismiss: () => void, keepFocus
   shadow.adoptedStyleSheets = [sheet]
   const box = document.createElement('section')
   box.className = display.theme
-  box.setAttribute('aria-label', 'Card Router')
+  box.setAttribute('aria-label', 'Topdeck')
   const header = add(box, 'header')
   const toggle = add(header, 'button', '', 'toggle')
   toggle.type = 'button'
   toggle.setAttribute('aria-expanded', 'false')
   toggle.setAttribute('aria-controls', 'details')
-  toggle.title = 'Show or hide reward details'
+  toggle.title = 'Topdeck · Show or hide reward details'
   drawArt(toggle, display)
   const copy = add(toggle, 'span')
   add(copy, 'strong', display.title)
   const value = add(copy, 'span', '', 'value')
-  add(value, 'span', display.reward, 'reward')
+  const ns = 'http://www.w3.org/2000/svg'
+  const mark = document.createElementNS(ns, 'svg')
+  mark.setAttribute('viewBox', '0 0 64 64')
+  mark.setAttribute('aria-hidden', 'true')
+  const path = document.createElementNS(ns, 'path')
+  path.setAttribute('d', deckPath)
+  mark.append(path)
+  const reward = add(value, 'span', display.reward, 'reward')
+  reward.prepend(mark)
   if (display.secondary) add(value, 'span', display.secondary, 'secondary')
   add(value, 'span', '', 'chevron').setAttribute('aria-hidden', 'true')
   if (display.warning) add(copy, 'span', display.warning, 'warning')

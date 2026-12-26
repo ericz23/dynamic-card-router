@@ -244,15 +244,15 @@ function Options() {
         />
       )}
       <header className="row spread wallet-header">
-        <Brand />
+        <Brand tagline />
         <nav aria-label="Wallet sections">
           <button onClick={() => goTo('wallet')}>Wallet</button>
           <button onClick={() => goTo('values')}>Point values</button>
           <button onClick={() => goTo('preferences')}>Preferences</button>
         </nav>
         <div className="row">
-          <a href="demo.html" className="demo-link">
-            <Play size={14} /> Try the demo
+          <a href="demo.html" className="demo-link" aria-label="Try the demo" title="Try the demo">
+            <Play size={14} aria-hidden="true" /> <span>Try the demo</span>
           </a>
           <ThemeToggle />
         </div>
@@ -436,7 +436,7 @@ function Options() {
       <footer>
         <div className="row local-note">
           <LockKeyhole size={14} />
-          Card Router checks stores and order totals on this device. It skips payment fields and sends no
+          Topdeck checks stores and order totals on this device. It skips payment fields and sends no
           analytics.
         </div>
         Adapted from{' '}

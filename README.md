@@ -1,4 +1,6 @@
-# Dynamic Card Router
+# Topdeck
+
+**Your best card, every time.**
 
 A local Chrome extension for choosing a card at checkout. Pick products by name, set your reward preferences and see a short card alias in the toolbar. Open it to compare the estimated value of every card and see why one won. You choose and enter the payment method yourself.
 
@@ -10,7 +12,7 @@ The selection uses US search interest within a measured shortlist. Merchant coun
 
 ## Install
 
-With a built ZIP, extract it into a permanent folder. Go to `chrome://extensions` in desktop Chrome, enable **Developer mode**, choose **Load unpacked** and select the folder that directly contains `manifest.json`. Keep that folder in place. Pin Dynamic Card Router in the Extensions menu. Refresh shopping tabs already open before installation.
+With a built ZIP, extract it into a permanent folder. Go to `chrome://extensions` in desktop Chrome, enable **Developer mode**, choose **Load unpacked** and select the folder that directly contains `manifest.json`. Keep that folder in place. Pin Topdeck in the Extensions menu. Refresh shopping tabs already open before installation.
 
 If you cloned the repo, build it first. Use Node 24 and pnpm 11.25.0. The GitHub source archive needs this build step.
 

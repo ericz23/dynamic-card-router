@@ -4,6 +4,14 @@
   z-index: 1;
   background: var(--bg);
 }
+.wallet-header .brand {
+  gap: 10px;
+  font-size: 21px;
+}
+.wallet-header .brand svg {
+  width: 36px;
+  height: 36px;
+}
 .wallet-header nav {
   display: flex;
   gap: 28px;
@@ -455,6 +463,14 @@ footer a {
     gap: 0;
     padding-top: 12px;
   }
+  .wallet-header .brand {
+    font-size: 18px;
+    gap: 7px;
+  }
+  .wallet-header .brand svg {
+    width: 31px;
+    height: 31px;
+  }
   .wallet-header nav {
     order: 1;
     width: 100%;
@@ -517,6 +533,18 @@ footer a {
   }
   .wallet-header .demo-link {
     font-size: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .wallet-header .demo-link {
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+  }
+  .wallet-header .demo-link span {
+    display: none;
   }
 }
 .account .card-art {

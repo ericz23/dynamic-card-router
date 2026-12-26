@@ -42,7 +42,11 @@ export const suggestionStyles = `
   }
   strong { display:block; font-size:15px; font-weight:650; letter-spacing:-.28px; line-height:1.25 }
   .value { display:flex; align-items:center; gap:6px; flex-wrap:wrap; row-gap:0; margin-top:4px }
-  .reward { color:var(--accent); font-weight:650; font-size:13px }
+  .reward {
+    display:inline-flex; align-items:center; gap:5px;
+    color:var(--accent); font-weight:650; font-size:13px;
+  }
+  .reward svg { width:14px; height:14px; flex:none; fill:currentColor }
   .secondary { color:var(--muted); font-size:13px }
   .secondary::before { content:'·'; margin-right:6px }
   .chevron {

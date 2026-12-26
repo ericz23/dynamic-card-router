@@ -63,8 +63,8 @@ async function render(tabId: number, info: Info, notify = false) {
       chrome.action.setTitle({
         tabId,
         title: display
-          ? `${tab?.name} · ${display.title} · ${display.rate} est.${display.warning ? ' · ' + display.warning : ''}`
-          : 'Card Router',
+          ? `Topdeck · ${tab?.name} · ${display.title} · ${display.rate} est.${display.warning ? ' · ' + display.warning : ''}`
+          : 'Topdeck',
       }),
     ])
     if (notify && tab)
