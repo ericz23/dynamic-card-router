@@ -18,3 +18,13 @@ jobs:
       - run: pnpm check
       - run: pnpm exec playwright install --with-deps chromium --no-shell
       - run: pnpm exec playwright test
+        env:
+          ROUTER_PUBLIC_STORE: ${{ github.ref == 'refs/heads/test/chrome-wallet-checkout' && '1' || '0' }}
+      - name: Save synthetic wallet and popup screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: chrome-screenshots
+          path: test-results/**/*.png
+          if-no-files-found: ignore
+          retention-days: 7
