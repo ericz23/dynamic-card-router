@@ -94,6 +94,9 @@ export function mountSuggestion(display: Display, dismiss: () => void, keepFocus
   close.setAttribute('aria-label', 'Dismiss suggestion')
   const body = add(box, 'div')
   body.id = 'details'
+  // Make the breakdown a focus target so selecting text or scrolling inside
+  // it doesn't move focus to the store and collapse the panel.
+  body.tabIndex = -1
   body.hidden = true
   body.setAttribute('aria-live', 'polite')
   let revision = 0
@@ -152,5 +155,10 @@ export function mountSuggestion(display: Display, dismiss: () => void, keepFocus
   document.documentElement.append(host)
   position(host)
   if (keepFocus) toggle.focus({ preventScroll: true })
-  return { host, refresh: () => { if (!body.hidden) void expand() } }
+  return {
+    host,
+    refresh() {
+      if (!body.hidden) void expand()
+    },
+  }
 }

@@ -32,11 +32,13 @@ In your existing checkout, run `git pull --ff-only`, `pnpm install --frozen-lock
 
 The extension starts in dark mode. Select the sun in the popup, wallet or demo to switch to light mode. Select the moon to switch back. The choice is saved on this device and applies to the checkout suggestion too. Resetting all local data restores dark mode.
 
-At checkout, the popup shows the recommended card, estimated rewards and the next two cards. If you have more, expand the list to compare the rest. Select the winner or another card to see the calculation, any fees and applicable conditions. If the amount is missing, select **Add USD** to enter an estimate. Open **Correct checkout details** to adjust the category or payment method.
+On a recognized checkout, the small on-page suggestion shows the winning product and an estimated return. A known USD amount puts the dollar value first. Otherwise it shows the rate and category when available. Click the card or press Enter on it to see the calculation, the next two eligible cards and any qualifications. Press Escape to collapse the details, then Escape again to dismiss. The × dismisses it directly.
+
+The toolbar popup shows the recommended card, estimated rewards and the next two cards. If you have more, expand the list to compare the rest. Select the winner or another card to see the calculation, any fees and applicable conditions. If the amount is missing, select **Add USD** to enter an estimate. Open **Correct checkout details** to adjust the category or payment method.
 
 ## Customize your wallet
 
-Open **Wallet** and select **Add card** to search by name, issuer or badge. Combine search with **All issuers** to narrow the catalog to one company. The filter clears on reload and never affects recommendations. Select a card under **Your cards** to review its settings. Artwork is illustrative. Use the name and badge to tell similar cards apart.
+Open **Wallet** and select **Add card** to search by name, issuer or badge. Combine search with **All issuers** to narrow the catalog to one company. The filter clears on reload and never affects recommendations. Select a card under **Your cards** to review its settings. The [product images](docs/artwork.md) are bundled locally. Designs can differ from a particular physical card. Custom cards keep their illustrations. Use a badge alias to distinguish two accounts for one product.
 
 **Save settings** applies changes in both **Point values** and **Preferences**. Your current checkout recommendations stay in effect until you save. **Discard** restores the saved settings. Card edits, theme changes and quick changes made in the popup still save separately.
 
@@ -82,7 +84,7 @@ See [card coverage and sources](docs/catalog.md) for the supported subset, [merc
 
 Chrome requests broad website access because the top-frame script looks for shopping cues and visible final prices. It avoids payment fields and payment frames. It does not submit purchases. The M3 build has no analytics, remote classifier, bank sync or external requests during ranking.
 
-Wallet choices, estimates per point, settings and saved corrections live in local extension storage. Per-tab observations use session storage. The router stops reusing them after 15 minutes without an update. Closing a tab removes its entry. A checkout message exposes an alias and an estimate on a merchant page. Switch off **Show checkout suggestions** to use only the badge and popup. Muting hides the message and still allows classification. Manage site access through Chrome for stronger limits.
+Wallet choices, estimates per point, settings and saved corrections live in local extension storage. Per-tab observations use session storage. The router stops reusing them after 15 minutes without an update. Closing a tab removes its entry. The suggestion shows the winning product and estimate on the merchant page. A comparison with up to two alternatives is requested only when you expand it. A closed shadow root separates the UI from store styles, but treat anything shown on a store page as visible there. Artwork is loaded inside the extension without contacting issuers. Switch off **Show checkout suggestions** to use only the badge and popup. Muting hides the message and still allows classification. Manage site access through Chrome for stronger limits.
 
 ## Development
 

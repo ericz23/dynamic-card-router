@@ -3,7 +3,7 @@ export const suggestionStyles = `
   * { box-sizing:border-box }
   section {
     --ink:#f6f8f8; --muted:#b3bdbf; --accent:#c4fa88; --warning:#ffd28e;
-    --panel:#151819; --edge:#363d40; --hover:#1e2325; --chip:#26313a;
+    --panel:#151819; --edge:#363d40; --hover:#1e2325;
     display:flex; flex-direction:column; width:min(376px, calc(100vw - 32px));
     max-height:calc(100dvh - 32px); overflow:auto; overscroll-behavior:contain;
     background:var(--panel); border:1px solid var(--edge); border-radius:16px;
@@ -13,7 +13,7 @@ export const suggestionStyles = `
   }
   section.light {
     --ink:#171b1e; --muted:#566066; --accent:#376516; --warning:#905100;
-    --panel:#fff; --edge:#dce2e0; --hover:#f4f7f5; --chip:#e8eef2; color-scheme:light;
+    --panel:#fff; --edge:#dce2e0; --hover:#f4f7f5; color-scheme:light;
   }
   header { display:flex; align-items:flex-start; position:relative; flex:none }
   button {

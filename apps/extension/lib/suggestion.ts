@@ -71,11 +71,15 @@ export function breakdown(info: Info): SuggestionDetails | undefined {
   if (!q || !result || !actual) return
   const catalog = catalogFor(profile, cards)
   const calculation = [...q.reasons]
-  const known = q.netCents !== null && actual.amountCents !== undefined
-  if (known) calculation.unshift('Purchase · ' + dollars(actual.amountCents!))
+  if (q.netCents !== null && actual.amountCents !== undefined)
+    calculation.unshift('Purchase · ' + dollars(actual.amountCents))
   if (q.unit !== 'cash') {
     const unit = q.unit === 'miles' ? 'mile' : 'point'
-    const earned = q.units == null ? '' : q.units.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ' + unit + 's · '
+    const earned =
+      q.units == null
+        ? ''
+        : q.units.toLocaleString('en-US', { maximumFractionDigits: 2 }) +
+          ' ' + unit + (q.units === 1 ? '' : 's') + ' · '
     calculation.push(earned + q.cpp + '¢ per ' + unit)
   }
   if (q.feeCents && q.grossCents != null) {
@@ -90,7 +94,8 @@ export function breakdown(info: Info): SuggestionDetails | undefined {
     }))
   const notes = new Set<string>()
   if (info.tab?.amountInvalidated) notes.add('The total changed. Update your estimate in the extension.')
-  if (actual.confidence === 'likely' && category(info)) notes.add('Estimated category · ' + category(info))
+  const label = category(info)
+  if (actual.confidence === 'likely' && label) notes.add('Estimated category · ' + label)
   for (const note of q.warnings) {
     if (!note.endsWith('Merchant coding may vary.')) notes.add(note)
   }

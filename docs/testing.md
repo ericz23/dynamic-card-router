@@ -19,6 +19,19 @@ On a fresh Linux runner, use `pnpm exec playwright install --with-deps chromium 
 | `pnpm test:e2e` | Rebuild and run just the browser tests. |
 | `ROUTER_PUBLIC_STORE=1 pnpm test:e2e` | Include the public Apple Store check on macOS or Linux. |
 
+## Checking the artwork preview on a Mac
+
+With the existing installation in `~/Developer/dynamic-card-router`, save the helper outside the checkout so you can use the same copy to switch back.
+
+```sh
+cd ~/Developer/dynamic-card-router &&
+git fetch origin ui/card-art-checkout &&
+git show FETCH_HEAD:tools/setup/preview-mac.sh > ~/Downloads/card-router-preview-mac.sh &&
+/bin/bash ~/Downloads/card-router-preview-mac.sh
+```
+
+Reload Dynamic Card Router at `chrome://extensions` and refresh open checkout tabs. The helper uses the same unpacked extension path. To return, run `/bin/bash ~/Downloads/card-router-preview-mac.sh main` and reload again.
+
 ## Browser coverage
 
 The standard tests use local data and intercept merchant traffic. They never require an account or submit a purchase.
@@ -31,6 +44,7 @@ The standard tests use local data and intercept merchant traffic. They never req
 | Wallet and popup | Add cards through the UI, reload saved preferences, check estimates and muting, switch the Nike recommendation with Apple Pay, keep Amazon's badge independent and clear the Nike suggestion on sign-in. |
 | Sapphire cards | Search for CSR and Chase Sapphire Reserve, add it alongside Preferred, then compare their estimates and badges on simulated Delta, Chase Travel and Expedia pages. |
 | Vault themes | Change appearance with the keyboard, check the popup at 390 × 600, expand both estimates, reload the wallet and check the demo and on-page message. Confirm the wallet data stays unchanged. |
+| Card artwork and checkout details | Decode all 50 local product images in Chrome. On a simulated hotel checkout with external images blocked, check the name, return, two alternatives, keyboard controls, updated total, narrow window and dismissal. |
 | Larger wallets | Add the winner last. Check that the popup shows the best three cards, expands to reveal the rest and keeps the same recommendation after collapsing. |
 | Custom cards | Start with a previous wallet, validate inputs, create a category card, check its badge and popup, edit it and delete it without disturbing the existing account. |
 | Hidden frames and currencies | Keep a recommendation on a frame-only Delta checkout, display a Spanish-formatted EUR total, enter a USD equivalent and invalidate it on a cart update. |
@@ -54,6 +68,8 @@ The wallet test saves synthetic screenshots under `test-results/*/synthetic/`. I
 1. Add Sapphire Reserve, Sapphire Preferred and Apple Card to a test profile. Check that each wallet card opens its own settings. Edit the Ultimate Rewards value. Confirm **Unsaved changes**, try **Discard**, then set it to 1¢ per point and use **Save settings** if it changed. Reload the wallet to confirm the value.
 2. Use the simulated Delta checkout or enter a $120 total at Delta. With direct payment and Cash equivalent selected, check the Reserve estimate of $4.80. Expand the winner to check the points calculation and expand Preferred to compare. This example assumes no travel credit applies.
 3. Change the theme using the sun in the popup. Reopen the popup and check that the wallet, demo and any visible checkout suggestion are also light. Use the moon in the wallet to switch back. Check keyboard focus and visibility of the controls in both themes.
+
+The **chase-wallet**, **hotel-suggestion**, **hotel-comparison** and **hotel-narrow** captures use synthetic data. Check that the thumbnail matches the wallet, the title fits and no disclosure obscures the close button.
 
 Open the **Try the demo** flow from the wallet and compare the [expected results](../README.md#two-minute-test). On a US Nike product page, compare Apple Card and Active Cash. Set the merchant country to United States and switch from direct payment to Apple Pay. Verify that the badge changes. Stop before paying.
 

@@ -233,7 +233,11 @@ function badgeFor(worker: Worker, host: string) {
     )
     if (!key) return undefined
     const tabId = Number(key.slice(4))
-    return { tabId, text: await chrome.action.getBadgeText({ tabId }) }
+    return {
+      tabId,
+      text: await chrome.action.getBadgeText({ tabId }),
+      amountCents: (store[key] as TabState).purchase.amountCents,
+    }
   }, host)
 }
 
@@ -374,7 +378,6 @@ test('all catalog images load locally and the same artwork follows the card to c
   const preferred = await face.getAttribute('src')
   expect(preferred).toContain('sapphire-preferred')
   await wallet.locator('.card-grid').screenshot({ path: path('chase-wallet') })
-  console.log("PREVIEW-chase-wallet " + (await wallet.locator('.card-grid').screenshot({type: "jpeg", quality: 54})).toString("base64"))
 
   const page = await context.newPage()
   await page.route(expedia, (route) =>
@@ -399,8 +402,11 @@ test('all catalog images load locally and the same artwork follows the card to c
   expect(summary).toContain('$17.97 est. rewards')
   expect(summary).not.toMatch(/Merchant coding|Recommended card|Sapphire Reserve|Freedom Unlimited/)
   expect(await panel.evaluate((host) => host.shadowRoot)).toBeNull()
+  // The only canvas on this fixture is the decoded card thumbnail. A text-only
+  // fallback would otherwise pass all the accessible-name assertions.
+  const tree = await browser.send('DOM.getDocument', { depth: -1, pierce: true })
+  expect(JSON.stringify(tree.root)).toContain('"nodeName":"CANVAS"')
   await panel.screenshot({ path: path('hotel-suggestion') })
-  console.log("PREVIEW-hotel-suggestion " + (await panel.screenshot({type: "jpeg", quality: 54})).toString("base64"))
   await panel.click({ position: { x: 47, y: 34 } })
   await expect.poll(accessible).toContain('Other cards')
   const comparison = await accessible()
@@ -410,13 +416,14 @@ test('all catalog images load locally and the same artwork follows the card to c
   expect(comparison).toContain('1,797.12')
   expect(comparison).not.toContain('Merchant coding may vary')
   await panel.screenshot({ path: path('hotel-comparison') })
-  console.log("PREVIEW-hotel-comparison " + (await panel.screenshot({type: "jpeg", quality: 54})).toString("base64"))
   await page.keyboard.press('Escape')
   await expect.poll(accessible).not.toContain('Other cards')
   await expect(panel).toBeVisible()
   await page.keyboard.press('Enter')
   await expect.poll(accessible).toContain('Other cards')
-  await page.locator('section strong').evaluate((el) => { el.textContent = '$300.00' })
+  await page.locator('section strong').evaluate((el) => {
+    el.textContent = '$300.00'
+  })
   await expect.poll(accessible).toContain('$6.00 est. rewards')
   expect(await accessible()).not.toContain('$17.97')
   await page.setViewportSize({ width: 350, height: 400 })
@@ -426,11 +433,16 @@ test('all catalog images load locally and the same artwork follows the card to c
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(350)
   expect(bounds.y + bounds.height).toBeLessThanOrEqual(400)
   await panel.screenshot({ path: path('hotel-narrow') })
-  console.log("PREVIEW-hotel-narrow " + (await panel.screenshot({type: "jpeg", quality: 54})).toString("base64"))
   await panel.click({ position: { x: bounds.width - 20, y: 18 } })
   await expect(panel).toHaveCount(0)
-  await page.locator('section strong').evaluate((el) => { el.textContent = '$900.00' })
-  await expect.poll(() => badgeFor(extension.worker, 'www.expedia.com')).toMatchObject({ text: 'CSP' })
+  await page.locator('section strong').evaluate((el) => {
+    el.textContent = '$900.00'
+  })
+  // The badge is unchanged. Wait for the latest total before reading the popup.
+  await expect.poll(() => badgeFor(extension.worker, 'www.expedia.com')).toMatchObject({
+    text: 'CSP',
+    amountCents: 90000,
+  })
   const popup = await popupFor(extension, page)
   await expect(popup.locator('.featured .card-art img')).toHaveAttribute('src', preferred!)
   await expect(popup.locator('.reward strong')).toHaveText('$18.00')
@@ -477,7 +489,6 @@ test('Vault switches appearance across the wallet, popup, checkout and demo with
   await expect(popup.getByTestId('winner')).toHaveText('Sapphire Reserve')
   expect(await surface.evaluate((el) => el.scrollWidth <= 390 && el.scrollHeight <= 600)).toBe(true)
   await surface.screenshot({ path: screenshot('vault-dark-popup') })
-  console.log("PREVIEW-vault-dark-popup " + (await surface.screenshot({type: "jpeg", quality: 54})).toString("base64"))
   await toggle(popup).press('Enter')
   await expectTheme(popup, 'light')
   await expectTheme(wallet, 'light')
@@ -490,7 +501,6 @@ test('Vault switches appearance across the wallet, popup, checkout and demo with
     /Sapphire|CSR|APPL|120\.00|ROUTER_TEST/,
   )
   await suggestion.screenshot({ path: screenshot('vault-light-suggestion') })
-  console.log("PREVIEW-vault-light-suggestion " + (await suggestion.screenshot({type: "jpeg", quality: 54})).toString("base64"))
   await surface.screenshot({ path: screenshot('vault-light-popup') })
   await popup.getByRole('button', { name: /Sapphire Reserve/ }).click()
   await expect(popup.locator('.detail')).toContainText('1¢ per point · 480 earned')

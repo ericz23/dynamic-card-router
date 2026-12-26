@@ -3,6 +3,7 @@ import { cards } from '@router/catalog'
 import type { Purchase } from '@router/contracts'
 import { rank } from '@router/router'
 import { artwork } from '../../apps/extension/lib/artwork'
+import { makeCustomCard } from '../../apps/extension/lib/custom'
 import { emptyProfile, type Info } from '../../apps/extension/lib/state'
 import { breakdown, suggestion } from '../../apps/extension/lib/suggestion'
 
@@ -88,6 +89,34 @@ describe('checkout suggestion', () => {
     const info = checkout({}, ['CSP', 'CSP'])
     expect(suggestion(info, 'dark')?.title).toBe('Chase Sapphire Preferred · A0')
     expect(breakdown(info)?.alternatives[0].title).toBe('Chase Sapphire Preferred · A1')
+  })
+
+  it('keeps the custom card nickname and account IDs out of the checkout page', () => {
+    const info = checkout({}, [])
+    const custom = makeCustomCard({
+      name: 'Private nickname',
+      alias: 'MINE',
+      unit: 'cash',
+      network: 'Visa',
+      base: 2,
+      cpp: 1,
+      cashCpp: 1,
+      feePct: 0,
+      rates: [],
+    })
+    info.profile.custom = [custom]
+    info.profile.wallet = [{ cardId: custom.id, id: 'private-id', alias: 'MINE' }]
+    info.result = rank({
+      cards: [custom],
+      wallet: info.profile.wallet,
+      preferences: info.profile.prefs,
+      purchase: info.actual!,
+      asOf: '2026-12-26',
+    })
+    const preview = suggestion(info, 'dark')
+    expect(preview?.title).toBe('Custom card · MINE')
+    expect(artwork(custom.id)).toBeUndefined()
+    expect(JSON.stringify([preview, breakdown(info)])).not.toMatch(/Private nickname|private-id/)
   })
 
   it('leaves the page alone without an eligible card', () => {
