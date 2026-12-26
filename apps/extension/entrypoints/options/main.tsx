@@ -1,15 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import {
-  ArrowUpRight,
-  Check,
-  ChevronDown,
-  LockKeyhole,
-  Play,
-  Plus,
-  Search,
-  Trash2,
-} from 'lucide-react'
+import { ArrowUpRight, Check, ChevronDown, LockKeyhole, Play, Plus, Search, Trash2 } from 'lucide-react'
 import { cards } from '@router/catalog'
 import type { Account, Card } from '@router/contracts'
 import { WalletSettings } from './WalletSettings'
@@ -165,11 +156,14 @@ function AccountRow({
   )
 }
 
+const issuers = [...new Set(cards.map((card) => card.issuer))].sort((a, b) => a.localeCompare(b))
+
 function Options() {
   const [profile, set] = useState<Profile>()
   const [status, setStatus] = useState('Loading…')
   const [editor, setEditor] = useState<Card | 'new'>()
-  const [search, filter] = useState('')
+  const [search, setSearch] = useState('')
+  const [issuer, setIssuer] = useState('')
   useEffect(() => {
     send({ type: 'get' })
       .then((info) => {
@@ -225,6 +219,7 @@ function Options() {
   }
   const words = search.toLowerCase().trim().split(/\s+/)
   const visible = cards.filter((card) => {
+    if (issuer && card.issuer !== issuer) return false
     const text = [card.issuer, card.name, card.network, card.alias, card.program].join(' ').toLowerCase()
     return words.every((word) => text.includes(word))
   })
@@ -341,24 +336,41 @@ function Options() {
             <div className="row spread">
               <h2>Card catalog</h2>
               <span className="chip" aria-live="polite">
-                {search.trim() ? visible.length + ' of ' : ''}
+                {issuer || search.trim() ? visible.length + ' of ' : ''}
                 {cards.length} US products
               </span>
             </div>
-            <div className="search">
-              <Search size={17} />
-              <input
-                id="catalog-search"
-                aria-label="Search cards"
-                type="search"
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="Search by card, issuer or badge"
-                value={search}
-                onChange={(e) => filter(e.target.value)}
-              />
+            <div className="catalog-filters">
+              <div className="search">
+                <Search size={17} />
+                <input
+                  id="catalog-search"
+                  aria-label="Search cards"
+                  type="search"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="Search cards or badges"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+              <select
+                aria-label="Filter by issuer"
+                value={issuer}
+                onChange={(e) => setIssuer(e.target.value)}
+              >
+                <option value="">All issuers</option>
+                {issuers.map((name) => (
+                  <option key={name}>{name}</option>
+                ))}
+              </select>
             </div>
-            <div className="catalog-list" key={search} role="region" aria-label="Card results">
+            <div
+              className="catalog-list"
+              key={issuer + ':' + search}
+              role="region"
+              aria-label="Card results"
+            >
               {visible.map((c) => {
                 const added = mine.includes(c)
                 return (
@@ -394,9 +406,20 @@ function Options() {
               })}
               {!visible.length && (
                 <div className="empty">
-                  <p>No matching cards. Try the issuer or a shorter name.</p>
-                  <button className="link" onClick={() => filter('')}>
-                    Clear search
+                  <p>
+                    {issuer
+                      ? 'No ' + issuer + ' cards match your search.'
+                      : 'No matching cards. Try a shorter name.'}
+                  </p>
+                  <button
+                    className="link"
+                    onClick={() => {
+                      setSearch('')
+                      setIssuer('')
+                      document.getElementById('catalog-search')?.focus()
+                    }}
+                  >
+                    {issuer ? 'Clear filters' : 'Clear search'}
                   </button>
                   {!full && (
                     <button className="link" onClick={() => setEditor('new')}>

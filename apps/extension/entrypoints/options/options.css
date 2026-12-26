@@ -182,9 +182,25 @@ summary::-webkit-details-marker {
 .wallet-settings h2 {
   font-size: 19px;
 }
+.catalog-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 17px 0 7px;
+}
+.catalog-filters select {
+  flex: 1 0 166px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.catalog-filters select:has(option:checked:not([value=''])) {
+  color: var(--accent);
+  border-color: var(--accent);
+}
 .search {
   position: relative;
-  margin: 17px 0 7px;
+  flex: 2 0 205px;
+  min-width: 0;
 }
 .search svg {
   position: absolute;

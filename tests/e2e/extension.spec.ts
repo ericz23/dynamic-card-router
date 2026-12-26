@@ -431,6 +431,36 @@ test('Vault switches appearance across the wallet, popup, checkout and demo with
   expect(await stored()).toEqual(before)
 })
 
+test('catalog filters by issuer and search without changing the wallet or its settings', async ({
+  extension,
+}, info) => {
+  const wallet = await setupWallet(extension, ['Sapphire Reserve'])
+  const issuer = wallet.getByLabel('Filter by issuer')
+  const search = wallet.getByLabel('Search cards')
+  const results = wallet.getByRole('region', { name: 'Card results' })
+  const rows = results.locator('.catalog')
+  const save = wallet.getByRole('button', { name: 'Save settings' })
+  const count = await rows.count()
+  await expect(issuer).toHaveValue('')
+  await issuer.selectOption({ label: 'Chase' })
+  await expect(results.getByText('Prime Visa', { exact: true })).toBeVisible()
+  await expect(results.getByText('Amex Gold', { exact: true })).toHaveCount(0)
+  await search.fill('sapphire')
+  await expect(rows).toHaveCount(2)
+  await expect(rows).toContainText(['Sapphire Preferred', 'Sapphire Reserve'])
+  await expect(wallet.getByText('2 of ' + count + ' US products')).toBeVisible()
+  await expect(save).toBeDisabled()
+  await wallet.screenshot({ path: info.outputPath('synthetic', 'catalog-issuer.png'), fullPage: true })
+  await issuer.selectOption({ label: 'American Express' })
+  await expect(rows).toHaveCount(0)
+  await wallet.getByRole('button', { name: 'Clear filters' }).click()
+  await expect(issuer).toHaveValue('')
+  await expect(search).toHaveValue('')
+  await expect(rows).toHaveCount(count)
+  await expect(wallet.locator('details.account')).toHaveCount(1)
+  await expect(save).toBeDisabled()
+})
+
 test('wallet preferences stay in the draft until Save settings', async ({ extension }, info) => {
   const { context, worker } = extension
   const wallet = await setupWallet(extension, ['Sapphire Reserve', 'Amex Gold'])

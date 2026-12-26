@@ -36,7 +36,7 @@ At checkout, the popup shows the recommended card, estimated rewards and the nex
 
 ## Customize your wallet
 
-Open **Wallet** and select **Add card** to search by name, issuer or badge. Select a card under **Your cards** to review its settings. Artwork is illustrative. Use the name and badge to tell similar cards apart.
+Open **Wallet** and select **Add card** to search by name, issuer or badge. Combine search with **All issuers** to narrow the catalog to one company. The filter clears on reload and never affects recommendations. Select a card under **Your cards** to review its settings. Artwork is illustrative. Use the name and badge to tell similar cards apart.
 
 **Save settings** applies changes in both **Point values** and **Preferences**. Your current checkout recommendations stay in effect until you save. **Discard** restores the saved settings. Card edits, theme changes and quick changes made in the popup still save separately.
 
