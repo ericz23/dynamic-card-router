@@ -116,8 +116,9 @@ test('Topdeck wallet shows the motto and loadable icon set at desktop and narrow
     )
   })
   expect(sizes.every(Boolean)).toBe(true)
-  for (const width of [1024, 768, 390, 320]) {
+  for (const width of [1024, 768, 390, 375, 320]) {
     await wallet.setViewportSize({ width, height: 640 })
+    await expect(header.getByRole('link', { name: 'Try the demo' })).toBeVisible()
     expect(await header.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
     expect(
       await header.evaluate((el) => {
@@ -125,6 +126,7 @@ test('Topdeck wallet shows the motto and loadable icon set at desktop and narrow
         const demo = el.querySelector('.demo-link')!.getBoundingClientRect()
         return brand.right <= demo.left && brand.bottom >= demo.top
       }),
+      `Keep the play control alongside the brand at ${width}px`,
     ).toBe(true)
   }
   await header.screenshot({ path: info.outputPath('synthetic', 'topdeck-narrow-header.png') })
@@ -429,7 +431,7 @@ test('Vault switches appearance across the wallet, popup, checkout and demo with
   const popup = await popupFor(extension, merchant)
   await popup.setViewportSize({ width: 390, height: 600 })
   await expectTheme(popup, 'dark')
-  await expect(popup).toHaveTitle('Topdeck · Card comparison')
+  await expect(popup).toHaveTitle('Topdeck')
   await expect(popup.locator('.brand')).toHaveText('Topdeck')
   await expect(popup.locator('.brand svg')).toBeVisible()
   const surface = popup.locator('.popup')

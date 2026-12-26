@@ -251,8 +251,8 @@ function Options() {
           <button onClick={() => goTo('preferences')}>Preferences</button>
         </nav>
         <div className="row">
-          <a href="demo.html" className="demo-link">
-            <Play size={14} /> Try the demo
+          <a href="demo.html" className="demo-link" aria-label="Try the demo" title="Try the demo">
+            <Play size={14} aria-hidden="true" /> <span>Try the demo</span>
           </a>
           <ThemeToggle />
         </div>

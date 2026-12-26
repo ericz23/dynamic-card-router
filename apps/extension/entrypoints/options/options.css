@@ -535,12 +535,16 @@ footer a {
     font-size: 12px;
   }
 }
-@media (max-width: 365px) {
-  .wallet-header .demo-link svg {
-    display: none;
+@media (max-width: 380px) {
+  .wallet-header .demo-link {
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
   }
-  .wallet-header .brand small {
-    font-size: 11px;
+  .wallet-header .demo-link span {
+    display: none;
   }
 }
 .account .card-art {
