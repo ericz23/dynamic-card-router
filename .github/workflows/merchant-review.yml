@@ -25,11 +25,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  review:
+  plan:
+    outputs:
+      stage: ${{ steps.request.outputs.stage }}
+      source: ${{ steps.request.outputs.source }}
+      approval: ${{ steps.request.outputs.approval }}
     if: github.run_attempt == 1 && github.repository == 'ericz23/dynamic-card-router'
     runs-on: ubuntu-24.04
     timeout-minutes: 345
-    environment: merchant-review
     steps:
       - uses: actions/checkout@v6
         with:
@@ -54,11 +57,64 @@ jobs:
           jq -e '(.stage=="pilot" or .stage=="recheck" or .stage=="full" or .stage=="resume") and (.source|type=="number")' "$file"
           echo "source=$(jq -r .source "$file")" >> "$GITHUB_OUTPUT"
           echo "stage=$(jq -r .stage "$file")" >> "$GITHUB_OUTPUT"
+          echo "approval=$(jq -r '.approved_pilot // 0' "$file")" >> "$GITHUB_OUTPUT"
+  metadata:
+    needs: plan
+    if: needs.plan.outputs.stage == 'full'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python tools/overture/review/shard.py ${{ matrix.part }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: hints-${{ matrix.part }}
+          path: hints-${{ matrix.part }}.json
+          retention-days: 2
+          if-no-files-found: error
+  review:
+    needs: [plan, metadata]
+    if: >-
+      !cancelled() && needs.plan.result == 'success' &&
+      (needs.metadata.result == 'success' || needs.metadata.result == 'skipped') &&
+      github.run_attempt == 1
+    environment: merchant-review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 205
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Restore the checked request
+        env:
+          STAGE: ${{ needs.plan.outputs.stage }}
+          SOURCE: ${{ needs.plan.outputs.source }}
+          APPROVAL: ${{ needs.plan.outputs.approval }}
+        run: |
+          jq -n --arg s "$STAGE" --argjson n "$SOURCE" --argjson a "$APPROVAL" \
+            '{stage:$s,source:$n,approved_pilot:$a}' > tools/overture/review/request.json
+      - if: needs.plan.outputs.stage == 'full'
+        uses: actions/download-artifact@v8
+        with:
+          pattern: hints-*
+          merge-multiple: true
+          path: .merchant-candidates/hints
       - uses: actions/download-artifact@v8
         with:
           github-token: ${{ github.token }}
-          run-id: ${{ steps.request.outputs.source }}
-          name: ${{ steps.request.outputs.stage == 'pilot' && 'merchant-evidence' || 'merchant-checkpoint' }}
+          run-id: ${{ needs.plan.outputs.source }}
+          name: ${{ needs.plan.outputs.stage == 'pilot' && 'merchant-evidence' || 'merchant-checkpoint' }}
           path: .merchant-candidates/review
       - name: Check source records and collect bounded homepage metadata
         run: python -u tools/overture/review/prepare.py

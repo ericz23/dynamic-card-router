@@ -22,7 +22,14 @@ def prepare():
     pending = [d for d, row in records.items() if d not in prior or
                any(prior[d].get(k) != v for k, v in row.items())]
     print(f'Collecting public metadata for {len(pending)} of {len(subset)} domains', flush=True)
-    new = collect(pending)
+    if stage == 'full' and (ROOT.parent / 'hints').exists():
+        new = {}
+        for index in range(8):
+            new.update(read(ROOT.parent / 'hints' / f'hints-{index}.json'))
+        if set(new) != set(pending):
+            raise ValueError('Metadata partitions do not match the remaining merchants')
+    else:
+        new = collect(pending)
     for d, record in records.items():
         record['homepage'] = new[d] if d in new else prior[d]['homepage']
     if stage == 'full':
