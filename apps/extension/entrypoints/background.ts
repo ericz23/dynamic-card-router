@@ -2,6 +2,7 @@ import { defineBackground } from 'wxt/utils/define-background'
 import { cards } from '@router/catalog'
 import { PurchaseSchema } from '@router/contracts'
 import { quote } from '../lib/scoring'
+import { applySettings } from '../lib/settings'
 import {
   catalogFor,
   currentProfile,
@@ -110,8 +111,13 @@ async function handle(raw: unknown, sender: chrome.runtime.MessageSender): Promi
     const id = typeof msg.tabId === 'number' ? msg.tabId : undefined
     const tab = id === undefined ? undefined : await readTab(id)
     if (msg.type === 'get') return { ok: true, info: quote(profile, tab) }
-    if (msg.type === 'save' || msg.type === 'reset') {
-      const next = msg.type === 'reset' ? emptyProfile() : ProfileSchema.parse(msg.profile)
+    if (msg.type === 'save' || msg.type === 'reset' || msg.type === 'saveSettings') {
+      const next =
+        msg.type === 'reset'
+          ? emptyProfile()
+          : ProfileSchema.parse(
+              msg.type === 'saveSettings' ? applySettings(profile, msg.patch) : msg.profile,
+            )
       if (msg.type === 'reset') {
         await chrome.storage.local.remove('theme')
         theme = 'dark'

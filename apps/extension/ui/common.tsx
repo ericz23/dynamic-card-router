@@ -62,6 +62,7 @@ export function Modes({
       <div className="seg" role="group" aria-label="Optimization mode">
         {modes.map((mode, i) => (
           <button
+            type="button"
             key={mode}
             aria-label={titles[mode]}
             title={titles[mode]}

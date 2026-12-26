@@ -51,7 +51,7 @@ The wallet test saves synthetic screenshots under `test-results/*/synthetic/`. I
 
 ## Manual checks before a release
 
-1. Add Sapphire Reserve, Sapphire Preferred and Apple Card to a test profile. Check that each wallet card opens its own settings. Set Ultimate Rewards to 1¢ per point.
+1. Add Sapphire Reserve, Sapphire Preferred and Apple Card to a test profile. Check that each wallet card opens its own settings. Edit the Ultimate Rewards value. Confirm **Unsaved changes**, try **Discard**, then set it to 1¢ per point and use **Save settings** if it changed. Reload the wallet to confirm the value.
 2. Use the simulated Delta checkout or enter a $120 total at Delta. With direct payment and Cash equivalent selected, check the Reserve estimate of $4.80. Expand the winner to check the points calculation and expand Preferred to compare. This example assumes no travel credit applies.
 3. Change the theme using the sun in the popup. Reopen the popup and check that the wallet, demo and any visible checkout suggestion are also light. Use the moon in the wallet to switch back. Check keyboard focus and visibility of the controls in both themes.
 

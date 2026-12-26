@@ -38,6 +38,8 @@ At checkout, the popup shows the recommended card, estimated rewards and the nex
 
 Open **Wallet** and select **Add card** to search by name, issuer or badge. Select a card under **Your cards** to review its settings. Artwork is illustrative. Use the name and badge to tell similar cards apart.
 
+**Save settings** applies changes in both **Point values** and **Preferences**. Your current checkout recommendations stay in effect until you save. **Discard** restores the saved settings. Card edits, theme changes and quick changes made in the popup still save separately.
+
 For a card outside the catalog, choose **Add custom card**. Give it a nickname, reward type, base rate and foreign fee. Add individual category rates as totals. For example, enter 4 for a total 4% dining reward. Points and miles accept separate estimated and fixed cash values. Custom cards cover flat and category rates. Built-in products also model features such as caps, portals, quarterly activation and membership. Keep card numbers, credentials and security codes out of every field.
 
 For a chosen category or billing-cycle limit, expand the account to set the details you know. Calendar limits reset automatically. Enter the first day of the new period for account years and billing cycles. Without that date, update those balances manually. The extension does not track spending.

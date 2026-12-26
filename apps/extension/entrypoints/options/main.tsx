@@ -9,11 +9,11 @@ import {
   Plus,
   Search,
   Trash2,
-  X,
 } from 'lucide-react'
 import { cards } from '@router/catalog'
 import type { Account, Card } from '@router/contracts'
-import { Brand, Modes } from '../../ui/common'
+import { WalletSettings } from './WalletSettings'
+import { Brand } from '../../ui/common'
 import { CardArt } from '../../ui/CardArt'
 import { ThemeToggle } from '../../ui/ThemeToggle'
 import { catalogFor, currentProfile, labels, pct, type Profile } from '../../lib/state'
@@ -170,7 +170,6 @@ function Options() {
   const [status, setStatus] = useState('Loading…')
   const [editor, setEditor] = useState<Card | 'new'>()
   const [search, filter] = useState('')
-  const [reset, confirmReset] = useState(false)
   useEffect(() => {
     send({ type: 'get' })
       .then((info) => {
@@ -189,11 +188,10 @@ function Options() {
     return () => window.removeEventListener('focus', reload)
   }, [])
   if (!profile) return <main className="shell">{status}</main>
-  const { wallet, prefs } = profile
+  const { wallet } = profile
   const catalog = catalogFor(profile, cards)
   const mine = wallet.map((a) => catalog.find((c) => c.id === a.cardId)!).filter(Boolean)
   const full = wallet.length >= 60
-  const programs = [...new Set(mine.filter((c) => c.unit !== 'cash').map((c) => c.program))]
   async function change(fields: Partial<Profile>) {
     const next = currentProfile({ ...profile!, ...fields }, cards)
     set(next)
@@ -328,7 +326,7 @@ function Options() {
         <div className="row spread wallet-hint">
           <small>
             {wallet.length
-              ? 'Open a card to review rates and edit your settings.'
+              ? 'Open a card to review rates. Card edits save automatically.'
               : 'Your wallet stays on this device.'}
           </small>
           <small className="saved" role="status">
@@ -410,122 +408,7 @@ function Options() {
             </div>
           </section>
         </div>
-        <div className="stack">
-          <section className="panel" id="values" tabIndex={-1}>
-            <h2>Point values</h2>
-            <p>Optimize each purchase for</p>
-            <Modes
-              prefs={prefs}
-              programs={[...programs, 'Cash']}
-              onChange={(p) => change({ prefs: p })}
-            />
-            <p>
-              {prefs.mode === 'cash'
-                ? 'Cashback uses fixed cash values, including any you enter for custom cards. Merchant eligibility may still vary.'
-                : prefs.mode === 'value'
-                  ? 'Cash equivalent compares estimated dollar values after foreign fees. Adjust your assumptions below.'
-                  : 'Earn the chosen currency first. If unavailable, fall back to the highest estimated value.'}
-            </p>
-            {programs.map((program) => {
-              const c = mine.find((card) => card.program === program)!
-              if (isCustomCard(c))
-                return (
-                  <div className="row spread inline custom-rate" key={program}>
-                    {program}
-                    <button className="link" onClick={() => setEditor(c)}>
-                      {c.cpp}¢ · Edit
-                    </button>
-                  </div>
-                )
-              return (
-                <label className="row spread inline" key={program}>
-                  {program}
-                  <span>
-                    <input
-                      aria-label={program + ' cents per point'}
-                      type="number"
-                      step=".0001"
-                      min=".0001"
-                      max="1000"
-                      defaultValue={prefs.values?.[program] ?? c.cpp}
-                      onBlur={(e) => {
-                        if (e.target.validity.valid && Number(e.target.value) > 0)
-                          change({
-                            prefs: {
-                              ...prefs,
-                              values: { ...prefs.values, [program]: Number(e.target.value) },
-                            },
-                          })
-                      }}
-                    />{' '}
-                    ¢
-                  </span>
-                </label>
-              )
-            })}
-            {!!programs.length && <small>Personal estimates in cents per point or mile.</small>}
-          </section>
-          <section className="panel device" id="preferences" tabIndex={-1}>
-            <h2>Preferences</h2>
-
-            <label className="row">
-              <input
-                type="checkbox"
-                checked={profile.overlays}
-                onChange={(e) => change({ overlays: e.target.checked })}
-              />
-              Show checkout suggestions
-            </label>
-            <p>
-              Stores can see on-page suggestions. Turn this off to keep recommendations in the toolbar
-              and popup.
-            </p>
-            {profile.muted.map((k) => (
-              <button
-                className="chip"
-                key={k}
-                onClick={() => change({ muted: profile.muted.filter((x) => x !== k) })}
-              >
-                Unmute {k} <X size={13} />
-              </button>
-            ))}
-            {Object.entries(profile.overrides).map(([k, v]) => (
-              <button
-                key={k}
-                className="chip"
-                onClick={() => {
-                  const overrides = { ...profile.overrides }
-                  delete overrides[k]
-                  change({ overrides })
-                }}
-              >
-                Forget {k} · {v} <X size={13} />
-              </button>
-            ))}
-            <div className="row bottom">
-              {reset ? (
-                <>
-                  <button
-                    className="primary"
-                    onClick={async () => {
-                      set((await send({ type: 'reset' })).profile)
-                      confirmReset(false)
-                    }}
-                  >
-                    Clear wallet and settings
-                  </button>
-                  <button className="link" onClick={() => confirmReset(false)}>
-                    Cancel
-                  </button>
-                </>
-              ) : (
-                <button className="link danger" onClick={() => confirmReset(true)}>
-                  Reset all local data
-                </button>
-              )}
-            </div>
-          </section>
-        </div>
+        <WalletSettings profile={profile} mine={mine} onSaved={set} editCard={setEditor} />
       </div>
       <footer>
         <div className="row local-note">

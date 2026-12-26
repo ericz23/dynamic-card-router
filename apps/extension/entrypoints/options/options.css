@@ -251,8 +251,61 @@ summary::-webkit-details-marker {
 .local-note svg {
   flex: none;
 }
-.device .bottom {
+.settings-column,
+.settings-form fieldset {
+  min-width: 0;
+}
+.settings-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.settings-form .device,
+.settings-actions {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.settings-form input {
+  scroll-margin-block: 120px;
+}
+.settings-actions {
+  background: var(--surface);
+  padding-bottom: 16px;
+  margin-bottom: -16px;
   flex-wrap: wrap;
+}
+@media (min-height: 480px) {
+  .settings-actions:has(.pending, .saved) {
+    position: sticky;
+    bottom: 0;
+  }
+}
+.settings-actions > small:first-child {
+  flex: 1 1 126px;
+}
+.settings-actions > .row {
+  gap: 18px;
+  margin-left: auto;
+}
+.settings-actions .primary:disabled {
+  background: var(--raised);
+  color: var(--mute);
+  opacity: 1;
+}
+.settings-actions [role='alert'] {
+  width: 100%;
+}
+.settings-actions .pending {
+  color: var(--warning);
+  font-weight: 600;
+}
+.settings-reset {
+  margin: 15px 7px 0;
+  flex-wrap: wrap;
+}
+.settings-reset button {
+  font-size: 12px;
 }
 footer {
   font-size: 12px;
