@@ -2,20 +2,20 @@ name: Merchant review
 on:
   workflow_dispatch:
     inputs:
-      source:
-        description: Prior evidence or checkpoint run id
-        required: true
-        type: string
       stage:
+        description: Review phase
         type: choice
-        options: [pilot, recheck, full, resume]
+        options: [evidence, pilot, recheck, full, resume]
         required: true
-      approval:
-        description: Approved pilot run id for full
+      source:
+        description: Previous evidence or checkpoint run ID (leave zero for evidence)
+        default: '0'
+        required: true
         type: string
-  push:
-    branches: [feature/m4-overture]
-    paths: ['tools/overture/review/request.json']
+      approval:
+        description: For full only, re-enter the pilot run ID after checking the report and budget
+        default: '0'
+        type: string
 
 permissions:
   contents: read
@@ -26,13 +26,9 @@ concurrency:
 
 jobs:
   plan:
-    outputs:
-      stage: ${{ steps.request.outputs.stage }}
-      source: ${{ steps.request.outputs.source }}
-      approval: ${{ steps.request.outputs.approval }}
     if: github.run_attempt == 1 && github.repository == 'ericz23/dynamic-card-router'
     runs-on: ubuntu-24.04
-    timeout-minutes: 345
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v6
         with:
@@ -40,27 +36,42 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - name: Check the pilot, API contract and budget controls
-        run: python -m unittest discover -s tools/overture/review
-      - name: Read the explicit request
-        id: request
+      - run: python -m unittest discover -s tools/overture/review
+      - name: Validate the request before any external calls
         env:
           STAGE: ${{ inputs.stage }}
           SOURCE: ${{ inputs.source }}
           APPROVAL: ${{ inputs.approval }}
         run: |
-          file=tools/overture/review/request.json
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
-            jq -n --arg s "$STAGE" --argjson n "$SOURCE" --arg a "$APPROVAL" \
-              '{stage:$s,source:$n,approved_pilot:($a|tonumber? // null)}' > "$file"
-          fi
-          jq -e '(.stage=="pilot" or .stage=="recheck" or .stage=="full" or .stage=="resume") and (.source|type=="number")' "$file"
-          echo "source=$(jq -r .source "$file")" >> "$GITHUB_OUTPUT"
-          echo "stage=$(jq -r .stage "$file")" >> "$GITHUB_OUTPUT"
-          echo "approval=$(jq -r '.approved_pilot // 0' "$file")" >> "$GITHUB_OUTPUT"
+          [[ "$SOURCE" =~ ^[0-9]+$ && "$APPROVAL" =~ ^[0-9]+$ ]]
+          if [[ "$STAGE" != "evidence" ]]; then [[ "$SOURCE" != "0" ]]; fi
+          if [[ "$STAGE" = "full" ]]; then [[ "$APPROVAL" = "$SOURCE" ]]; fi
+  evidence:
+    needs: plan
+    if: inputs.stage == 'evidence'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Collect Overture evidence for the packaged merchants
+        run: |
+          python -m pip install duckdb==2.0.1
+          python tools/overture/extract.py
+          python tools/overture/review/evidence.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: merchant-evidence
+          path: .merchant-candidates/evidence.json
+          if-no-files-found: error
+          retention-days: 30
   metadata:
     needs: plan
-    if: needs.plan.outputs.stage == 'full'
+    if: inputs.stage == 'full'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
@@ -85,7 +96,7 @@ jobs:
     if: >-
       !cancelled() && needs.plan.result == 'success' &&
       (needs.metadata.result == 'success' || needs.metadata.result == 'skipped') &&
-      github.run_attempt == 1
+      github.run_attempt == 1 && inputs.stage != 'evidence'
     environment: merchant-review
     runs-on: ubuntu-24.04
     timeout-minutes: 205
@@ -98,13 +109,13 @@ jobs:
           python-version: '3.12'
       - name: Restore the checked request
         env:
-          STAGE: ${{ needs.plan.outputs.stage }}
-          SOURCE: ${{ needs.plan.outputs.source }}
-          APPROVAL: ${{ needs.plan.outputs.approval }}
+          STAGE: ${{ inputs.stage }}
+          SOURCE: ${{ inputs.source }}
+          APPROVAL: ${{ inputs.approval }}
         run: |
           jq -n --arg s "$STAGE" --argjson n "$SOURCE" --argjson a "$APPROVAL" \
             '{stage:$s,source:$n,approved_pilot:$a}' > tools/overture/review/request.json
-      - if: needs.plan.outputs.stage == 'full'
+      - if: inputs.stage == 'full'
         uses: actions/download-artifact@v8
         with:
           pattern: hints-*
@@ -113,8 +124,8 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           github-token: ${{ github.token }}
-          run-id: ${{ needs.plan.outputs.source }}
-          name: ${{ needs.plan.outputs.stage == 'pilot' && 'merchant-evidence' || 'merchant-checkpoint' }}
+          run-id: ${{ inputs.source }}
+          name: ${{ inputs.stage == 'pilot' && 'merchant-evidence' || 'merchant-checkpoint' }}
           path: .merchant-candidates/review
       - name: Check source records and collect bounded homepage metadata
         run: python -u tools/overture/review/prepare.py

@@ -14,3 +14,4 @@ coverage/
 *.zip
 
 .merchant-candidates/
+__pycache__/

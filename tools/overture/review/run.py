@@ -10,7 +10,8 @@ def accept(state, model, ref, body, standard):
     inputs, outputs = usage['input_tokens'], usage['output_tokens']
     if not all(type(n) is int and n >= 0 for n in (inputs, outputs)):
         raise ValueError('Missing billed usage')
-    charge = cost(model, inputs, outputs, standard)
+    writes = (usage.get('input_tokens_details') or {}).get('cache_write_tokens', 0)
+    charge = cost(model, inputs + writes * 0.25, outputs, standard)
     state['spent'] += charge
     totals = state['usage'].setdefault(model, [0, 0])
     totals[0] += inputs
@@ -59,6 +60,11 @@ def run():
         raise ValueError('Checkpoint missing')
     if stage == 'resume' and 'approval' not in state:
         raise ValueError('Missing pilot approval')
+    if stage in ('pilot', 'full'):
+        from archive import restore
+        restore(records, state['cache'])
+    if state.get('quarantine'):
+        raise ValueError('Unresolved records. Check the saved ledger before a paid retry.')
     if stage == 'full':
         state['approval'] = config['approved_pilot']
         save(state_file, state)

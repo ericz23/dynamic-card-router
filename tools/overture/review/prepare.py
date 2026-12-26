@@ -32,6 +32,8 @@ def prepare():
         new = collect(pending)
     for d, record in records.items():
         record['homepage'] = new[d] if d in new else prior[d]['homepage']
+    if stage == 'resume' and (pending or not read(ROOT / 'state.json').get('approval')):
+        raise ValueError('Resume requires a checked, unchanged full-run snapshot')
     if stage == 'full':
         stats = read(ROOT / 'summary.json')
         if (stats['stage'] not in ('pilot', 'recheck') or stats['total'] != 100 or stats['projected_usd'] > 10

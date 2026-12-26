@@ -16,7 +16,7 @@ def upload(lines):
     return api('files', multipart.encode(), f'multipart/form-data; boundary={boundary}')['id']
 
 
-def collect(result, expected):
+def collect(result, expected, partial=False):
     """Verify every custom ID before updating the cache. Output order is arbitrary."""
     out = {}
     for line in result.splitlines():
@@ -26,7 +26,7 @@ def collect(result, expected):
         if ref not in expected or ref in out or not response or response.get('status_code') != 200:
             raise ValueError('Unexpected, duplicate or failed batch record. Check batch state.')
         out[ref] = response['body']
-    if set(out) != set(expected):
+    if not partial and set(out) != set(expected):
         raise ValueError('Missing batch records. Stop without resubmitting.')
     return out
 
@@ -71,15 +71,24 @@ def run_batch(state, model, pending, accept):
             if time.monotonic() >= DEADLINE:
                 raise SystemExit('Batch still pending. Resume this checkpoint without resubmitting.')
             time.sleep(45)
-        if status['request_counts']['failed'] or not status.get('output_file_id'):
-            raise ValueError('Partial batch. Check the OpenAI dashboard. No automatic paid retry.')
-        raw = api('files/' + status['output_file_id'] + '/content', raw=True)
-        answers = collect(raw, set(chunk))
-        for ref, body in answers.items():
-            accept(state, model, ref, body, False)
+        raw = api('files/' + status['output_file_id'] + '/content', raw=True) if status.get('output_file_id') else b''
+        answers = collect(raw, set(chunk), partial=True)
+        for ref in chunk:
+            body = answers.get(ref)
+            if not body or 'usage' not in body:
+                # No usage returned. Keep the entire reservation until an operator reconciles it.
+                state['spent'] += reserve(request(pending[ref], model))
+                state.setdefault('quarantine', {})[ref] = 'missing_usage'
+                continue
+            try:
+                accept(state, model, ref, body, False)
+            except (KeyError, ValueError, TypeError):
+                state.setdefault('quarantine', {})[ref] = 'invalid_response'
         state.setdefault('finished', []).append(job)
         del state['active']
         checkpoint()
+        if state.get('quarantine'):
+            raise ValueError('Partial batch saved. Reconcile quarantined records before any further submission.')
 
 
 # Keep time available for the runner to upload a checkpoint. Both stages share this deadline.

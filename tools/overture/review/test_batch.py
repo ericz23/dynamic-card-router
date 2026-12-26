@@ -48,3 +48,18 @@ class BatchTest(unittest.TestCase):
             self.assertEqual(state['spent'], 34)
             self.assertNotIn('active', state)
             self.assertEqual(request(record, model)['store'], False)
+
+    def test_missing_result_is_reserved_and_quarantined(self):
+        model = MODELS[0]
+        record = dict(domain='example.com', category='hotel')
+        ref = key(record)
+        state = dict(cache={model: {}}, usage={}, spent=0)
+        with TemporaryDirectory() as folder, patch.object(batch, 'ROOT', Path(folder)), \
+                patch.object(batch, 'api') as client:
+            client.side_effect = [{'id': 'file'}, {'id': 'job'},
+                                  dict(status='completed', request_counts={'failed': 1})]
+            with self.assertRaisesRegex(ValueError, 'Partial batch saved'):
+                batch.run_batch(state, model, {ref: record}, accept)
+            self.assertEqual(state['quarantine'][ref], 'missing_usage')
+            self.assertNotIn(ref, state['cache'][model])
+            self.assertGreater(state['spent'], 0)
