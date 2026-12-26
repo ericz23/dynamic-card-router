@@ -16,7 +16,7 @@ function matches(rule: Rule, p: Purchase, day: string) {
   return (
     (!rule.starts || rule.starts <= day) &&
     (!rule.ends || day < rule.ends) &&
-    (!rule.portal || rule.portal === p.portal) &&
+    (rule.portal === undefined || rule.portal === (p.portal ?? null)) &&
     (!rule.merchants || rule.merchants.includes(p.merchant)) &&
     !rule.excludeMerchants?.includes(p.merchant) &&
     (!rule.categories || (p.confidence !== 'unknown' && rule.categories.includes(p.category))) &&

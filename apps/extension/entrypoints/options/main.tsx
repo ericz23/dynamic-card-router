@@ -231,7 +231,7 @@ function Options() {
                 </div>
               )
             })}
-            {!visible.length && <p>No match in this ten-card preview.</p>}
+            {!visible.length && <p>No matching card. Try the issuer, product name or badge.</p>}
           </section>
           <section className="panel">
             <h2>On this device</h2>

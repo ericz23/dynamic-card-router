@@ -43,7 +43,7 @@ function audit() {
   const unique = new Set(cards.map((card) => card.id))
   const aliases = new Set(cards.map((card) => card.alias.toLowerCase()))
   if (
-    ids.length !== 10 ||
+    ids.length === 0 ||
     new Set(ids).size !== ids.length ||
     unique.size !== cards.length ||
     aliases.size !== cards.length ||

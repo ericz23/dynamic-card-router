@@ -21,7 +21,7 @@ On a fresh Linux runner, use `pnpm exec playwright install --with-deps chromium 
 
 ## Browser coverage
 
-The four standard tests use local data and intercept merchant traffic. They never require an account or submit a purchase.
+The five standard tests use local data and intercept merchant traffic. They never require an account or submit a purchase.
 
 | Scenario | What must work |
 | --- | --- |
@@ -29,6 +29,7 @@ The four standard tests use local data and intercept merchant traffic. They neve
 | Offline demo | Choose the right winner in all three modes, switch winners at the spending cap and keep a dismissed suggestion hidden. |
 | Simulated checkout | Detect a total change from $120 to $300, show one suggestion, set the Prime Visa badge and keep the synthetic payment-field marker out of local and session storage. |
 | Wallet and popup | Add cards through the UI, reload saved preferences, check estimates and muting, switch the Nike recommendation with Apple Pay, keep Amazon's badge independent and clear the Nike suggestion on sign-in. |
+| Sapphire cards | Search for CSR and Chase Sapphire Reserve, add it alongside Preferred, then compare their estimates and badges on simulated Delta, Chase Travel and Expedia pages. |
 
 The popup test opens the extension's own popup page in a background tab so the store stays active. Check toolbar placement and native popup sizing manually on a desktop browser.
 

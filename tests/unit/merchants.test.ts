@@ -25,6 +25,8 @@ describe('seller and portal matching', () => {
     ['wholefoodsmarket.com', 'whole-foods', 'online-grocery'],
     ['united.com', 'united', 'airfare'],
     ['delta.com', 'delta', 'airfare'],
+    ['www.hilton.com', 'hilton', 'hotel'],
+    ['www.marriott.com', 'marriott', 'hotel'],
     ['expedia.com', 'expedia', 'travel'],
     ['travel.chase.com', 'chase-travel', 'travel'],
     ['www.spotify.com', 'spotify', 'streaming'],

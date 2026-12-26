@@ -3,7 +3,7 @@
 import { CardSchema, type Card, type Category, type Rule } from '@router/contracts'
 import source from '../../../data/opencard-v0.4.5.json'
 
-export const catalogVersion = '2026-12-25.1'
+export const catalogVersion = '2026-12-25.2'
 
 type Review = Pick<Card, 'name' | 'alias' | 'rules' | 'notes'> &
   Partial<Pick<Card, 'program' | 'unit' | 'cpp' | 'cashCpp' | 'feePct'>>
@@ -36,6 +36,7 @@ function card(id: string, review: Review): Card {
   })
 }
 
+const airlines = ['united', 'delta', 'american-airlines', 'southwest', 'jetblue', 'alaska-airlines']
 const groceries: Category[] = ['grocery', 'online-grocery']
 const restaurants: Category[] = ['dining', 'delivery']
 const superstores = ['target', 'walmart', 'costco', 'sams-club', 'bjs']
@@ -71,6 +72,8 @@ const flexQ4 = { ...q4, activationDeadline: '2026-12-14', rate: 4, incremental: 
 const flexQ1 = { ...q1, activationDeadline: '2027-03-14', rate: 4, incremental: true }
 
 const ultimate = { program: 'Ultimate Rewards', unit: 'points' as const }
+const reserveCredit =
+  'Assumes no travel credit applies. Amounts covered by the annual travel credit or The Edit credit earn no points.'
 const chaseTravel: Rule = {
   id: 'portal',
   label: 'Chase Travel',
@@ -133,7 +136,7 @@ export const cards: Card[] = [
         label: 'Direct airline fare',
         rate: 3,
         categories: ['airfare'],
-        merchants: ['united', 'delta', 'american-airlines', 'southwest', 'jetblue', 'alaska-airlines'],
+        merchants: airlines,
       },
       {
         id: 'portal-flight',
@@ -335,6 +338,35 @@ export const cards: Card[] = [
         rate: 2,
         categories: ['airfare', 'hotel', 'car-rental', 'travel', 'transit'],
       },
+    ],
+  }),
+  card('chase-sapphire-reserve', {
+    name: 'Sapphire Reserve',
+    alias: 'CSR',
+    ...ultimate,
+    notes:
+      '8× through Chase Travel, 4× on direct flights and hotels, 3× on dining. The router does not track your $300 travel credit or The Edit credits.',
+    rules: [
+      { ...chaseTravel, rate: 8, notice: reserveCredit },
+      {
+        id: 'direct-flight',
+        label: 'Direct airline fare',
+        rate: 4,
+        categories: ['airfare'],
+        merchants: airlines,
+        portal: null,
+        notice: reserveCredit,
+      },
+      {
+        id: 'direct-hotel',
+        label: 'Direct hotel booking',
+        rate: 4,
+        categories: ['hotel'],
+        merchants: ['hilton', 'marriott'],
+        portal: null,
+        notice: reserveCredit,
+      },
+      chaseDining,
     ],
   }),
   card('discover-it-cash-back', {

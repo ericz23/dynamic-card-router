@@ -2,7 +2,7 @@
 
 A local Chrome extension for choosing a card at checkout. Pick products by name, set your reward preferences and see a short card alias in the toolbar. Open it to compare the estimated value of every card and see why one won. You choose and enter the payment method yourself.
 
-**M2 preview** · 10 US card products · 15 mapped merchant services · 3 optimization modes · No accounts, banking connections, AI downloads or API keys required.
+**M2 preview** · 11 US card products · 17 mapped merchant services · 3 optimization modes · No accounts, banking connections, AI downloads or API keys required.
 
 ## Install
 

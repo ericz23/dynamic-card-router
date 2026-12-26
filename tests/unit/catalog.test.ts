@@ -27,9 +27,9 @@ const feed = () =>
   }))
 
 describe('catalog import', () => {
-  it('reproduces the ten-card sample even with unrelated rows and shuffled input', () => {
+  it('reproduces the selected catalog even with unrelated rows and shuffled input', () => {
     expect(cards.map((c) => c.id)).toEqual(ids)
-    expect(new Set(ids).size).toBe(10)
+    expect(new Set(ids).size).toBe(11)
     expect(project([null, ...feed().reverse(), { id: 'us-unselected' }])).toEqual(pinned)
     expect(changes(project(feed()))).toEqual([])
   })
@@ -140,6 +140,29 @@ describe('issuer discrepancies and eligibility', () => {
     expect(quote('PRME', { merchant: 'amazon' }, { member: true }).rate).toBe(5)
     expect(quote('PRME', { merchant: 'instacart' }, { member: true }).rate).toBe(1)
   })
+  it('reserves Sapphire Reserve travel bonuses for the correct booking channel', () => {
+    const direct = { merchant: 'delta', category: 'airfare' } as const
+    const travel = quote('CSR', { ...direct, portal: 'chase-travel' })
+    expect(travel).toMatchObject({ rate: 8, units: 800, program: 'Ultimate Rewards' })
+    expect(travel.warnings.join(' ')).toContain('travel credit')
+    expect(quote('CSR', direct)).toMatchObject({ rate: 4, units: 400, netCents: 400 })
+    expect(quote('CSR', { ...direct, portal: 'other-portal' }).rate).toBe(1)
+    for (const merchant of ['marriott', 'hilton']) {
+      expect(quote('CSR', { merchant, category: 'hotel' }).rate).toBe(4)
+    }
+    for (const category of ['hotel', 'airfare', 'travel', 'car-rental'] as const) {
+      expect(quote('CSR', { merchant: 'expedia', category }).rate).toBe(1)
+    }
+  })
+
+  it('applies Reserve dining and base rates without a foreign transaction fee', () => {
+    const dining = quote('CSR', { category: 'dining', country: 'FR' }, {}, '2026-12-25', 'cash')
+    expect(dining).toMatchObject({ units: 300, netCents: 300, feeCents: 0, warnings: [] })
+    expect(quote('CSR', { category: 'delivery' }).rate).toBe(3)
+    expect(quote('CSR', { category: 'online-grocery' }).rate).toBe(1)
+    expect(quote('CSR', { category: 'gas' }).rate).toBe(1)
+  })
+
   it('checks travel channels and compares the domestic flat-rate alternative', () => {
     const direct = { merchant: 'delta', category: 'airfare' } as const
     expect(quote('CSP', direct).rate).toBe(2)

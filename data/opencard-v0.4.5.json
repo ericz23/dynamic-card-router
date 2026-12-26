@@ -259,6 +259,39 @@
     ]
   },
   {
+    "id": "us-chase-sapphire-reserve",
+    "name": "Chase Sapphire Reserve® Credit Card",
+    "issuer": "Chase",
+    "network": "visa",
+    "source": "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
+    "checked": "2026-07-23",
+    "fee": 0,
+    "unit": "points_multiplier",
+    "base": 1,
+    "tiers": [
+      {
+        "label": "Purchases through Chase Travel, including The Edit",
+        "rate": 8,
+        "cap": null
+      },
+      {
+        "label": "Flights booked direct",
+        "rate": 4,
+        "cap": null
+      },
+      {
+        "label": "Hotels booked direct",
+        "rate": 4,
+        "cap": null
+      },
+      {
+        "label": "Dining worldwide",
+        "rate": 3,
+        "cap": null
+      }
+    ]
+  },
+  {
     "id": "us-discover-it-cash-back",
     "name": "Discover it® Cash Back",
     "issuer": "Discover",

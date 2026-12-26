@@ -1,6 +1,6 @@
 # Merchant coverage at M2
 
-The extension recognizes 15 sellers and services. Each mapping below has a synthetic URL test. These tests cover how the extension interprets evidence, not how a bank will classify a particular order. Live checkout markup can change.
+The extension recognizes 17 sellers and services. Each mapping below has a synthetic URL test. These tests cover how the extension interprets evidence, not how a bank will classify a particular order. Live checkout markup can change.
 
 | Store or service | Recognized host or route | Initial category |
 |---|---|---|
@@ -15,6 +15,8 @@ The extension recognizes 15 sellers and services. Each mapping below has a synth
 | Whole Foods Market | wholefoodsmarket.com | Online groceries, likely |
 | United Airlines | united.com | Airfare |
 | Delta Air Lines | delta.com | Airfare |
+| Hilton | hilton.com | Hotel |
+| Marriott | marriott.com | Hotel |
 | Expedia | expedia.com | Travel, likely |
 | Chase Travel | chasetravel.com, travel.chase.com | Travel through Chase |
 | Netflix | netflix.com | Streaming |

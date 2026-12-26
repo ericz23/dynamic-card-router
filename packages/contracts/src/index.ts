@@ -69,7 +69,9 @@ export const RuleSchema = z
     excludeMerchants: z.array(id).nonempty().optional(),
     countries: z.array(country).nonempty().optional(),
     methods: z.array(MethodSchema).nonempty().optional(),
-    portal: id.optional(),
+    // Omit for any channel. Null excludes known booking portals.
+    portal: id.nullable().optional(),
+    notice: z.string().trim().min(1).max(300).optional(),
     member: z.boolean().optional(),
     activation: z.boolean().optional(),
     selected: z.boolean().optional(),
@@ -107,7 +109,7 @@ export type Rule = z.infer<typeof RuleSchema>
 function overlaps(a: Rule, b: Rule) {
   if ((a.starts && b.ends && a.starts >= b.ends) || (b.starts && a.ends && b.starts >= a.ends))
     return false
-  if (a.portal && b.portal && a.portal !== b.portal) return false
+  if (a.portal !== undefined && b.portal !== undefined && a.portal !== b.portal) return false
   for (const k of ['countries', 'methods', 'categories'] as const) {
     const left: string[] | undefined = a[k],
       right: string[] | undefined = b[k]

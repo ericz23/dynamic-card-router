@@ -38,6 +38,7 @@ function quoteFor(card: Card, account: Account, input: RankInput, day: string, v
   for (const [i, tier] of bands.entries()) {
     if (i && tier.start >= amount) break
     const spend = Math.min(amount, bands[i + 1]?.start ?? amount) - tier.start
+    for (const rule of tier.rules) if (rule.notice) warnings.add(rule.notice)
     const usesBase = !tier.rules.length || tier.rules[0].incremental
     const ruleIds = [...(usesBase ? ['base'] : []), ...tier.rules.map((r) => r.id)]
     units += BigInt(spend) * fixed(tier.rate)

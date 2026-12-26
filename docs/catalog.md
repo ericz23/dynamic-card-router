@@ -1,12 +1,12 @@
 # M2 catalog review
 
-**US consumer sample · 25 December 2026 · revision 2026-12-25.1**
+**US consumer sample · 25 December 2026 · revision 2026-12-25.2**
 
-Ten cards exercise different reward rules. This is an engineering sample. The [selection worksheet](../data/coverage.json) has ten candidate search terms and a shared anchor. Search measurements and national ranking are pending. Existing accounts may have different terms. The extension estimates eligible purchases using issuer information, user-entered account status and the merchant signals it can observe.
+Eleven cards exercise different reward rules. This is an engineering sample. The [selection worksheet](../data/coverage.json) has eleven candidate search terms and a shared anchor. Search measurements and national ranking are pending. Existing accounts may have different terms. The extension estimates eligible purchases using issuer information, user-entered account status and the merchant signals it can observe.
 
 ## Data attribution and method
 
-Adapted from [OpenCard DB v0.4.5](https://github.com/thedavidweng/opencard-db/tree/v0.4.5) by thedavidweng and contributors, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes include filtering to ten products, extracting and renaming fields, mapping categories to predicates, correcting fees and limits and adding dated offers. No issuer artwork is included. The authors and issuers do not endorse this project.
+Adapted from [OpenCard DB v0.4.5](https://github.com/thedavidweng/opencard-db/tree/v0.4.5) by thedavidweng and contributors, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes include filtering to eleven products, extracting and renaming fields, mapping categories to predicates, correcting fees and limits and adding dated offers. No issuer artwork is included. The authors and issuers do not endorse this project.
 
 The [pinned extract](../data/opencard-v0.4.5.json) retains provider verification dates, base rates, fees and tier information for review. The [reviewed mappings](../packages/catalog/src/index.ts) use the source IDs, issuer links, networks, base rates and fees with explicit corrections. Numeric category rules come from issuer review because descriptions alone cannot determine eligibility. The runtime never interprets provider descriptions or sends wallet information to a data provider.
 
@@ -22,6 +22,7 @@ The [pinned extract](../data/opencard-v0.4.5.json) retains provider verification
 | [Freedom Flex](https://creditcards.chase.com/cash-back-credit-cards/freedom/flex) | Chase [removed the 3% foreign fee on 21 September 2026](https://media.chase.com/news/chase-freedom-flex-more-travel-value). Use 0% and retain an account override. Split the 5% tier into an extra 4% on top of ordinary earnings. |
 | [Freedom Unlimited](https://creditcards.chase.com/cash-back-credit-cards/freedom/unlimited) | Keep 1.5% base, 3% on eligible dining and drugstores, 5% through Chase Travel and the [3% foreign fee](https://creditcards.chase.com/compare-credit-cards?list=36%2C56%2C71). |
 | [Sapphire Preferred](https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred) | Add the [3x gas rate](https://media.chase.com/news/Meet-the-New-Chase-Sapphire-Preferred) missing in the feed. Keep Target, Walmart and wholesale clubs out of online grocery bonuses. Follow [issuer categories](https://www.chase.com/personal/credit-cards/rewards-category-faq) for streaming and travel. |
+| [Sapphire Reserve](https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve) | The US personal card earns 8× through Chase Travel, 4× on direct flights and hotel stays, 3× on dining and eligible delivery, and 1× otherwise. Direct bonuses require a recognized airline or hotel and exclude third-party portals. Automatic detection covers Delta, United, Hilton and Marriott. Estimates assume no annual travel credit or The Edit credit applies. Credited amounts earn no points. [Cash redemptions](https://www.chase.com/personal/credit-cards/education/basics/how-chase-ultimate-rewards-works) use 1¢ per point. |
 | [Discover it Cash Back](https://www.discover.com/credit-cards/cash-back/it-card/) | Keep 1% base, 5% after activation, one $1,500 quarterly limit and the feed's zero foreign fee. First-year match is outside the routing objective. |
 | [Active Cash](https://creditcards.wellsfargo.com/active-cash-credit-card/) | Verified constant 2% and 3% foreign fee. This provides the domestic flat-rate reference. |
 

@@ -13,7 +13,10 @@ const extensionDir = fileURLToPath(new URL('../../apps/extension/.output/chrome-
 const checkout = 'https://www.amazon.com/checkout'
 const nike = 'https://www.nike.com/checkout'
 const signIn = 'https://www.nike.com/login'
-const mockUrls = new Set([checkout, nike, signIn])
+const delta = 'https://www.delta.com/checkout'
+const chaseTravel = 'https://www.chasetravel.com/checkout'
+const expedia = 'https://www.expedia.com/checkout'
+const mockUrls = new Set([checkout, nike, signIn, delta, chaseTravel, expedia])
 const marker = 'ROUTER_TEST_NEVER_STORE'
 const merchantPage = `<!doctype html><html lang="en"><body>
   <h1>Checkout</h1>
@@ -300,6 +303,45 @@ test('Chrome enables Card Router and the saved wallet drives the popup across ta
     .toBe('')
   await expect(shoeStore.locator('[data-card-router]')).toHaveCount(0)
   console.log('QA Sign-in cleared recommendation and badge')
+})
+
+test('Sapphire Reserve and Preferred rank differently by travel booking channel', async ({
+  extension,
+}, info) => {
+  const wallet = await setupWallet(extension, ['Sapphire Preferred'])
+  const search = wallet.getByLabel('Search cards')
+  const add = wallet.getByRole('button', { name: 'Add Sapphire Reserve', exact: true })
+  for (const query of ['CSR', 'Chase Sapphire Reserve']) {
+    await search.fill(query)
+    await expect(wallet.locator('.catalog')).toHaveCount(1)
+    await expect(add).toBeVisible()
+  }
+  await add.click()
+  await expect(wallet.getByRole('status')).toHaveText('Saved locally')
+  await wallet.reload()
+  await expect(wallet.locator('details.account')).toHaveCount(2)
+
+  const store = await extension.context.newPage()
+  for (const [url, badge, reserve, preferred] of [
+    [delta, 'CSR', '$4.80', '$2.40'],
+    [chaseTravel, 'CSR', '$9.60', '$6.00'],
+    [expedia, 'CSP', '$1.20', '$2.40'],
+  ]) {
+    await store.goto(url)
+    const host = new URL(url).hostname
+    await expect.poll(() => badgeFor(extension.worker, host)).toMatchObject({ text: badge })
+    const popup = await popupFor(extension, store)
+    await expect(popup.getByTestId('winner')).toHaveText(
+      badge === 'CSR' ? 'Sapphire Reserve' : 'Sapphire Preferred',
+    )
+    await expect(popup.getByRole('button', { name: /Sapphire Reserve/ })).toContainText(reserve)
+    await expect(popup.getByRole('button', { name: /Sapphire Preferred/ })).toContainText(preferred)
+    if (url === delta) {
+      await popup.locator('.popup').screenshot({ path: info.outputPath('synthetic', 'delta-popup.png') })
+    }
+    await popup.close()
+    console.log('QA', host, '• $120 total • Reserve', reserve, '• Preferred', preferred, '•', badge)
+  }
 })
 
 test('public Apple Store landing page in a fresh profile', { tag: '@live' }, async ({ extension }) => {

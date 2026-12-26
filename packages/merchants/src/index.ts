@@ -101,6 +101,8 @@ const merchants: Mapping[] = [
     category: 'airfare',
     confidence: 'high',
   },
+  { domains: ['hilton.com'], id: 'hilton', name: 'Hilton', category: 'hotel', confidence: 'high' },
+  { domains: ['marriott.com'], id: 'marriott', name: 'Marriott', category: 'hotel', confidence: 'high' },
   { domains: ['expedia.com'], id: 'expedia', name: 'Expedia', category: 'travel', confidence: 'likely' },
   {
     domains: ['chasetravel.com', 'travel.chase.com'],
