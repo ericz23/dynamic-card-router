@@ -1,0 +1,37 @@
+name: Merchant review
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/m4-overture]
+    paths: ['tools/overture/review/request.json']
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: merchant-review
+  cancel-in-progress: false
+
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Collect Overture evidence for the packaged merchants
+        run: |
+          python -m pip install duckdb==2.0.1
+          python tools/overture/extract.py
+          python tools/overture/review/evidence.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: merchant-evidence
+          path: .merchant-candidates/evidence.json
+          if-no-files-found: error
+          retention-days: 30
