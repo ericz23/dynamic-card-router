@@ -706,7 +706,7 @@ button:disabled {
   border-radius: 19px;
   box-shadow: 0 15px 60px #122d2947;
   overscroll-behavior: contain;
-  scroll-padding-bottom: 115px;
+  scroll-padding-bottom: 96px;
 }
 .custom-editor::backdrop {
   background: #112c2780;
@@ -779,6 +779,27 @@ button:disabled {
 }
 .cycle-spend label {
   margin: 0 0 5px;
+}
+@media (max-height: 800px) {
+  .custom-editor form {
+    padding-top: 14px;
+  }
+  .custom-editor p {
+    margin: 3px 0 8px;
+  }
+  .editor-fields {
+    row-gap: 7px;
+  }
+  .editor-rates {
+    margin-top: 10px;
+    padding: 9px 0;
+  }
+  .editor-actions {
+    padding: 9px 0;
+  }
+  .editor-row {
+    margin-top: 8px;
+  }
 }
 @media (max-width: 460px) {
   .custom-editor form {

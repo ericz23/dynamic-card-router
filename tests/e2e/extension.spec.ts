@@ -395,11 +395,23 @@ test('custom card validates, drives a checkout and leaves the existing wallet in
   const addCategory = dialog.getByRole('button', { name: 'Add category' })
   await addCategory.click()
   await dialog.getByLabel('Category 1', { exact: true }).selectOption('airfare')
+  await wallet.setViewportSize({ width: 960, height: 540 })
   await addCategory.click()
+  await expect(dialog.getByLabel('Category 2', { exact: true })).toBeFocused()
+  await expect
+    .poll(async () =>
+      dialog.getByLabel('Category rate 2').evaluate((el) => {
+        const buttonBar = el.closest('form')!.querySelector('.editor-actions')!
+        const bounds = el.getBoundingClientRect()
+        return bounds.top >= 0 && bounds.bottom <= buttonBar.getBoundingClientRect().top
+      }),
+    )
+    .toBe(true)
   await expect(
     dialog.getByLabel('Category 2', { exact: true }).locator('option[value="airfare"]'),
   ).toHaveJSProperty('disabled', true)
   await dialog.getByRole('button', { name: 'Remove category 2' }).click()
+  await wallet.setViewportSize({ width: 1280, height: 720 })
   const rate = dialog.getByLabel('Category rate 1')
   await rate.fill('101')
   await save.click()

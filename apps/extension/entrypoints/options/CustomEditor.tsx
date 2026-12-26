@@ -32,13 +32,25 @@ export function CustomEditor({
     return () => el.close()
   }, [])
 
+  const addedRow = useRef(false)
+  useEffect(() => {
+    if (!addedRow.current) return
+    addedRow.current = false
+    const last = dialog.current?.querySelector<HTMLElement>('.editor-row:last-child')
+    last?.querySelector('select')?.focus({ preventScroll: true })
+    last?.scrollIntoView({ block: 'nearest' })
+  }, [rows.length])
+
   const cash = unit === 'cash'
   const rateLabel = cash ? '%' : unit + ' per dollar'
   const unitLabel = unit === 'miles' ? 'mile' : 'point'
   const available = (category: Category) => !rows.some((row) => row.category === category)
   function addRow() {
     const category = (['dining', 'grocery', ...categories] as Category[]).find(available)
-    if (category) setRows([...rows, { key: crypto.randomUUID(), category, rate: '' }])
+    if (!category) return
+    addedRow.current = true
+    setError('')
+    setRows([...rows, { key: crypto.randomUUID(), category, rate: '' }])
   }
 
   return (
@@ -119,7 +131,7 @@ export function CustomEditor({
               placeholder={suggestedBadge(name)}
             />
           </label>
-          <small id="badge-hint">Leave the badge blank to use the suggested toolbar label.</small>
+          <small id="badge-hint">Leave blank to use the suggested badge.</small>
           <label>
             Reward type
             <select value={unit} onChange={(e) => setUnit(e.target.value as Card['unit'])}>
