@@ -1,4 +1,4 @@
-# Merchant coverage at M3
+# Merchant coverage at M4
 
 The [merchant catalog](../packages/merchants/src/catalog.ts) lists **250 storefronts and services** for US shoppers. Each entry has a stable ID, service name, example HTTPS URL, predicted category, confidence and fixture review date. Aliases and alternate service paths add no extra rows. For example, an Amazon shopping cart and Prime Video can earn different rewards with one seller.
 
@@ -9,6 +9,52 @@ The [merchant catalog](../packages/merchants/src/catalog.ts) lists **250 storefr
 | Synthetic amount   |     218 | A simulated order summary yields the expected total. The remaining 32 entries assume manual input, including subscriptions and gas. |
 
 The review date records checks of the local mappings and simulated HTML. No live checkout or issuer posting code is certified by these tests. The same generic detection logic runs on all shops, including ones marked manual or unverified. Enter a total when a real checkout uses unfamiliar markup or hides its amount.
+
+## Estimated domains
+
+[Overture Maps Places](https://docs.overturemaps.org/guides/places/) supplies US business listings for the [15,000 additional domains](../data/overture-us.json). This snapshot uses [release 2026-12-16.0](https://docs.overturemaps.org/blog/2026/12/16/release-notes/). The business type predicts the category. It cannot tell us what a bank will see at settlement. Some listings may be stale, lack an online checkout or use a separate ordering platform.
+
+| Estimated category | Domains |
+| --- | ---: |
+| Dining | 6,500 |
+| Online retail | 6,500 |
+| Entertainment | 706 |
+| Hotels | 660 |
+| Online grocery | 452 |
+| Travel agencies | 89 |
+| Transit | 47 |
+| Car rental | 34 |
+| Airfare | 12 |
+
+A saved category wins for its site. Curated matches and portal rules take priority over imports. The worker searches a sorted array using Chrome's sender URL, only on eligible pages. The index appears only in the background bundle. Imported matches display **Estimated** and assert no country, direct-booking eligibility, portal or seller-specific benefits. Cashback omits unconfirmed bonuses. A miss keeps the usual unknown-store behavior.
+
+A model helped map the business labels once, during development. The [category map](../tools/overture/categories.json) records those decisions for reuse. No user browsing history, model weights, inference calls or external keys are involved. There is no model running during future refreshes either. Review new or changed labels when the upstream taxonomy changes.
+
+### Refresh the snapshot
+
+Normal builds use the committed JSON. For a manual refresh, install Python 3.12 and DuckDB in a temporary environment. The public S3 query can read several gigabytes and may download DuckDB's httpfs extension. A local Parquet export from the same release also works with `--source '/path/to/places/*.parquet'`.
+
+```sh
+python3 -m venv /tmp/router-overture
+/tmp/router-overture/bin/python -m pip install duckdb==2.0.1
+/tmp/router-overture/bin/python tools/overture/extract.py
+pnpm merchants:generate
+pnpm coverage:report
+pnpm verify
+```
+
+1. The extractor uses the first address and first website of open US listings with a place confidence of at least 0.8. It accepts two-label hosts with optional www and strips paths and parameters. A specific taxonomy label takes priority over a broader type. Unmapped labels still count in the denominator.
+2. Keep domains where at least 80% of listings map to one category, all mapped categories agree and at least 60% share the selected name and category. Require brand evidence in the domain. Single listings require an exact normalized name match and at least 0.95 place confidence. Exclude known shared sites, private hosts, reviewed exceptions and curated domains.
+3. Favor the most matching listings, then brand agreement, listing confidence and ASCII domain order. Keep up to 6,500 per category and 15,000 in total. This prioritizes chain coverage, with room for smaller categories. The result does not represent a web traffic ranking.
+4. Review differences and the local `.merchant-candidates/selected.jsonl` sample labels before committing. Update the release, counts and [attribution](../apps/extension/public/licenses/NOTICE.txt) together. Keep intermediate files out of Git.
+
+### Validation for this snapshot
+
+The importer found 23 curated hostname overlaps after filtering. All 23 category predictions matched the curated category. They stay out of the import. This is a small, selected comparison against our own rules.
+
+We spot-checked 50 records for domain, display name and source-label agreement. Review flagged ambiguous sites, including a pottery studio classified as a retailer. The exclusions are recorded in [select.ts](../tools/overture/select.ts). For a repeatable review, sort each category by domain and sample the middle row of each equally sized interval. Use ten intervals each for dining and online retail, six each for entertainment, hotels and online grocery, and three for each remaining category. These checks do not verify active stores or issuer reward rates.
+
+Unit tests resolve every packaged row and check ordering, uniqueness, eligibility, categories and confidence. One local Node 24 run with 3,000 warmup requests and one lookup per domain measured 3.1 µs median and 4.9 µs p95 for hits. This excludes Chrome startup, tab messaging, DOM inspection and scoring. The unpacked extension grew from about 717 kB to 1.69 MB.
 
 ## How matching works
 
@@ -30,4 +76,4 @@ The detector reads short labels in the top document. It can recognize a payment 
 
 ## Regression checks
 
-Run `pnpm exec vitest run tests/unit/merchants*.test.ts` at the repository root. The [coverage tests](../tests/unit/merchants-coverage.test.ts) exercise every identity and [signal tests](../tests/unit/merchants-signals.test.ts) cover rerenders, currencies, negative examples and inaccessible frames. Use fabricated totals and omit personal details, customer records and URL tokens. See [browser testing](testing.md) for the full extension workflow.
+Run `pnpm exec vitest run tests/unit/merchants*.test.ts tests/unit/overture*.test.ts` at the repository root. The [coverage tests](../tests/unit/merchants-coverage.test.ts) exercise every identity and [signal tests](../tests/unit/merchants-signals.test.ts) cover rerenders, currencies, negative examples and inaccessible frames. Use fabricated totals and omit personal details, customer records and URL tokens. See [browser testing](testing.md) for the full extension workflow.

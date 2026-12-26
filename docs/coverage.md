@@ -2,7 +2,7 @@
 
 Regenerate locally with `pnpm coverage:report`. The catalog audit checks that this file matches the bundled rules and merchant fixtures.
 
-**50 US products** · **250 merchants** · **246 simulated checkouts** · **218 simulated totals**
+**50 US products** · **250 curated merchants** · **15,000 [estimated domains](merchants.md)** · **246 simulated checkouts** · **218 simulated totals**
 
 ## Cards
 

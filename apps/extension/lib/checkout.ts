@@ -35,7 +35,10 @@ export function observeCheckout(
     prev.purchase.merchant !== 'unknown'
       ? prev
       : undefined
-  const key = carried?.key ?? (merchant.id === 'unknown' ? host : merchant.id)
+  // Imported estimates keep the pre-import hostname key. This preserves
+  // corrections and mutes and keeps different imported merchants separate.
+  const byHost = merchant.id === 'unknown' || merchant.id === 'overture'
+  const key = carried?.key ?? (byHost ? host : merchant.id)
   const same = prev?.key === key && ((continuing && prev.checkout === seen.checkout) || !!carried)
   const purchase = PurchaseSchema.parse({
     merchant: carried?.purchase.merchant ?? merchant.id,

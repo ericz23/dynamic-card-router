@@ -1,0 +1,72 @@
+{
+  "basic": {
+    "dining": ["restaurant", "fast_food_restaurant", "cafe", "smoothie_juice_bar"],
+    "online-retail": [
+      "fashion_and_apparel_store",
+      "hardware_home_and_garden_store",
+      "department_store",
+      "sporting_goods_store",
+      "arts_crafts_and_hobby_store",
+      "flowers_and_gifts_store",
+      "books_music_and_video_store",
+      "animal_and_pet_store",
+      "personal_care_and_beauty_store",
+      "office_supply_store",
+      "musical_instrument_and_pro_audio_store",
+      "toys_and_games_store"
+    ],
+    "hotel": ["hotel"],
+    "transit": ["parking", "parking_garage", "parking_lot", "ferry_service"],
+    "entertainment": [
+      "movie_theater",
+      "music_venue",
+      "amusement_park",
+      "museum",
+      "aquarium",
+      "zoo",
+      "theatre_venue",
+      "comedy_club",
+      "performing_arts_venue"
+    ]
+  },
+  "primary": {
+    "dining": [
+      "coffee_shop",
+      "sandwich_shop",
+      "diner",
+      "bagel_shop",
+      "gastropub",
+      "bistro",
+      "tapas_bar",
+      "sports_bar",
+      "pub",
+      "irish_pub",
+      "cocktail_bar",
+      "bar",
+      "wine_bar"
+    ],
+    "online-retail": [
+      "electronics_store",
+      "computer_store",
+      "camera_and_photography_store",
+      "audio_visual_equipment_store"
+    ],
+    "online-grocery": [
+      "grocery_store",
+      "organic_grocery_store",
+      "international_grocery_store",
+      "asian_grocery_store",
+      "mexican_grocery_store",
+      "indian_grocery_store",
+      "kosher_grocery_store",
+      "korean_grocery_store",
+      "japanese_grocery_store",
+      "russian_grocery_store"
+    ],
+    "travel": ["travel_agent"],
+    "hotel": ["resort", "beach_resort"],
+    "car-rental": ["car_rental_service"],
+    "airfare": ["airline"],
+    "transit": ["taxi_service"]
+  }
+}

@@ -1,5 +1,5 @@
 import { defineContentScript } from 'wxt/utils/define-content-script'
-import { inspectPage, isExcluded } from '@router/merchants'
+import { scanPage, isExcluded } from '@router/merchants'
 import type { Display, Reply } from '../lib/state'
 
 // Styles live inside a closed shadow tree, independent of the store's design system.
@@ -121,10 +121,10 @@ export default defineContentScript({
     }
     async function inspect(force = false) {
       if (!ctx.isValid) return
-      const value = inspectPage(location.href, document)
+      const value = scanPage(location.href, document)
       const sig = JSON.stringify(value)
       if (!force && sig === previous) return
-      if (!value) remove()
+      if (!value || value === 'lookup') remove()
       previous = sig
       const rev = ++revision
       try {

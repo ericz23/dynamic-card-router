@@ -12,3 +12,5 @@ coverage/
 *.tsbuildinfo
 *.log
 *.zip
+
+.merchant-candidates/

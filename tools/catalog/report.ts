@@ -1,6 +1,7 @@
 import { cards, catalogVersion } from '@router/catalog'
 import type { Card } from '@router/contracts'
 import { merchantCoverage } from '@router/merchants'
+import imported from '../../data/overture-us.json'
 
 function limits(card: Card) {
   const conditions = new Set<string>()
@@ -64,7 +65,9 @@ export function coverageReport() {
         products.length +
         ' US products** · **' +
         stores.length +
-        ' merchants** · **' +
+        ' curated merchants** · **' +
+        imported.length.toLocaleString('en-US') +
+        ' [estimated domains](merchants.md)** · **' +
         checkout +
         ' simulated checkouts** · **' +
         priced +

@@ -148,7 +148,7 @@ function locationInfo(input: string) {
       domain = host.replace(/^(?:www\d*|m|shop|checkout)\./, '')
       if (site === 'apple.com' && /^secure\d*\.store\.apple\.com$/.test(host)) domain = 'apple.com'
     }
-    return { domain, path, hosted: paypal || stripe || shopPay }
+    return { site, domain, path, hosted: paypal || stripe || shopPay }
   } catch {
     return null
   }
@@ -177,7 +177,20 @@ export function isExcluded(url: string): boolean {
   return !locationInfo(url)
 }
 
-export function inspectPage(url: string, doc: Document): Observation | null {
+// Run only in the extension worker using Chrome's sender URL. An import cannot
+// expand a path-specific curated entry or claim an arbitrary subdomain.
+export function importDomain(url: string): string | undefined {
+  const info = locationInfo(url)
+  if (!info || info.hosted || info.site !== info.domain || index.has(info.domain)) return
+  return info.domain
+}
+
+type Scan = (Observation & { ifMiss?: 'shopping' | 'clear' }) | 'lookup' | null
+
+// A public page without shopping signals may still be a merchant landing
+// page. Distinguish it from null (excluded or sensitive, always clear) without
+// including the host, path, page text or another round trip in the observation.
+export function scanPage(url: string, doc: Document): Scan {
   const info = locationInfo(url)
   if (!info || showsPrivatePage(doc)) return null
   const { domain, path, hosted } = info
@@ -188,7 +201,27 @@ export function inspectPage(url: string, doc: Document): Observation | null {
     category: 'other',
     confidence: 'unknown',
   }
-  const signals = checkoutSignals(doc, hosted || (!!match && paymentPath.test(path)))
-  if (!match && !signals.shopping && !hosted) return null
-  return { merchant, checkout: signals.checkout, ...signals.total, ...(hosted && { hosted: true }) }
+  const signals = checkoutSignals(doc, hosted || paymentPath.test(path))
+  const checkout = signals.checkout || signals.routeCheckout
+  if (!match && !hosted) {
+    // One visible signal on a payment path is sufficient only at a known
+    // merchant. Keep the ordinary result for the worker to use on a miss.
+    if (signals.routeCheckout && !signals.checkout)
+      return { merchant, checkout, ...signals.total, ifMiss: signals.shopping ? 'shopping' : 'clear' }
+    if (!signals.shopping) return 'lookup'
+  }
+  return { merchant, checkout, ...signals.total, ...(hosted && { hosted: true }) }
+}
+
+export function resolveScan(scan: Scan, match?: Merchant): Observation | null {
+  if (!scan) return null
+  if (scan === 'lookup') return match ? { merchant: match, checkout: false } : null
+  const { ifMiss, ...seen } = scan
+  if (match) return { ...seen, merchant: match }
+  if (ifMiss) return ifMiss === 'shopping' ? { merchant: seen.merchant, checkout: false } : null
+  return seen
+}
+
+export function inspectPage(url: string, doc: Document): Observation | null {
+  return resolveScan(scanPage(url, doc))
 }

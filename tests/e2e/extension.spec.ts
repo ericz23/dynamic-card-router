@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { Profile, TabState } from '../../apps/extension/lib/state'
 import {
@@ -306,6 +307,76 @@ test('Chrome enables Card Router and the saved wallet drives the popup across ta
     .toBe('')
   await expect(shoeStore.locator('[data-card-router]')).toHaveCount(0)
   console.log('QA Sign-in cleared recommendation and badge')
+})
+
+test('Overture estimates stay provisional and yield to a saved site correction', async ({
+  extension,
+}, info) => {
+  const { context, worker } = extension
+  await setupWallet(extension, ['Sapphire Reserve', 'Active Cash'])
+  // Exercise the actual bundled index even when a refresh changes the list of merchants.
+  const rows: string[][] = JSON.parse(
+    readFileSync(new URL('../../data/overture-us.json', import.meta.url), 'utf8'),
+  )
+  const dining = rows.find(([, , category]) => category === 'dining')
+  if (!dining) throw new Error('Missing Overture dining fixture')
+  const [domain, name] = dining
+  const host = 'www.' + domain
+  const landing = 'https://' + host + '/'
+  const order = landing + 'checkout'
+  const lookalike = 'https://' + host + '.example.com/checkout'
+  const store = await context.newPage()
+  await store.route(landing, (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<h1>Welcome</h1>' }),
+  )
+  for (const url of [order, lookalike])
+    await store.route(url, (route) => route.fulfill({ contentType: 'text/html', body: merchantPage }))
+  const badge = () => badgeFor(worker, host)
+  const suggestion = store.locator('[data-card-router]')
+  await store.goto(landing)
+  await expect.poll(badge).toMatchObject({ text: 'CSR' })
+  await expect(suggestion).toHaveCount(0)
+
+  await store.goto(order)
+  await expect(suggestion).toBeVisible()
+  const popup = await popupFor(extension, store)
+  await expect(popup.locator('.merchant h2')).toHaveText(name)
+  await expect(popup.locator('.merchant small')).toHaveText('Dining · Estimated')
+  const winner = popup.getByTestId('winner')
+  await expect(winner).toHaveText('Sapphire Reserve')
+  await expect(popup.locator('.reward strong')).toHaveText('$3.60')
+  await popup.locator('.popup').screenshot({ path: info.outputPath('synthetic', 'overture-popup.png') })
+  const mode = popup.getByLabel('Optimization mode')
+  await mode.selectOption('cash')
+  await expect(winner).toHaveText('Active Cash')
+  await expect(popup.locator('.reward strong')).toHaveText('$2.40')
+  await mode.selectOption('value')
+  await expect(winner).toHaveText('Sapphire Reserve')
+
+  await popup.getByText('Correct checkout details').click()
+  await popup.getByLabel('Category', { exact: true }).selectOption('other')
+  await expect(winner).toHaveText('Active Cash')
+  await popup.getByLabel('Remember for this merchant').check()
+  // Keep the same hostname key used before the store was added to the index.
+  await expect
+    .poll(() =>
+      worker.evaluate(
+        async () => ((await chrome.storage.local.get('profile')).profile as Profile).overrides,
+      ),
+    )
+    .toEqual({ [host]: 'other' })
+  await popup.close()
+  await store.reload()
+  await expect(suggestion).toBeVisible()
+  const saved = await popupFor(extension, store)
+  await expect(saved.locator('.merchant small')).toHaveText('Other · Corrected')
+  await expect(saved.getByTestId('winner')).toHaveText('Active Cash')
+  await saved.close()
+
+  await store.goto(lookalike)
+  await expect(suggestion).toBeVisible()
+  const unknown = await popupFor(extension, store)
+  await expect(unknown.locator('.merchant small')).toHaveText('Other · Unknown')
 })
 
 test('Sapphire Reserve and Preferred rank differently by travel booking channel', async ({

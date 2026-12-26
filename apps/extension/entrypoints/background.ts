@@ -16,7 +16,8 @@ import {
   type Reply,
   type TabState,
 } from '../lib/state'
-import { observeCheckout, observation } from '../lib/checkout'
+import { observeCheckout } from '../lib/checkout'
+import { resolveObservation } from '../lib/overture'
 
 const edits = PurchaseSchema.pick({
   category: true,
@@ -144,12 +145,12 @@ async function handle(raw: unknown, sender: chrome.runtime.MessageSender): Promi
     return { ok: true }
   }
   if (msg.type !== 'observe') return { ok: false }
-  if (msg.value === null) {
+  const seen = resolveObservation(msg.value, sender.url)
+  if (!seen) {
     await storeTab(id)
     await render(id, { profile })
     return { ok: true }
   }
-  const seen = observation.parse(msg.value)
   const tab = observeCheckout(seen, url.hostname, sender.documentId, prev)
   await storeTab(id, tab)
   return { ok: true, display: await render(id, quote(profile, tab)) }
