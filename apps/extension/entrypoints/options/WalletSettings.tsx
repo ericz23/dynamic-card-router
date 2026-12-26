@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, X } from 'lucide-react'
+import { ArrowDown, Check, X } from 'lucide-react'
 import type { Card } from '@router/contracts'
 import { send } from '../../lib/client'
 import { isCustomCard } from '../../lib/custom'
@@ -76,7 +76,26 @@ export function WalletSettings({ profile, mine, onSaved, editCard }: Props) {
       >
         <fieldset disabled={saving}>
           <section id="values" tabIndex={-1}>
-            <h2>Point values</h2>
+            <div className="row spread settings-heading">
+              <h2>Point values</h2>
+              {dirty && (
+                <button
+                  type="button"
+                  className="link pending"
+                  onClick={(event) => {
+                    const form = event.currentTarget.form!
+                    const target =
+                      form.querySelector('input:invalid') ?? form.querySelector('button[type="submit"]')
+                    if (target instanceof HTMLElement) {
+                      target.scrollIntoView({ block: 'center' })
+                      target.focus({ preventScroll: true })
+                    }
+                  }}
+                >
+                  Unsaved changes <ArrowDown size={13} aria-hidden />
+                </button>
+              )}
+            </div>
             <p>Optimize each purchase for</p>
             <Modes
               prefs={prefs}
@@ -174,12 +193,12 @@ export function WalletSettings({ profile, mine, onSaved, editCard }: Props) {
           <small
             aria-live="polite"
             aria-atomic="true"
-            className={dirty ? 'pending' : state === 'saved' ? 'saved' : ''}
+            className={state === 'saved' && !dirty ? 'saved' : ''}
           >
             {saving ? (
               'Saving…'
             ) : dirty ? (
-              'Unsaved changes'
+              'Save to apply changes.'
             ) : state === 'saved' ? (
               <>
                 <Check size={14} />

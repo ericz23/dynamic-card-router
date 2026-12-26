@@ -507,6 +507,12 @@ test('wallet preferences stay in the draft until Save settings', async ({ extens
   await expect(value).toHaveValue('1.5')
   await expect(suggestions).not.toBeChecked()
   await expect(overlay).toBeVisible()
+  await wallet.setViewportSize({ width: 1000, height: 540 })
+  await wallet.getByRole('button', { name: 'Unsaved changes' }).click()
+  await expect(save).toBeFocused()
+  await expect(save).toBeInViewport()
+  await wallet.setViewportSize({ width: 1280, height: 720 })
+  await wallet.evaluate(() => scrollTo(0, 0))
   await wallet.screenshot({
     path: info.outputPath('synthetic', 'preferences-dirty.png'),
     fullPage: true,

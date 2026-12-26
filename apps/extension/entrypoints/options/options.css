@@ -285,17 +285,9 @@ summary::-webkit-details-marker {
 .settings-form input {
   scroll-margin-block: 120px;
 }
-.settings-actions {
-  background: var(--surface);
-  padding-bottom: 16px;
-  margin-bottom: -16px;
+.settings-actions,
+.settings-heading {
   flex-wrap: wrap;
-}
-@media (min-height: 480px) {
-  .settings-actions:has(.pending, .saved) {
-    position: sticky;
-    bottom: 0;
-  }
 }
 .settings-actions > small:first-child {
   flex: 1 1 126px;
@@ -312,7 +304,7 @@ summary::-webkit-details-marker {
 .settings-actions [role='alert'] {
   width: 100%;
 }
-.settings-actions .pending {
+.settings-heading .pending {
   color: var(--warning);
   font-weight: 600;
 }
