@@ -1,6 +1,7 @@
 import { defineContentScript } from 'wxt/utils/define-content-script'
 import { inspectPage, isExcluded } from '@router/merchants'
 import type { Display, Reply } from '../lib/state'
+import { deckPath } from '../ui/mark'
 
 // Styles live inside a closed shadow tree, independent of the store's design system.
 const suggestionStyles = `
@@ -23,7 +24,8 @@ const suggestionStyles = `
     font-size:13px; font-weight:750; letter-spacing:.3px; color:var(--accent);
     background:var(--chip); border:1px solid var(--stroke); border-radius:9px;
   }
-  b { font-weight:650; letter-spacing:-.25px }
+  b { display:flex; align-items:center; gap:6px; font-weight:650; letter-spacing:-.25px }
+  svg { width:16px; height:16px; flex:none; fill:var(--accent) }
   p { margin:3px 0 0; font-size:13px; font-weight:650; color:var(--accent) }
   small { display:block; margin-top:4px; color:var(--muted); font-size:12px }
   button {
@@ -70,7 +72,7 @@ export default defineContentScript({
       shadow.adoptedStyleSheets = [style]
       const box = document.createElement('section')
       box.className = display.theme ?? 'dark'
-      box.setAttribute('aria-label', 'Card Router')
+      box.setAttribute('aria-label', 'Topdeck')
       const line = (tag: string, text: string, parent: HTMLElement = box) => {
         const el = document.createElement(tag)
         el.textContent = text
@@ -80,7 +82,15 @@ export default defineContentScript({
       line('strong', display.alias)
       const copy = document.createElement('div')
       box.append(copy)
-      line('b', 'Recommended card', copy)
+      const heading = line('b', 'Topdeck recommends', copy)
+      const ns = 'http://www.w3.org/2000/svg'
+      const mark = document.createElementNS(ns, 'svg')
+      mark.setAttribute('viewBox', '0 0 64 64')
+      mark.setAttribute('aria-hidden', 'true')
+      const path = document.createElementNS(ns, 'path')
+      path.setAttribute('d', deckPath)
+      mark.append(path)
+      heading.prepend(mark)
       const rate = Number(display.netPct.toFixed(2)) + '%'
       const total =
         display.value == null

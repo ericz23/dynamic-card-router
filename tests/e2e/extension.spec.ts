@@ -69,6 +69,9 @@ test('unpacked MV3 worker loads and reports local model readiness without downlo
     const manifest = chrome.runtime.getManifest()
     return {
       name: manifest.name,
+      toolbarTitle: manifest.action?.default_title,
+      icons: manifest.icons,
+      toolbarIcons: manifest.action?.default_icon,
       manifestVersion: manifest.manifest_version,
       browser: navigator.userAgent,
       platform: navigator.platform,
@@ -76,7 +79,12 @@ test('unpacked MV3 worker loads and reports local model readiness without downlo
     }
   })
   console.log('Chromium extension runtime', JSON.stringify(report))
-  expect(report.name).toBe('Dynamic Card Router')
+  expect(report.name).toBe('Topdeck')
+  expect(report.toolbarTitle).toBe('Topdeck')
+  expect(report.toolbarIcons).toEqual(report.icons)
+  for (const size of [16, 32, 48, 128]) {
+    expect(report.icons?.[size]).toBe(`icon/${size}.png`)
+  }
   expect(report.manifestVersion).toBe(3)
   expect(['unsupported', 'unavailable', 'downloadable', 'downloading', 'available']).toContain(
     report.model,
@@ -85,6 +93,43 @@ test('unpacked MV3 worker loads and reports local model readiness without downlo
     body: JSON.stringify(report, null, 2),
     contentType: 'application/json',
   })
+})
+
+test('Topdeck wallet shows the motto and loadable icon set at desktop and narrow widths', async ({
+  extension,
+}, info) => {
+  const wallet = await setupWallet(extension, [])
+  await expect(wallet).toHaveTitle('Topdeck · Wallet')
+  const header = wallet.locator('.wallet-header')
+  await expect(header.locator('.brand')).toContainText('Topdeck')
+  await expect(header.locator('.brand svg')).toBeVisible()
+  await expect(header.getByText('Your best card, every time.', { exact: true })).toBeVisible()
+  const sizes = await wallet.evaluate(async () => {
+    const icons = chrome.runtime.getManifest().icons!
+    return Promise.all(
+      Object.entries(icons).map(async ([size, path]) => {
+        const icon = new Image()
+        icon.src = chrome.runtime.getURL(path)
+        await icon.decode()
+        return Number(size) === icon.naturalWidth && Number(size) === icon.naturalHeight
+      }),
+    )
+  })
+  expect(sizes.every(Boolean)).toBe(true)
+  for (const width of [1024, 768, 390, 375, 320]) {
+    await wallet.setViewportSize({ width, height: 640 })
+    await expect(header.getByRole('link', { name: 'Try the demo' })).toBeVisible()
+    expect(await header.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    expect(
+      await header.evaluate((el) => {
+        const brand = el.querySelector('.brand')!.getBoundingClientRect()
+        const demo = el.querySelector('.demo-link')!.getBoundingClientRect()
+        return brand.right <= demo.left && brand.bottom >= demo.top
+      }),
+      `Keep the play control alongside the brand at ${width}px`,
+    ).toBe(true)
+  }
+  await header.screenshot({ path: info.outputPath('synthetic', 'topdeck-narrow-header.png') })
 })
 
 test('offline demo switches among three winners and respects a dismissed cap recommendation', async ({
@@ -101,6 +146,8 @@ test('offline demo switches among three winners and respects a dismissed cap rec
   await context.setOffline(true)
   await demoLink.click()
   await expect(page).toHaveURL(origin + '/demo.html')
+  await expect(page).toHaveTitle('Topdeck · Demo')
+  await expect(page.locator('.brand')).toHaveText('Topdeck')
   const winner = page.getByTestId('winner')
   const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
   await expect(page.getByLabel('Order total (USD)')).toHaveValue('100')
@@ -237,7 +284,7 @@ function badgeFor(worker: Worker, host: string) {
   }, host)
 }
 
-test('Chrome enables Card Router and the saved wallet drives the popup across tabs', async ({
+test('Chrome enables Topdeck and the saved wallet drives the popup across tabs', async ({
   extension,
 }, info) => {
   const { context, worker } = extension
@@ -246,7 +293,7 @@ test('Chrome enables Card Router and the saved wallet drives the popup across ta
     const { enabled, name, version } = await chrome.management.getSelf()
     return { enabled, name, version, popup: chrome.runtime.getManifest().action?.default_popup }
   })
-  expect(self).toMatchObject({ enabled: true, name: 'Dynamic Card Router', popup: 'popup.html' })
+  expect(self).toMatchObject({ enabled: true, name: 'Topdeck', popup: 'popup.html' })
   console.log('QA enabled', self)
   await wallet.locator('details.account summary').filter({ hasText: 'Prime Visa' }).click()
   await expect(wallet.getByLabel('Eligible Prime membership')).toBeChecked()
@@ -381,6 +428,9 @@ test('Vault switches appearance across the wallet, popup, checkout and demo with
   const popup = await popupFor(extension, merchant)
   await popup.setViewportSize({ width: 390, height: 600 })
   await expectTheme(popup, 'dark')
+  await expect(popup).toHaveTitle('Topdeck')
+  await expect(popup.locator('.brand')).toHaveText('Topdeck')
+  await expect(popup.locator('.brand svg')).toBeVisible()
   const surface = popup.locator('.popup')
   await expect(popup.getByTestId('winner')).toHaveText('Sapphire Reserve')
   expect(await surface.evaluate((el) => el.scrollWidth <= 390 && el.scrollHeight <= 600)).toBe(true)

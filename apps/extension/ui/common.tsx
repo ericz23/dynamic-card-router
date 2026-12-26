@@ -1,17 +1,22 @@
 import { ChevronDown, SlidersHorizontal } from 'lucide-react'
 import type { Preferences } from '@router/contracts'
+import { deckPath } from './mark'
 import './style.css'
 
-export function Brand() {
+export function Brand({ tagline = false }: { tagline?: boolean }) {
   return (
     <span className="brand">
-      <svg width="28" height="25" viewBox="0 0 27 25" fill="currentColor" aria-hidden>
-        <path d="M0 3h8l5 10-4 9ZM10 3h8l4 8-4 9ZM20 3h7l-3.5 6Z" />
+      <svg width="26" height="26" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true">
+        <path d={deckPath} />
       </svg>
-      Card Router
+      <span>
+        Topdeck
+        {tagline && <small>Your best card, every time.</small>}
+      </span>
     </span>
   )
 }
+
 export const titles = {
   value: 'Cash equivalent',
   cash: 'Guaranteed cashback',
