@@ -128,6 +128,7 @@ test('Topdeck wallet shows the motto and loadable icon set at desktop and narrow
     ).toBe(true)
   }
   await header.screenshot({ path: info.outputPath('synthetic', 'topdeck-narrow-header.png') })
+  console.log('topdeck-narrow=' + (await header.screenshot({ type:'jpeg', quality: 79,  })).toString('base64'))
 })
 
 test('offline demo switches among three winners and respects a dismissed cap recommendation', async ({
@@ -416,6 +417,7 @@ test('Vault switches appearance across the wallet, popup, checkout and demo with
   await reserve.locator('summary').first().click()
   const screenshot = (name: string) => info.outputPath('synthetic', name + '.png')
   await wallet.screenshot({ path: screenshot('vault-dark-wallet') })
+  console.log('topdeck-dark-wallet=' + (await wallet.screenshot({ type:'jpeg', quality: 79, clip:{x:0,y:0,width:1280,height:195} })).toString('base64'))
 
   const merchant = await context.newPage()
   await merchant.goto(delta)
@@ -423,6 +425,7 @@ test('Vault switches appearance across the wallet, popup, checkout and demo with
   await expect(suggestion).toBeVisible()
   const original = await suggestion.elementHandle()
   await suggestion.screenshot({ path: screenshot('vault-dark-suggestion') })
+  console.log('topdeck-dark-suggestion=' + (await suggestion.screenshot({ type:'jpeg', quality: 79,  })).toString('base64'))
   const popup = await popupFor(extension, merchant)
   await popup.setViewportSize({ width: 390, height: 600 })
   await expectTheme(popup, 'dark')
@@ -433,6 +436,7 @@ test('Vault switches appearance across the wallet, popup, checkout and demo with
   await expect(popup.getByTestId('winner')).toHaveText('Sapphire Reserve')
   expect(await surface.evaluate((el) => el.scrollWidth <= 390 && el.scrollHeight <= 600)).toBe(true)
   await surface.screenshot({ path: screenshot('vault-dark-popup') })
+  console.log('topdeck-dark-popup=' + (await surface.screenshot({ type:'jpeg', quality: 79,  })).toString('base64'))
   await toggle(popup).press('Enter')
   await expectTheme(popup, 'light')
   await expectTheme(wallet, 'light')
@@ -446,6 +450,7 @@ test('Vault switches appearance across the wallet, popup, checkout and demo with
   )
   await suggestion.screenshot({ path: screenshot('vault-light-suggestion') })
   await surface.screenshot({ path: screenshot('vault-light-popup') })
+  console.log('topdeck-light-popup=' + (await surface.screenshot({ type:'jpeg', quality: 79,  })).toString('base64'))
   await popup.getByRole('button', { name: /Sapphire Reserve/ }).click()
   await expect(popup.locator('.detail')).toContainText('1¢ per point · 480 earned')
   await expect(popup.getByText(/Assumes no travel credit applies/)).toHaveCount(1)
@@ -470,6 +475,7 @@ test('Vault switches appearance across the wallet, popup, checkout and demo with
       ),
   ).toBe(false)
   await wallet.screenshot({ path: screenshot('vault-light-wallet') })
+  console.log('topdeck-light-wallet=' + (await wallet.screenshot({ type:'jpeg', quality: 79, clip:{x:0,y:0,width:1280,height:195} })).toString('base64'))
   const demo = await context.newPage()
   await demo.goto(origin + '/demo.html')
   await expectTheme(demo, 'light')
