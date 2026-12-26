@@ -50,7 +50,9 @@ export function removeAccount(profile: Profile, accountId: string, cards: Card[]
   delete stamps[accountId]
   const prefs = { ...profile.prefs }
   if (
-    card && card.unit !== 'cash' && prefs.preferred === card.program &&
+    card &&
+    card.unit !== 'cash' &&
+    prefs.preferred === card.program &&
     !wallet.some((entry) => catalog.find((c) => c.id === entry.cardId)?.program === card.program)
   ) {
     delete prefs.preferred

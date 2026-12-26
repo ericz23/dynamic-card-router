@@ -425,7 +425,6 @@ test('all catalog images load locally and the same artwork follows the card to c
   const preferred = await face.getAttribute('src')
   expect(preferred).toContain('sapphire-preferred')
   await wallet.locator('.card-grid').screenshot({ path: path('chase-wallet') })
-  console.log('PREVIEW-wallet ' + (await wallet.locator('.card-grid').screenshot({ type: 'jpeg', quality: 68 })).toString('base64'))
 
   const page = await context.newPage()
   await page.route(expedia, (route) =>
@@ -541,7 +540,6 @@ test('Vault switches appearance across the wallet, popup, checkout and demo with
   await expect(popup.getByTestId('winner')).toHaveText('Sapphire Reserve')
   expect(await surface.evaluate((el) => el.scrollWidth <= 390 && el.scrollHeight <= 600)).toBe(true)
   await surface.screenshot({ path: screenshot('vault-dark-popup') })
-  console.log('PREVIEW-popup ' + (await surface.screenshot({ type: 'jpeg', quality: 68 })).toString('base64'))
   await toggle(popup).press('Enter')
   await expectTheme(popup, 'light')
   await expectTheme(wallet, 'light')
@@ -579,7 +577,6 @@ test('Vault switches appearance across the wallet, popup, checkout and demo with
       ),
   ).toBe(false)
   await wallet.screenshot({ path: screenshot('vault-light-wallet') })
-  console.log('PREVIEW-light ' + (await wallet.locator('.card-grid').screenshot({ type: 'jpeg', quality: 68 })).toString('base64'))
   const demo = await context.newPage()
   await demo.goto(origin + '/demo.html')
   await expectTheme(demo, 'light')
@@ -648,9 +645,9 @@ test('remove a single wallet account and update the active recommendation', asyn
   await second.click()
   await expect(confirm).toBeInViewport()
   await dialog.screenshot({ path: info.outputPath('synthetic', 'remove-confirmation.png') })
-  console.log('PREVIEW-confirm ' + (await dialog.screenshot({ type: 'jpeg', quality: 68 })).toString('base64'))
   await confirm.click()
   await expect(second).toHaveCount(0)
+  await expect(wallet.getByRole('button', { name: 'Sapphire Reserve · CSR', exact: true })).toBeFocused()
   const reduced = await stored()
   expect(reduced.wallet).toEqual([preferred, reserve])
   expect(reduced.stamps[duplicate.id]).toBeUndefined()

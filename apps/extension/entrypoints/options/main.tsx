@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowUpRight, Check, ChevronDown, LockKeyhole, Play, Plus, Search, Trash2 } from 'lucide-react'
 import { cards } from '@router/catalog'
@@ -160,6 +160,7 @@ function Options() {
   const [editor, setEditor] = useState<Card | 'new'>()
   const [expanded, setExpanded] = useState<string>()
   const [removing, setRemoving] = useState<string>()
+  const focusAfterRemoval = useRef<number | null>(null)
   const [search, setSearch] = useState('')
   const [issuer, setIssuer] = useState('')
   useEffect(() => {
@@ -179,6 +180,15 @@ function Options() {
     window.addEventListener('focus', reload)
     return () => window.removeEventListener('focus', reload)
   }, [])
+  useEffect(() => {
+    // Wait until the dialog is gone and React has committed the new card list.
+    const index = focusAfterRemoval.current
+    if (removing || index === null) return
+    focusAfterRemoval.current = null
+    const buttons = document.querySelectorAll<HTMLButtonElement>('.account-toggle')
+    const focus = buttons[Math.min(index, buttons.length - 1)] ?? document.getElementById('add-card')
+    focus?.focus()
+  }, [removing])
   if (!profile) return <main className="shell">{status}</main>
   const { wallet } = profile
   const catalog = catalogFor(profile, cards)
@@ -233,16 +243,11 @@ function Options() {
           card={targetCard}
           cancel={() => setRemoving(undefined)}
           removed={(next) => {
-            const index = wallet.indexOf(target)
+            focusAfterRemoval.current = wallet.indexOf(target)
             setRemoving(undefined)
             if (expanded === target.id) setExpanded(undefined)
             set(next)
             setStatus('Saved locally')
-            requestAnimationFrame(() => {
-              const buttons = document.querySelectorAll<HTMLButtonElement>('.account-toggle')
-              const focus = buttons[Math.min(index, buttons.length - 1)] ?? document.getElementById('add-card')
-              focus?.focus()
-            })
           }}
         />
       )}
@@ -286,7 +291,12 @@ function Options() {
             <button className="quiet" onClick={() => setEditor('new')} disabled={full}>
               Add custom card
             </button>
-            <button id="add-card" className="primary" onClick={() => goTo('catalog-search')} disabled={full}>
+            <button
+              id="add-card"
+              className="primary"
+              onClick={() => goTo('catalog-search')}
+              disabled={full}
+            >
               <Plus size={16} /> Add card
             </button>
           </div>

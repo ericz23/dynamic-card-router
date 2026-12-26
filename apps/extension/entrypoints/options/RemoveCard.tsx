@@ -45,6 +45,7 @@ export function RemoveCard({
     setError(false)
     try {
       const info = await send({ type: 'removeAccount', accountId: account.id })
+      dialog.current?.close()
       removed(info.profile)
     } catch {
       setBusy(false)
@@ -68,7 +69,9 @@ export function RemoveCard({
         <CardArt card={card} mini />
         <div>
           <b>{card.name}</b>
-          <small>{card.issuer} · {account.alias || card.alias}</small>
+          <small>
+            {card.issuer} · {account.alias || card.alias}
+          </small>
         </div>
       </div>
       <p id="remove-impact">
