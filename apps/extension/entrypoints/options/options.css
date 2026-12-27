@@ -170,7 +170,7 @@ summary::-webkit-details-marker {
     inset: auto;
     position-area: bottom span-left;
     position-try-fallbacks: flip-block;
-    position-visibility: anchors-visible;
+    position-visibility: anchor-visible;
     margin: 5px 0;
     justify-self: end;
   }
