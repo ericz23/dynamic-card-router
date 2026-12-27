@@ -62,7 +62,7 @@ For a chosen category or billing-cycle limit, expand the account to set the deta
 
 ## Try my wallet
 
-Select **Try my wallet** beside **Try the demo** in the top right. The simulator opens in the same tab. Change the merchant, USD amount or payment method to compare your active cards instantly. Type a store name or paste a shopping URL. Use the arrow keys and Enter to select a suggestion. Expand any result to see the rule, point value and fees behind it. Select **My wallet** to return.
+Select **Try my wallet** beside **Try the demo** in the top right. The simulator opens in the same tab. Enter a USD amount and type a store name or paste a shopping URL. Use the arrow keys and Enter to select a suggestion. **Payment method** appears only if an active card has rewards that depend on how you pay. Choose Direct card, Apple Pay, PayPal or Other wallet. Expand any result to see the rule, point value and fees behind it. Select **My wallet** to return.
 
 Topdeck shows its original category match alongside any saved correction. Try a different **Category** or **Merchant location** to check an assumption, including for an unknown store. Switching merchants clears the temporary category. **Reset example** restores the $120 Delta purchase.
 

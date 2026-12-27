@@ -481,7 +481,8 @@ test('Try my wallet ranks saved cards offline and supports temporary merchant co
   const winner = simulator.getByTestId('winner')
   const reward = simulator.locator('.reward strong')
   await expect(merchant).toHaveValue('Delta Air Lines')
-  await expect(simulator.getByLabel('Payment method')).toHaveValue('direct')
+  await expect(simulator.getByLabel('Payment method')).toHaveCount(0)
+  await expect(amount).toHaveCSS('width', await merchant.evaluate((el) => getComputedStyle(el).width))
   await expect(winner).toHaveText('Sapphire Reserve')
   await expect(reward).toHaveText('$4.80')
   await expect(simulator.getByRole('button', { name: /Sapphire Preferred/ })).toContainText('$2.40')
@@ -549,7 +550,7 @@ test('Try my wallet ranks saved cards offline and supports temporary merchant co
 
 test('Try my wallet updates the winner for the payment method and handles an empty wallet', async ({
   extension,
-}) => {
+}, info) => {
   const wallet = await setupWallet(extension, [])
   const simulator = wallet.locator('#simulator')
   await openSimulator(wallet, extension.origin)
@@ -558,15 +559,38 @@ test('Try my wallet updates the winner for the payment method and handles an emp
   await expect(wallet).toHaveURL(extension.origin + '/options.html')
   await addCards(wallet, ['Freedom Unlimited', 'Apple Card'])
   await openSimulator(wallet, extension.origin)
-  await simulator.getByRole('combobox', { name: 'Merchant', exact: true }).fill('amazon.com')
+  const merchant = simulator.getByRole('combobox', { name: 'Merchant', exact: true })
+  const amount = simulator.getByLabel('Amount in USD')
   const winner = simulator.getByTestId('winner')
   const method = simulator.getByLabel('Payment method')
+  await merchant.fill('amazon.com')
+  await expect(method).toHaveValue('direct')
+  await expect(method.locator('option')).toHaveText(['Direct card', 'Apple Pay', 'PayPal', 'Other wallet'])
+  await expect(winner).toHaveText('Freedom Unlimited')
+  await method.selectOption('paypal')
   await expect(winner).toHaveText('Freedom Unlimited')
   await method.selectOption('apple-pay')
   await expect(winner).toHaveText('Apple Card')
   await expect(simulator.locator('.reward strong')).toHaveText('$2.40')
-  await method.selectOption('paypal')
+  await wallet.screenshot({
+    path: info.outputPath('synthetic', 'simulator-payment.png'),
+    fullPage: true,
+    animations: 'disabled',
+  })
+
+  // Removing the only method-sensitive card clears Apple Pay but keeps the purchase.
+  await amount.fill('240')
+  await expect(simulator.locator('.reward strong')).toHaveText('$4.80')
+  const edit = await extension.context.newPage()
+  await edit.goto(extension.origin + '/options.html')
+  await edit.getByRole('button', { name: 'Remove Apple Card', exact: true }).click()
+  await expect(method).toHaveCount(0)
   await expect(winner).toHaveText('Freedom Unlimited')
+  await edit.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(method).toHaveValue('direct')
+  await expect(merchant).toHaveValue('amazon.com')
+  await expect(amount).toHaveValue('240')
+  await edit.close()
 })
 
 test('Spending explores synthetic purchases offline with an empty wallet', async ({

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { cards } from '@router/catalog'
 import { makeCustomCard, updateCustom } from '../../apps/extension/lib/custom'
-import { example, simulate, simulationAmount } from '../../apps/extension/lib/simulator'
+import {
+  example, hasPaymentMethodRewards, simulate, simulationAmount, simulationMethods,
+} from '../../apps/extension/lib/simulator'
 import { emptyProfile } from '../../apps/extension/lib/state'
 
 function wallet(...aliases: string[]) {
@@ -11,6 +13,21 @@ function wallet(...aliases: string[]) {
 }
 
 describe('Try my wallet', () => {
+  it('offers concrete payment methods only for active cards with method rules', () => {
+    expect(simulationMethods).toEqual(['direct', 'apple-pay', 'paypal', 'wallet'])
+    expect(hasPaymentMethodRewards(wallet('CFU', 'CSP', 'CSR').wallet, cards)).toBe(false)
+    for (const alias of ['APPL', 'PP', 'HHSU']) {
+      const profile = wallet('CFU', alias)
+      const account = profile.wallet[1]
+      account.alias = 'MINE'
+      expect(hasPaymentMethodRewards(profile.wallet, cards)).toBe(true)
+      account.disabled = true
+      expect(hasPaymentMethodRewards(profile.wallet, cards)).toBe(false)
+      profile.wallet.push({ ...account, id: 'second', disabled: false })
+      expect(hasPaymentMethodRewards(profile.wallet, cards)).toBe(true)
+    }
+  })
+
   it('parses positive USD totals without rounding extra decimals or accepting malformed groupings', () => {
     for (const [text, cents] of [
       ['0.01', 1], ['.55', 55], ['120.', 12000], [' $1,240.25 ', 124025],
