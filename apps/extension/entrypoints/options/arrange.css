@@ -1,6 +1,8 @@
 /* Reserve both edges so the values stay aligned when row actions appear. */
 .arrange {
   position: relative;
+  border-radius: 10px;
+  transition: box-shadow .21s ease;
 }
 .arrange .account > summary,
 .comparison .column-headings {
@@ -101,21 +103,20 @@
   user-select: none;
   cursor: grabbing;
 }
-.arranging .row-trash,
-.in-flight .account-edit {
+.arranging .row-trash {
   visibility: hidden;
+}
+.arranging > .arrange:not(.in-flight) {
+  transition: transform .21s cubic-bezier(.2, .75, .25, 1);
 }
 .in-flight {
   z-index: 4;
-}
-.in-flight .account > summary,
-.in-flight .move-zone {
-  transform: translateY(var(--drag-offset));
-}
-.arrange.in-flight .account > summary {
   box-shadow: var(--shadow);
   background: var(--surface);
   outline: 1px solid var(--edge);
+}
+.in-flight .account {
+  border-color: transparent;
 }
 .in-flight .move-zone {
   z-index: 1;
@@ -124,22 +125,6 @@
   cursor: grabbing;
   opacity: 1;
   color: var(--accent);
-}
-.put-before::before,
-.put-after::after {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  height: 3px;
-  background: var(--accent);
-  border-radius: 4px;
-  z-index: 5;
-}
-.put-before::before {
-  top: -2px;
-}
-.put-after::after {
-  bottom: -1px;
 }
 
 .undo-toast {
