@@ -46,7 +46,9 @@ Choose **Edit categories** to compare one to four examples. Atlas remembers the 
 
 The menu next to **My wallet** switches between earn rates and **Estimated value** for this visit. If you have both cash and points cards, Atlas starts with estimated value using your saved point values. In the raw rates view, points or miles per dollar and cash percentages are highlighted separately. Changing the view leaves checkout preferences alone.
 
-Card edits save automatically. **Card changes saved** briefly confirms each save. Editing **Point values** or **Preferences** opens an **Unsaved settings** bar that stays visible as you scroll. Choose **Save settings** to apply those changes to checkout recommendations or **Discard** to restore your saved settings. Neither action affects card edits. Theme changes and quick changes in the popup save separately.
+Open **Settings** to manage how Topdeck recommends cards. **Rewards optimization** includes your strategy, preferred currency and point values. **Checkout experience** controls on-page suggestions, muted merchants and category overrides. **Privacy & data** explains local storage and lets you reset the wallet after confirmation.
+
+The **Unsaved settings** bar stays visible as you scroll or return to **Wallet**. Choose **Save settings** to apply all pending changes or **Discard** to restore your saved settings. Card edits save automatically and show **Card changes saved**. Theme changes and quick changes in the popup save separately.
 
 For a card outside the catalog, choose **Add card** followed by **Add custom card**. Give it a nickname, reward type, base rate and foreign fee. Add individual category rates as totals. For example, enter 4 for a total 4% dining reward. Points and miles accept separate estimated and fixed cash values. Custom cards cover flat and category rates. Built-in products also model features such as caps, portals, quarterly activation and membership. Keep card numbers, credentials and security codes out of every field.
 

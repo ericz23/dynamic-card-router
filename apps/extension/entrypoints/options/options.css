@@ -160,8 +160,7 @@ summary::-webkit-details-marker {
   overflow-wrap: anywhere;
   margin: 4px 5px 0 0;
 }
-.device .chip svg,
-.local-note svg {
+.device .chip svg {
   flex: none;
 }
 .settings-column,
@@ -271,11 +270,14 @@ html:has(.settings-actions) {
   }
 }
 .settings-reset {
-  margin: 15px 7px 0;
+  margin-top: 14px;
   flex-wrap: wrap;
 }
+.settings-reset p {
+  flex-basis: 100%;
+}
 .settings-reset button {
-  font-size: 12px;
+  font-size: 14px;
 }
 footer {
   font-size: 12px;
@@ -284,10 +286,6 @@ footer {
 }
 footer a {
   font-size: inherit;
-}
-.local-note {
-  gap: 7px;
-  margin-bottom: 8px;
 }
 .custom-editor,
 .editor-actions {

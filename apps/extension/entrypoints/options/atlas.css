@@ -482,28 +482,73 @@
 }
 .settings-column,
 footer {
-  width: min(680px, 100% - 2 * var(--gutter));
+  width: min(944px, 100% - 2 * var(--gutter));
   margin-inline: auto;
 }
+.settings-column h1 {
+  margin: clamp(22px, 3vw, 44px) 0 30px;
+  font: 400 clamp(38px, 4vw, 52px)/1.08 Fraunces, Georgia, serif;
+  letter-spacing: -.045em;
+}
 .settings-form section {
-  margin-top: clamp(20px, 5vw, 80px);
+  display: grid;
+  grid-template-columns: 31% minmax(0, 1fr);
+  gap: 4%;
+  padding-block: 30px;
+  border-top: 1px solid var(--line);
 }
 .settings-form h2 {
-  font-size: 44px;
-  margin-bottom: 30px;
+  font-size: clamp(23px, 2.35vw, 27px);
+  letter-spacing: -.035em;
+  text-wrap: balance;
 }
-.settings-form p,
+.settings-form p {
+  margin: 0;
+  text-wrap: pretty;
+}
 .settings-form label,
 .settings-form .seg button {
   font-size: 15px;
 }
 .settings-form .inline {
-  border-top: 1px solid var(--line);
-  padding-top: 14px;
+  margin: 0;
+  padding-top: 12px;
+  font-weight: 400;
 }
-.settings-reset {
-  padding-top: 16px;
-  margin: 30px 0 10px;
+.point-label {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.point-label small {
+  font-size: 13px;
+}
+.settings-form .inline > span {
+  white-space: nowrap;
+}
+.settings-form .inline input {
+  padding-block: 7px;
+}
+.settings-form .custom-rate,
+.settings-form .inline {
+  flex-wrap: wrap;
+}
+.settings-form .inline select {
+  flex-basis: 190px;
+}
+.settings-form [role='alert'] {
+  margin-top: 8px;
+}
+.device label {
+  margin: 0 0 8px;
+  cursor: pointer;
+}
+.device h3 {
+  margin: 18px 0 5px;
+}
+footer {
   border-top: 1px solid var(--line);
 }
 
@@ -561,6 +606,12 @@ footer {
     height: 5px;
     left: -9px;
   }
+  .settings-form section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding-block: 24px;
+  }
+  .settings-column h1 { margin-bottom: 22px; }
   .wallet-intro { min-height: auto; gap: 18px; }
   .wallet-title:has(.legend), .wallet-actions:has(:not(.primary)) {
     width: 100%;
@@ -634,7 +685,6 @@ footer {
   .wallet-header nav button { font-size: 13px; }
   .mountains { width: 120%; }
   .scene h1 { font-size: clamp(33px, 9vw, 41px); padding-top: 17px; }
-  .settings-form h2 { font-size: 34px; }
   .settings-form .seg button { font-size: 13px; }
 }
 @media (max-width: 380px) {

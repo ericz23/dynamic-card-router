@@ -260,8 +260,11 @@ async function closeCatalog(page: Page) {
   await expect(page.getByRole('dialog', { name: 'Card catalog' })).toBeHidden()
 }
 
-async function section(page: Page, name: 'Wallet' | 'Point values' | 'Preferences') {
-  await page.getByRole('navigation').getByRole('button', { name, exact: true }).click()
+async function section(page: Page, name: 'Wallet' | 'Settings') {
+  const tab = page.getByRole('navigation').getByRole('button', { name, exact: true })
+  await tab.click()
+  await expect(tab).toHaveAttribute('aria-current', 'page')
+  await expect(page).toHaveTitle('Topdeck · ' + name)
 }
 
 async function setupWallet({ context, origin }: Extension, names: string[]) {
@@ -582,7 +585,7 @@ test('Atlas compares real card rates and remembers the chosen categories', async
   // A saved point value should change the comparison without changing the raw earn rates.
   await mode.selectOption('value')
   await expect(reserve.locator('.win')).toContainText(['4%', '4%'])
-  await section(wallet, 'Point values')
+  await section(wallet, 'Settings')
   await wallet.getByLabel('Ultimate Rewards cents per point').fill('1.5')
   await wallet.getByRole('button', { name: 'Save settings' }).click()
   await expect(wallet.getByText('Settings saved', { exact: true })).toBeVisible()
@@ -714,7 +717,9 @@ test('catalog filters by issuer and search without changing the wallet or its se
   await expect(save).toBeHidden()
 })
 
-test('wallet preferences stay in the draft until Save settings', async ({ extension }, info) => {
+test('Settings keeps rewards and checkout changes in one draft until saved', async ({
+  extension,
+}, info) => {
   const { context, worker } = extension
   const wallet = await setupWallet(extension, ['Sapphire Reserve', 'Amex Gold'])
   const stored = () =>
@@ -732,14 +737,34 @@ test('wallet preferences stay in the draft until Save settings', async ({ extens
   const value = wallet.getByLabel('Ultimate Rewards cents per point')
   const program = wallet.getByLabel('Earn first')
   const suggestions = wallet.getByLabel('Show checkout suggestions')
-  await section(wallet, 'Point values')
+  await expect(wallet.getByRole('navigation').getByRole('button')).toHaveText(['Wallet', 'Settings'])
+  await section(wallet, 'Settings')
+  await expect(wallet.getByRole('heading', { level: 1 })).toHaveText('Settings')
+  await expect(wallet.getByRole('heading', { level: 2 })).toHaveText([
+    'Rewards optimization',
+    'Checkout experience',
+    'Privacy & data',
+  ])
   await expect(value).toBeVisible()
+  await expect(suggestions).toBeVisible()
   await expect(wallet.getByText(/Saved locally|Card changes saved|Settings saved/)).toHaveCount(0)
   await expect(bar).toBeHidden()
+  const captureSettings = async (theme: 'light' | 'dark', width: number) => {
+    await wallet.setViewportSize({ width, height: 720 })
+    await expect(wallet.locator('html')).toHaveAttribute('data-theme', theme)
+    expect(await wallet.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await wallet.screenshot({
+      path: info.outputPath('synthetic', `settings-${theme}-${width}.png`),
+      fullPage: true,
+    })
+  }
+  await captureSettings('dark', 1280)
+  await wallet.getByRole('button', { name: 'Dark mode' }).click()
+  await captureSettings('light', 320)
+  await captureSettings('light', 1280)
   await wallet.getByRole('button', { name: 'Preferred currency' }).click()
   await program.selectOption('Ultimate Rewards')
   await value.fill('1.5')
-  await section(wallet, 'Preferences')
   await suggestions.uncheck()
   await wallet.getByRole('button', { name: 'Unmute nike' }).click()
   await wallet.getByRole('button', { name: /Forget amazon/ }).click()
@@ -769,9 +794,8 @@ test('wallet preferences stay in the draft until Save settings', async ({ extens
     overrides: before.overrides,
   })
   await expect(cardConfirmation(wallet)).toBeHidden()
-  await section(wallet, 'Point values')
+  await section(wallet, 'Settings')
   await expect(value).toHaveValue('1.5')
-  await section(wallet, 'Preferences')
   await expect(suggestions).not.toBeChecked()
   await expect(overlay).toBeVisible()
   await section(wallet, 'Wallet')
@@ -785,7 +809,7 @@ test('wallet preferences stay in the draft until Save settings', async ({ extens
       await expect(discard).toBeInViewport({ ratio: 1 })
       await expect(save).toBeInViewport({ ratio: 1 })
     }
-    const name = width === 320 ? 'preferences-narrow.png' : 'preferences-dirty.png'
+    const name = width === 320 ? 'settings-draft-narrow.png' : 'settings-draft.png'
     await wallet.screenshot({ path: info.outputPath('synthetic', name) })
   }
 
@@ -804,42 +828,67 @@ test('wallet preferences stay in the draft until Save settings', async ({ extens
   expect(saved.muted).toEqual([])
   expect(saved.overrides).toEqual({})
   await wallet.reload()
-  await section(wallet, 'Point values')
+  await section(wallet, 'Settings')
   await expect(program).toHaveValue('Ultimate Rewards')
   await expect(value).toHaveValue('1.5')
-  await section(wallet, 'Preferences')
   await expect(suggestions).not.toBeChecked()
   await expect(save).toBeHidden()
-  await wallet.screenshot({
-    path: info.outputPath('synthetic', 'preferences-clean.png'),
-    fullPage: true,
-  })
 })
 
-test('invalid point values block saving and Discard restores all preferences', async ({ extension }) => {
+test('Fix point value returns to Settings from Wallet and Discard restores both sections', async ({
+  extension,
+}) => {
   const wallet = await setupWallet(extension, ['Sapphire Reserve'])
   const value = wallet.getByLabel('Ultimate Rewards cents per point')
   const save = wallet.getByRole('button', { name: 'Save settings' })
   const suggestions = wallet.getByLabel('Show checkout suggestions')
-  await section(wallet, 'Preferences')
+  await section(wallet, 'Settings')
   await suggestions.uncheck()
   await expect(save).toBeEnabled()
-  await section(wallet, 'Point values')
   const original = await value.inputValue()
   await value.fill('0')
   await value.blur()
   await expect(save).toBeDisabled()
-  await section(wallet, 'Preferences')
-  await wallet.evaluate(() => scrollTo(0, 0))
+  await section(wallet, 'Wallet')
+  await expect(value).toBeHidden()
   await wallet.getByText('Fix point value', { exact: true }).click()
   await expect(value).toBeFocused()
   await expect(value).toBeInViewport()
   await wallet.getByRole('button', { name: 'Discard', exact: true }).click()
   await expect(value).toHaveValue(original)
-  await section(wallet, 'Preferences')
   await expect(suggestions).toBeChecked()
   await expect(wallet.locator('.settings-actions')).toBeHidden()
   await expect(wallet.getByText('Settings saved', { exact: true })).toHaveCount(0)
+})
+
+test('Privacy & data requires confirmation before resetting the wallet and settings', async ({
+  extension,
+}) => {
+  const wallet = await setupWallet(extension, ['Sapphire Reserve'])
+  const stored = () =>
+    extension.worker.evaluate(async () => (await chrome.storage.local.get('profile')).profile as Profile)
+  await section(wallet, 'Settings')
+  const suggestions = wallet.getByLabel('Show checkout suggestions')
+  await suggestions.uncheck()
+  await wallet.getByRole('button', { name: 'Save settings' }).click()
+  await expect(wallet.getByText('Settings saved', { exact: true })).toBeVisible()
+  const before = await stored()
+  expect(before.overlays).toBe(false)
+  const reset = wallet.getByRole('button', { name: 'Reset all local data' })
+  const confirm = wallet.getByRole('button', { name: 'Clear wallet and settings' })
+  await reset.click()
+  await expect(confirm).toBeVisible()
+  await wallet.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(confirm).toBeHidden()
+  expect(await stored()).toEqual(before)
+  await reset.click()
+  await confirm.click()
+  await expect.poll(stored).toMatchObject({ wallet: [], overlays: true, prefs: { mode: 'value' } })
+  await wallet.reload()
+  await expect(wallet.getByRole('heading', { name: 'Start with the cards you carry' })).toBeVisible()
+  await expect(wallet.locator('details.account')).toHaveCount(0)
+  await section(wallet, 'Settings')
+  await expect(suggestions).toBeChecked()
 })
 
 test('a larger wallet ranks every card and keeps the comparison compact', async ({ extension }) => {

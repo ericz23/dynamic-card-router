@@ -5,23 +5,21 @@ import { send } from '../../lib/client'
 import { isCustomCard } from '../../lib/custom'
 import { settingsChanges, type SettingsDraft } from '../../lib/settings'
 import type { Profile } from '../../lib/state'
-import type { Section } from './main'
 import { Modes } from '../../ui/common'
 
 type Props = {
-  section: Section
-  showValues: () => void
+  active: boolean
+  showSettings: () => void
   profile: Profile
   mine: Card[]
   onSaved: (profile: Profile) => void
   editCard: (card: Card) => void
 }
 
-export function WalletSettings({ section, showValues, profile, mine, onSaved, editCard }: Props) {
+export function WalletSettings({ active, showSettings, profile, mine, onSaved, editCard }: Props) {
   const [draft, setDraft] = useState<SettingsDraft>({})
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
-  const [reset, confirmReset] = useState(false)
-  const [resetError, setResetError] = useState(false)
+  const [reset, setReset] = useState<'idle' | 'confirm' | 'pending' | 'error'>('idle')
   const programs = [
     ...new Map(mine.filter((c) => c.unit !== 'cash').map((c) => [c.program, c])).values(),
   ]
@@ -32,6 +30,9 @@ export function WalletSettings({ section, showValues, profile, mine, onSaved, ed
     preferred: patch.preferred ?? profile.prefs.preferred,
   }
   const saving = state === 'saving'
+  const busy = saving || reset === 'pending'
+  const muted = profile.muted.filter((key) => !patch.unmute?.includes(key))
+  const overrides = Object.entries(profile.overrides).filter(([key]) => !patch.forget?.includes(key))
 
   useEffect(() => {
     if (state !== 'saved') return
@@ -55,17 +56,29 @@ export function WalletSettings({ section, showValues, profile, mine, onSaved, ed
 
   function edit(change: SettingsDraft) {
     setState('idle')
-    confirmReset(false)
+    setReset('idle')
     setDraft({ ...draft, ...change })
   }
 
   function discard() {
+    setReset('idle')
     setDraft({})
     setState('idle')
   }
 
+  async function clearLocalData() {
+    setReset('pending')
+    try {
+      onSaved((await send({ type: 'reset' })).profile)
+      discard()
+    } catch {
+      setReset('error')
+    }
+  }
+
   async function save() {
-    if (!dirty || saving || invalid.length) return
+    if (!dirty || busy || invalid.length) return
+    setReset('idle')
     setState('saving')
     try {
       const info = await send({ type: 'saveSettings', patch })
@@ -79,6 +92,7 @@ export function WalletSettings({ section, showValues, profile, mine, onSaved, ed
 
   return (
     <div className="settings-column">
+      <h1 hidden={!active}>Settings</h1>
       <form
         className="settings-form"
         aria-label="Wallet settings"
@@ -87,79 +101,86 @@ export function WalletSettings({ section, showValues, profile, mine, onSaved, ed
           void save()
         }}
       >
-        <fieldset disabled={saving}>
-          <section id="values" hidden={section !== 'values'}>
-            <h2>Point values</h2>
-            <p>Optimize each purchase for</p>
-            <Modes
-              prefs={prefs}
-              programs={[...programs.map((c) => c.program), 'Cash']}
-              onChange={({ mode, preferred }) => edit({ mode, preferred })}
-            />
-            <p>
-              {prefs.mode === 'cash'
-                ? 'Cashback uses fixed cash values, including any you enter for custom cards. Merchant eligibility may still vary.'
-                : prefs.mode === 'value'
-                  ? 'Cash equivalent compares estimated dollar values after foreign fees. Adjust your assumptions below.'
-                  : 'Earn the chosen currency first. If unavailable, fall back to the highest estimated value.'}
-            </p>
-            {programs.map((c) => {
-              const program = c.program
-              if (isCustomCard(c))
-                return (
-                  <div className="row spread inline custom-rate" key={program}>
-                    {program}
-                    <button type="button" className="link" onClick={() => editCard(c)}>
-                      {c.cpp}¢ · Edit card
-                    </button>
-                  </div>
-                )
-              return (
-                <label className="row spread inline" key={program}>
-                  {program}
-                  <span>
-                    <input
-                      aria-label={program + ' cents per point'}
-                      aria-invalid={invalid.includes(program)}
-                      aria-describedby={invalid.includes(program) ? 'value-error' : undefined}
-                      type="number"
-                      step=".0001"
-                      min=".0001"
-                      max="1000"
-                      required
-                      value={draft.values?.[program] ?? profile.prefs.values?.[program] ?? c.cpp}
-                      onChange={(e) => edit({ values: { ...draft.values, [program]: e.target.value } })}
-                    />{' '}
-                    ¢
-                  </span>
-                </label>
-              )
-            })}
-            {invalid.length > 0 ? (
-              <small id="value-error" role="alert">
-                Enter 0.0001 to 1,000 cents with up to four decimal places.
-              </small>
-            ) : (
-              !!programs.length && <small>Personal estimates in cents per point or mile.</small>
-            )}
-          </section>
-          <section className="device" id="preferences" hidden={section !== 'preferences'}>
-            <h2>Preferences</h2>
-            <label className="row">
-              <input
-                type="checkbox"
-                checked={draft.overlays ?? profile.overlays}
-                onChange={(e) => edit({ overlays: e.target.checked })}
+        {/* Keep the draft and its floating actions available while viewing the wallet. */}
+        <fieldset disabled={busy} hidden={!active}>
+          <section aria-labelledby="rewards-heading">
+            <h2 id="rewards-heading">Rewards optimization</h2>
+            <div>
+              <h3>Optimize each purchase for</h3>
+              <Modes
+                prefs={prefs}
+                programs={[...programs.map((c) => c.program), 'Cash']}
+                onChange={({ mode, preferred }) => edit({ mode, preferred })}
               />
-              Show checkout suggestions
-            </label>
-            <p>
-              Stores can see on-page suggestions. Turn this off to keep recommendations in the toolbar
-              and popup.
-            </p>
-            {profile.muted
-              .filter((k) => !patch.unmute?.includes(k))
-              .map((k) => (
+              <p>
+                {prefs.mode === 'cash'
+                  ? 'Compare fixed cash rewards, including the cash values you enter for custom cards.'
+                  : prefs.mode === 'value'
+                    ? 'Compare rewards by their estimated dollar value after foreign fees.'
+                    : 'Earn the chosen currency first. If unavailable, fall back to the highest estimated value.'}
+              </p>
+              {programs.length > 0 && (
+                <div className="row spread point-label">
+                  <h3>Point values</h3>
+                  <small>Cents per point or mile</small>
+                </div>
+              )}
+              {programs.map((c) => {
+                const program = c.program
+                if (isCustomCard(c))
+                  return (
+                    <div className="row spread inline custom-rate" key={program}>
+                      {program}
+                      <button type="button" className="link" onClick={() => editCard(c)}>
+                        {c.cpp}¢ · Edit card
+                      </button>
+                    </div>
+                  )
+                return (
+                  <label className="row spread inline" key={program}>
+                    {program}
+                    <span>
+                      <input
+                        aria-label={program + ' cents per point'}
+                        aria-invalid={invalid.includes(program)}
+                        aria-describedby={invalid.includes(program) ? 'value-error' : undefined}
+                        type="number"
+                        step=".0001"
+                        min=".0001"
+                        max="1000"
+                        required
+                        value={draft.values?.[program] ?? profile.prefs.values?.[program] ?? c.cpp}
+                        onChange={(e) => edit({ values: { ...draft.values, [program]: e.target.value } })}
+                      />{' '}
+                      ¢
+                    </span>
+                  </label>
+                )
+              })}
+              {invalid.length > 0 && (
+                <small id="value-error" role="alert">
+                  Enter 0.0001 to 1,000 cents with up to four decimal places.
+                </small>
+              )}
+            </div>
+          </section>
+          <section className="device" aria-labelledby="checkout-heading">
+            <h2 id="checkout-heading">Checkout experience</h2>
+            <div>
+              <label className="row">
+                <input
+                  type="checkbox"
+                  checked={draft.overlays ?? profile.overlays}
+                  onChange={(e) => edit({ overlays: e.target.checked })}
+                />
+                Show checkout suggestions
+              </label>
+              <p>
+                Stores can see on-page suggestions. Turn this off to keep recommendations in the
+                toolbar and popup.
+              </p>
+              {muted.length > 0 && <h3>Muted merchants</h3>}
+              {muted.map((k) => (
                 <button
                   type="button"
                   className="chip"
@@ -169,9 +190,8 @@ export function WalletSettings({ section, showValues, profile, mine, onSaved, ed
                   Unmute {k} <X size={13} />
                 </button>
               ))}
-            {Object.entries(profile.overrides)
-              .filter(([k]) => !patch.forget?.includes(k))
-              .map(([k, v]) => (
+              {overrides.length > 0 && <h3>Category overrides</h3>}
+              {overrides.map(([k, v]) => (
                 <button
                   type="button"
                   className="chip"
@@ -181,6 +201,34 @@ export function WalletSettings({ section, showValues, profile, mine, onSaved, ed
                   Forget {k} · {v} <X size={13} />
                 </button>
               ))}
+            </div>
+          </section>
+          <section aria-labelledby="privacy-heading">
+            <h2 id="privacy-heading">Privacy &amp; data</h2>
+            <div>
+              <p>
+                Your wallet and settings stay on this device. Topdeck checks stores and order totals
+                locally, skips payment fields and sends no analytics.
+              </p>
+              <div className="row settings-reset">
+                {reset === 'idle' ? (
+                  <button type="button" className="link danger" onClick={() => setReset('confirm')}>
+                    Reset all local data
+                  </button>
+                ) : (
+                  <>
+                    <p>This permanently removes all cards and settings from this device.</p>
+                    <button type="button" className="link danger" onClick={clearLocalData}>
+                      Clear wallet and settings
+                    </button>
+                    <button type="button" className="link" onClick={() => setReset('idle')}>
+                      Cancel
+                    </button>
+                    {reset === 'error' && <small role="alert">Reset failed. Try again.</small>}
+                  </>
+                )}
+              </div>
+            </div>
           </section>
         </fieldset>
         <div className="settings-float" aria-live="polite">
@@ -196,7 +244,7 @@ export function WalletSettings({ section, showValues, profile, mine, onSaved, ed
                       const input = event.currentTarget.form?.querySelector<HTMLInputElement>(
                         'input[aria-invalid="true"]',
                       )
-                      showValues()
+                      showSettings()
                       requestAnimationFrame(() => {
                         input?.scrollIntoView({ block: 'center' })
                         input?.focus({ preventScroll: true })
@@ -209,10 +257,10 @@ export function WalletSettings({ section, showValues, profile, mine, onSaved, ed
                 {state === 'error' && <small role="alert">Save failed. Your edits are still here.</small>}
               </div>
               <div className="row">
-                <button type="button" className="discard" onClick={discard} disabled={saving}>
+                <button type="button" className="discard" onClick={discard} disabled={busy}>
                   Discard
                 </button>
-                <button className="primary" type="submit" disabled={saving || invalid.length > 0}>
+                <button className="primary" type="submit" disabled={busy || invalid.length > 0}>
                   Save settings
                 </button>
               </div>
@@ -225,49 +273,6 @@ export function WalletSettings({ section, showValues, profile, mine, onSaved, ed
           )}
         </div>
       </form>
-      <div className="row settings-reset" hidden={section !== 'preferences'}>
-        {reset ? (
-          <>
-            <button
-              type="button"
-              className="link danger"
-              disabled={saving}
-              onClick={async () => {
-                try {
-                  onSaved((await send({ type: 'reset' })).profile)
-                  discard()
-                  confirmReset(false)
-                  setResetError(false)
-                } catch {
-                  setResetError(true)
-                }
-              }}
-            >
-              Clear wallet and settings
-            </button>
-            <button
-              type="button"
-              className="link"
-              onClick={() => {
-                confirmReset(false)
-                setResetError(false)
-              }}
-            >
-              Cancel
-            </button>
-            {resetError && <small role="alert">Reset failed. Try again.</small>}
-          </>
-        ) : (
-          <button
-            type="button"
-            className="link danger"
-            disabled={saving}
-            onClick={() => confirmReset(true)}
-          >
-            Reset all local data
-          </button>
-        )}
-      </div>
     </div>
   )
 }

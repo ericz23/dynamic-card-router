@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Check, CirclePlay, LockKeyhole } from 'lucide-react'
+import { Check, CirclePlay } from 'lucide-react'
 import { cards } from '@router/catalog'
 import type { Card } from '@router/contracts'
 import { WalletSettings } from './WalletSettings'
@@ -18,9 +18,10 @@ import './options.css'
 import './atlas.css'
 
 const sections = [
-  ['wallet', 'Wallet'], ['values', 'Point values'], ['preferences', 'Preferences'],
+  ['wallet', 'Wallet'],
+  ['settings', 'Settings'],
 ] as const
-export type Section = (typeof sections)[number][0]
+type Section = (typeof sections)[number][0]
 
 // Map paper to black for screen blending, pine ink to mint and the yellow sun to lime.
 // Both themes use the same local illustration, including during a theme change.
@@ -50,6 +51,9 @@ function Options() {
   const [editor, setEditor] = useState<Card | 'new'>()
   const [section, setSection] = useState<Section>('wallet')
   const [adding, setAdding] = useState(false)
+  useEffect(() => {
+    document.title = section === 'wallet' ? 'Topdeck · Wallet' : 'Topdeck · Settings'
+  }, [section])
   useEffect(() => {
     send({ type: 'get' })
       .then((info) => set(info.profile))
@@ -220,19 +224,14 @@ function Options() {
         </div>
       </section>
       <WalletSettings
-        section={section}
-        showValues={() => setSection('values')}
+        active={section === 'settings'}
+        showSettings={() => setSection('settings')}
         profile={profile}
         mine={mine}
         onSaved={set}
         editCard={setEditor}
       />
-      <footer hidden={section !== 'preferences'}>
-        <div className="row local-note">
-          <LockKeyhole size={14} />
-          Topdeck checks stores and order totals on this device. It skips payment fields and sends no
-          analytics.
-        </div>
+      <footer hidden={section !== 'settings'}>
         Adapted from{' '}
         <a
           href="https://github.com/thedavidweng/opencard-db/tree/v0.4.5"

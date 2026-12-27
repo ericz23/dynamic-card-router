@@ -42,6 +42,7 @@ The standard tests use local data and intercept merchant traffic. They never req
 | Offline demo | Choose the right winner in all three modes, switch winners at the spending cap and keep a dismissed suggestion hidden. |
 | Simulated checkout | Detect a total change from $120 to $300, show one suggestion, set the Prime Visa badge and keep the synthetic payment-field marker out of local and session storage. |
 | Wallet and popup | Add cards through the UI, reload saved preferences, check estimates and muting, switch the Nike recommendation with Apple Pay, keep Amazon's badge independent and clear the Nike suggestion on sign-in. |
+| Settings | Check that rewards, checkout and privacy controls share a page. Cancel a reset without losing cards, then confirm it in the synthetic profile. |
 | Wallet save feedback | Check that card confirmations expire independently of pending settings. Scroll to both ends at desktop and narrow widths. Test validation, Discard and Save settings while the edited inputs are offscreen. |
 | Sapphire cards | Search for CSR and Chase Sapphire Reserve, add it alongside Preferred, then compare their estimates and badges on simulated Delta, Chase Travel and Expedia pages. |
 | Atlas comparison | Check winners for the four default purchase examples. Edit categories, reload to confirm they persist and change saved point values. Check the table and compact layout. |
@@ -67,7 +68,7 @@ The wallet test saves synthetic screenshots under `test-results/*/synthetic/`. I
 
 ## Manual checks before a release
 
-1. Add Sapphire Reserve and Sapphire Preferred to a test profile. In **Point values**, edit the Ultimate Rewards value. Return to **Wallet**. Add Apple Card and check that **Card changes saved** disappears while **Unsaved settings** stays visible. Try **Discard** and confirm Apple Card stays in the wallet. Edit the value again, scroll to the top, select **Save settings** and reload to confirm the value.
+1. Add Sapphire Reserve and Sapphire Preferred to a test profile. Open **Settings** and edit the Ultimate Rewards value under **Rewards optimization**. Return to **Wallet**. Add Apple Card and check that **Card changes saved** disappears while **Unsaved settings** stays visible. Try **Discard** and confirm Apple Card stays in the wallet. Edit the value again, scroll to the top, select **Save settings** and reload to confirm the value.
 2. Use the simulated Delta checkout or enter a $120 total at Delta. With direct payment and Cash equivalent selected, check the Reserve estimate of $4.80. Expand the winner to check the points calculation and expand Preferred to compare. This example assumes no travel credit applies.
 3. Change the theme using the sun in the popup. Reopen the popup and check that the wallet, demo and any visible checkout suggestion are also light. Use the moon in the wallet to switch back. Check keyboard focus and visibility of the controls in both themes.
 
