@@ -6,11 +6,12 @@ import { labels } from '../../lib/state'
 type Props = {
   value: string
   matched: boolean
+  ambiguous?: boolean
   suggestions: MerchantSuggestion[]
   change: (store: string) => void
 }
 
-export function MerchantSearch({ value, matched, suggestions, change }: Props) {
+export function MerchantSearch({ value, matched, ambiguous, suggestions, change }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(false)
   const [index, setIndex] = useState(-1)
@@ -25,7 +26,8 @@ export function MerchantSearch({ value, matched, suggestions, change }: Props) {
     setIndex(-1)
   }
   function choose(item: MerchantSuggestion) {
-    change(item.merchant.name)
+    // Imported listings share the same generic ID and may share a name.
+    change(item.merchant.id === 'overture' ? item.address : item.merchant.name)
     close()
     input.current?.focus()
   }
@@ -66,6 +68,7 @@ export function MerchantSearch({ value, matched, suggestions, change }: Props) {
               close()
             } else if (visible && e.key === 'Enter') {
               e.preventDefault()
+              if (ambiguous && index < 0) return
               if (matched && index < 0) close()
               else choose(suggestions[index] ?? suggestions[0])
             }
@@ -89,7 +92,7 @@ export function MerchantSearch({ value, matched, suggestions, change }: Props) {
         <ul id="store-list" role="listbox" aria-label="Matching merchants">
           {suggestions.map((item, i) => (
             <li
-              key={item.merchant.id}
+              key={item.address}
               id={'store-' + i}
               role="option"
               aria-selected={index === i}
@@ -100,7 +103,9 @@ export function MerchantSearch({ value, matched, suggestions, change }: Props) {
                 {item.merchant.name}
                 <small>{item.address}</small>
               </div>
-              <small>{labels[item.merchant.category]}</small>
+              <small>
+                {item.merchant.confidence === 'unknown' ? 'Unclassified' : labels[item.merchant.category]}
+              </small>
             </li>
           ))}
         </ul>

@@ -1,4 +1,5 @@
-import type { Card, Category } from '@router/contracts'
+import type { Card, Category, Purchase } from '@router/contracts'
+import { cardsForPurchase } from './scoring'
 import { rank } from '@router/router'
 import { pct, type Profile } from './state'
 
@@ -46,20 +47,23 @@ export function compareColumn(
   now = new Date(),
 ): Map<string, AtlasCell> {
   const { merchant, hint } = atlasColumns.find((column) => column.id === id)!
+  // Saved column IDs stay stable while these examples use the checkout taxonomy.
+  const purchase: Purchase = {
+    merchant,
+    category: id === 'online-retail' ? 'retail' : id === 'transit' ? 'rideshare' : id,
+    online: id === 'online-retail' ? true : id === 'grocery' ? false : undefined,
+    country: 'US',
+    currency: 'USD',
+    method: 'direct',
+    confidence: 'high',
+    amountCents: 10_000,
+  }
   const { ranked, winner } = rank({
-    cards: catalog,
+    cards: cardsForPurchase(catalog, purchase),
     wallet: profile.wallet,
     preferences: { mode: 'value', values: profile.prefs.values },
     asOf: now.toISOString(),
-    purchase: {
-      merchant,
-      category: id,
-      country: 'US',
-      currency: 'USD',
-      method: 'direct',
-      confidence: 'high',
-      amountCents: 10_000,
-    },
+    purchase,
   })
   // Raw multipliers count points or miles per dollar. A cash percentage is a separate scale.
   const highest = { cash: 0, multiplier: 0 }

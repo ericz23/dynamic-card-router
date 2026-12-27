@@ -1,14 +1,11 @@
 import { getDomain } from 'tldts'
-import { type Merchant, merchantCoverage } from './catalog'
+import type { Merchant } from './catalog'
+import { merchantCoverage } from './reviewed'
+import { refineService } from './services'
 import { checkoutSignals, showsPrivatePage } from './signals'
 
-export {
-  merchantCoverage,
-  directAirlines,
-  directHotels,
-  directCarRentals,
-  type Merchant,
-} from './catalog'
+export { merchantCoverage }
+export { directAirlines, directHotels, directCarRentals, type Merchant } from './catalog'
 
 export type Observation = {
   merchant: Merchant
@@ -60,6 +57,14 @@ export function* merchantDirectory() {
     const merchant: Merchant = { id, name, category: 'streaming', confidence: 'likely' }
     yield { merchant, addresses }
   }
+  // A booking intermediary separate from the warehouse checkout.
+  const travel: Merchant = {
+    id: 'costco-travel',
+    name: 'Costco Travel',
+    category: 'travel-agency',
+    confidence: 'likely',
+  }
+  yield { merchant: travel, addresses: ['costcotravel.com'] }
 }
 for (const { merchant, addresses } of merchantDirectory()) {
   for (const address of addresses) register(merchant, address)
@@ -155,29 +160,42 @@ function locationInfo(input: string) {
       domain = host.replace(/^(?:www\d*|m|shop|checkout)\./, '')
       if (site === 'apple.com' && /^secure\d*\.store\.apple\.com$/.test(host)) domain = 'apple.com'
     }
-    return { host, domain, path, hosted: paypal || stripe || shopPay }
+    // Service exceptions use literal paths only. Encoded separators and
+    // fragment routes cannot introduce a service or hide a second one.
+    const servicePath = hashPath ? '' : url.pathname.toLowerCase()
+    return { site, host, domain, path, servicePath, hosted: paypal || stripe || shopPay }
   } catch {
     return null
   }
 }
 
-function lookup(domain: string, path: string): Merchant | undefined {
+// These hints refine a recognized booking surface. A path alone can never
+// grant merchant identity, direct-booking privileges, a portal or prepayment.
+const bookingPaths: [Merchant['category'], RegExp][] = [
+  ['airfare', /\/(?:book-)?(?:flights?|airfare|air)(?:\/|\.|$)/],
+  ['hotel', /\/(?:book-)?(?:hotels?|stays?|lodging)(?:\/|\.|$)/],
+  ['car-rental', /\/(?:book-)?(?:cars?|car-rentals?|rental-cars?)(?:\/|\.|$)/],
+  ['cruise', /\/(?:book-)?cruises?(?:\/|\.|$)/],
+  ['vacation-rental', /\/(?:vacation-rentals?|vacation-homes?|airbnb)(?:\/|\.|$)/],
+  ['attraction', /\/attractions?(?:\/|\.|$)/],
+  ['activities', /\/(?:activities|tours?|excursions?)(?:\/|\.|$)/],
+]
+
+function lookup(domain: string, path: string, servicePath: string): Merchant | undefined {
   const base = index
     .get(domain)
     ?.find(({ prefix }) => !prefix || path === prefix || path.startsWith(prefix + '/'))?.merchant
+  if (!base) return
   if (
-    !base ||
-    base.category !== 'travel' ||
+    (base.category !== 'travel' && base.category !== 'travel-agency') ||
     (!base.portal && !['booking', 'expedia', 'priceline', 'hotels-com'].includes(base.id))
   )
-    return base
+    return refineService(base, servicePath)
   // On mixed booking sites the provider is known but the itinerary is not.
   // Only a single unambiguous service token can refine a generic travel match.
-  const flight = /\/(?:book-)?(?:flights?|airfare|air)(?:\/|\.|$)/.test(path)
-  const hotel = /\/(?:book-)?(?:hotels?|stays?|lodging)(?:\/|\.|$)/.test(path)
-  const car = /\/(?:book-)?(?:cars?|car-rentals?|rental-cars?)(?:\/|\.|$)/.test(path)
-  if (Number(flight) + Number(hotel) + Number(car) !== 1) return base
-  return { ...base, category: flight ? 'airfare' : hotel ? 'hotel' : 'car-rental', confidence: 'likely' }
+  const found = bookingPaths.filter(([, pattern]) => pattern.test(path))
+  if (found.length !== 1) return base
+  return { ...base, category: found[0][0], confidence: 'likely' }
 }
 
 export function isExcluded(url: string): boolean {
@@ -188,21 +206,54 @@ export function isExcluded(url: string): boolean {
 export function merchantAtUrl(url: string) {
   const info = locationInfo(url)
   if (!info || info.hosted) return
-  return { host: info.host, merchant: lookup(info.domain, info.path) }
+  return { host: info.host, merchant: lookup(info.domain, info.path, info.servicePath) }
 }
 
-export function inspectPage(url: string, doc: Document): Observation | null {
+// Use Chrome's sender URL for checkout, or a manually entered simulator URL. An import cannot
+// expand a path-specific curated entry or claim an arbitrary subdomain.
+export function importDomain(url: string): string | undefined {
+  const info = locationInfo(url)
+  if (!info || info.hosted || info.site !== info.domain || index.has(info.domain)) return
+  return info.domain
+}
+
+type Scan = (Observation & { ifMiss?: 'shopping' | 'clear' }) | 'lookup' | null
+
+// A public page without shopping signals may still be a merchant landing
+// page. Distinguish it from null (excluded or sensitive, always clear) without
+// including the host, path, page text or another round trip in the observation.
+export function scanPage(url: string, doc: Document): Scan {
   const info = locationInfo(url)
   if (!info || showsPrivatePage(doc)) return null
   const { domain, path, hosted } = info
-  const match = lookup(domain, path)
+  const match = lookup(domain, path, info.servicePath)
   const merchant: Merchant = match ?? {
     id: 'unknown',
     name: hosted ? 'Hosted checkout' : 'Unknown store',
     category: 'other',
     confidence: 'unknown',
   }
-  const signals = checkoutSignals(doc, hosted || (!!match && paymentPath.test(path)))
-  if (!match && !signals.shopping && !hosted) return null
-  return { merchant, checkout: signals.checkout, ...signals.total, ...(hosted && { hosted: true }) }
+  const signals = checkoutSignals(doc, hosted || paymentPath.test(path))
+  const checkout = signals.checkout || signals.routeCheckout
+  if (!match && !hosted) {
+    // One visible signal on a payment path is sufficient only at a known
+    // merchant. Keep the ordinary result for the worker to use on a miss.
+    if (signals.routeCheckout && !signals.checkout)
+      return { merchant, checkout, ...signals.total, ifMiss: signals.shopping ? 'shopping' : 'clear' }
+    if (!signals.shopping) return 'lookup'
+  }
+  return { merchant, checkout, ...signals.total, ...(hosted && { hosted: true }) }
+}
+
+export function resolveScan(scan: Scan, match?: Merchant): Observation | null {
+  if (!scan) return null
+  if (scan === 'lookup') return match ? { merchant: match, checkout: false } : null
+  const { ifMiss, ...seen } = scan
+  if (match) return { ...seen, merchant: match }
+  if (ifMiss) return ifMiss === 'shopping' ? { merchant: seen.merchant, checkout: false } : null
+  return seen
+}
+
+export function inspectPage(url: string, doc: Document): Observation | null {
+  return resolveScan(scanPage(url, doc))
 }

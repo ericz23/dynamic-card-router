@@ -23,9 +23,7 @@ function title(card: Card, quote: Quote, info: Info) {
     card.name.startsWith('Blue Cash')
   const name = prefix && !card.name.startsWith(brand) ? brand + ' ' + card.name : card.name
   // Keep two accounts of the same card distinguishable.
-  return alias && wallet.filter((a) => a.cardId === card.id).length > 1
-    ? name + ' · ' + alias
-    : name
+  return alias && wallet.filter((a) => a.cardId === card.id).length > 1 ? name + ' · ' + alias : name
 }
 
 const total = (q: Quote) => (q.netCents === null ? pct(q.netPct) : dollars(q.netCents))
@@ -46,13 +44,15 @@ export function suggestion(info: Info, theme: Theme): Display | undefined {
   // Category qualifications and routine issuer conditions live in the breakdown.
   const warning = info.tab?.amountInvalidated
     ? 'Total changed · Check amount'
-    : q.netPct < 0
-      ? 'Fees exceed rewards'
-      : warnings.some((w) => w.startsWith('Assuming US.'))
-        ? 'Check purchase country'
-        : warnings.some((w) => w.includes(' above ') || w.startsWith('Several caps'))
-          ? 'Best card depends on total'
-          : undefined
+    : info.tab?.review && info.actual?.confidence === 'unknown'
+      ? 'Category bonuses off. Confirm the category in the popup.'
+      : q.netPct < 0
+        ? 'Fees exceed rewards'
+        : warnings.some((w) => w.startsWith('Assuming US.'))
+          ? 'Check purchase country'
+          : warnings.some((w) => w.includes(' above ') || w.startsWith('Several caps'))
+            ? 'Best card depends on total'
+            : undefined
   return {
     theme,
     alias: (account?.alias || card.alias).slice(0, 4),
@@ -79,7 +79,10 @@ export function breakdown(info: Info): SuggestionDetails | undefined {
       q.units == null
         ? ''
         : q.units.toLocaleString('en-US', { maximumFractionDigits: 2 }) +
-          ' ' + unit + (q.units === 1 ? '' : 's') + ' · '
+          ' ' +
+          unit +
+          (q.units === 1 ? '' : 's') +
+          ' · '
     calculation.push(earned + q.cpp + '¢ per ' + unit)
   }
   if (q.feeCents && q.grossCents != null) {

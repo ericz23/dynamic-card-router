@@ -12,3 +12,6 @@ coverage/
 *.tsbuildinfo
 *.log
 *.zip
+
+.merchant-candidates/
+__pycache__/

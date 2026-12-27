@@ -54,6 +54,46 @@ describe('Try my wallet', () => {
     expect(profile).toEqual(before)
   })
 
+  it('scopes corrections to their service or exact host and keeps marketplaces temporary', () => {
+    const profile = wallet('CSP')
+    profile.overrides = {
+      'xfinity:phone': 'cable', xfinity: 'utilities', instacart: 'dining',
+      'www.caseys.com': 'other', 'thedublinmarket.com': 'grocery',
+    }
+    const at = (store: string) => simulate(profile, { ...example, store })
+    expect(at('xfinity.com/mobile/checkout').effective).toBe('cable')
+    expect(at('xfinity.com').effective).toBe('utilities')
+    expect(at('instacart.com/store/costco/checkout').effective).toBe('wholesale')
+    expect(at('www.caseys.com/fuel/checkout').effective).toBe('other')
+    expect(at('caseys.com/fuel/checkout').effective).toBe('gas')
+    expect(at('thedublinmarket.com').saved).toBeUndefined()
+    expect(at('thedublinmarket.com').merchant.confidence).toBe('unknown')
+  })
+
+  it('requires confirmation before using a suggested category and never saves that trial', () => {
+    const profile = wallet('CSR')
+    const store = 'birdnbun.com'
+    const draft = { ...example, store }
+    const estimate = simulate(profile, draft)
+    expect(estimate.review).toEqual({ kind: 'suggestion', category: 'dining' })
+    expect(estimate.result?.winner?.rate).toBe(1)
+    expect(simulate(profile, { ...draft, category: 'dining' }).result?.winner?.rate).toBe(3)
+    expect(simulate(profile, draft).result?.winner?.rate).toBe(1)
+    expect(profile.overrides).toEqual({})
+  })
+
+  it('separates online payment from merchant type and handles prepaid services', () => {
+    const profile = wallet('CSP')
+    const cart = { ...example, store: 'instacart.com' }
+    expect(simulate(profile, cart).result?.winner?.rate).toBe(3)
+    expect(simulate(profile, { ...cart, online: false }).result?.winner?.rate).toBe(1)
+    for (const route of ['cruises', 'car-rentals', 'airbnb']) {
+      const store = 'amextravel.com/' + route
+      expect(simulate(profile, { ...example, store }).canPrepay).toBe(true)
+    }
+    expect(simulate(profile, { ...example, store: 'costcotravel.com/hotels' }).canPrepay).toBe(false)
+  })
+
   it('uses saved point values, earn preferences and enabled custom cards without mutating them', () => {
     const profile = wallet('CSR', 'WF')
     const custom = makeCustomCard({

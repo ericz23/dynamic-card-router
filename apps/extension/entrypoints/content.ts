@@ -1,5 +1,5 @@
 import { defineContentScript } from 'wxt/utils/define-content-script'
-import { inspectPage, isExcluded } from '@router/merchants'
+import { scanPage, isExcluded } from '@router/merchants'
 import type { Display, Reply } from '../lib/state'
 import { mountSuggestion } from '../ui/suggestion'
 
@@ -37,16 +37,16 @@ export default defineContentScript({
         void chrome.runtime.sendMessage({ type: 'dismiss' })
       }, keepFocus)
     }
-    async function inspect(force = false) {
+    async function inspect(force = false, routeChanged = false) {
       if (!ctx.isValid) return
-      const value = inspectPage(location.href, document)
+      const value = scanPage(location.href, document)
       const sig = JSON.stringify(value)
       if (!force && sig === previous) return
-      if (!value) remove()
+      if (!value || value === 'lookup') remove()
       previous = sig
       const rev = ++revision
       try {
-        const reply: Reply = await chrome.runtime.sendMessage({ type: 'observe', value })
+        const reply: Reply = await chrome.runtime.sendMessage({ type: 'observe', value, routeChanged })
         if (rev === revision) paint(reply?.display)
       } catch {
         remove()
@@ -78,7 +78,7 @@ export default defineContentScript({
             'title',
           ],
         })
-      void inspect(true)
+      void inspect(true, true)
     }
     chrome.runtime.onMessage.addListener((msg, sender) => {
       if (sender.id === chrome.runtime.id && msg.type === 'render') {
@@ -94,7 +94,12 @@ export default defineContentScript({
       clearTimeout(timer)
       remove()
     })
-    ctx.addEventListener(window, 'wxt:locationchange', updateRoute)
+    // WXT's Navigation API watcher fires during "navigate", while location
+    // still names the old store. Read the committed route instead, even when
+    // a single-page checkout changes sellers without changing its markup.
+    const navigation = (window as Window & { navigation?: EventTarget }).navigation
+    if (navigation) ctx.addEventListener(navigation, 'currententrychange', updateRoute)
+    else ctx.addEventListener(window, 'wxt:locationchange', updateRoute)
     ctx.addEventListener(window, 'pageshow', updateRoute)
     updateRoute()
   },

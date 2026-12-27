@@ -89,6 +89,10 @@
   transform: translateY(-50%);
   color: var(--mute);
 }
+#store-list li,
+#store-match {
+  overflow-wrap: anywhere;
+}
 #store-match svg {
   color: var(--accent);
 }

@@ -1,0 +1,37 @@
+{
+  "caseys.com": {
+    "name": "Casey's",
+    "fingerprint": "154463956c89019bf0cbcb4c6ace259ea8e7833c702015e16cc8a28cca086e03",
+    "category": null,
+    "reason": "Fuel, convenience goods and prepared food share a domain. Withhold a domain-wide category.",
+    "source": "https://investor.caseys.com/"
+  },
+  "hkexpress.com": {
+    "name": "Hong Kong Express",
+    "fingerprint": "3f2334b0c20c926a36d88d5f4685a6b8abf960f3155421a5a862e2e34c325e20",
+    "category": "airfare",
+    "reason": "The domain sells HK Express flights. It is not a restaurant ordering site.",
+    "source": "https://www.hkexpress.com/destinations"
+  },
+  "macstavernandgrill.com": {
+    "name": "Mac's Tavern & Grill - Karaoke Bar",
+    "fingerprint": "f6e4c9dff122598b0f87cd37b7f600a6ad558910b4db5665a8150b3c07e2c921",
+    "category": "dining",
+    "reason": "The bar serves a full food menu alongside karaoke.",
+    "source": "https://macstavernandgrill.com/"
+  },
+  "mifamiliaatparkside.com": {
+    "name": "Mi Familia at Parkside",
+    "fingerprint": "358cb02625b83d44c3013d31d4c700f2a5e55581338ed92cb3d5f8b58c8d5083",
+    "category": "dining",
+    "reason": "The merchant serves meals for takeout, corroborated by local reporting.",
+    "source": "https://hippopress.com/tag/250626/"
+  },
+  "songbirdparlour.com": {
+    "name": "Songbird Parlour",
+    "fingerprint": "fcbc4c6023be76c573aee364c8c010a6ada05b5ffc5638324c8ff3eb243707e9",
+    "category": "dining",
+    "reason": "The business identifies itself as a restaurant and wine bar.",
+    "source": "https://www.songbirdparlour.com/"
+  }
+}

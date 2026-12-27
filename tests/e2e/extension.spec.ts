@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { Profile, TabState } from '../../apps/extension/lib/state'
 import {
@@ -417,6 +418,230 @@ test('Chrome enables Topdeck and the saved wallet drives the popup across tabs',
   console.log('QA Sign-in cleared recommendation and badge')
 })
 
+test('issuer buckets, category corrections and online payment drive different rewards', async ({
+  extension,
+}, info) => {
+  const { context } = extension
+  const wallet = await setupWallet(extension, [
+    'Customized Cash Rewards',
+    'Citi Custom Cash',
+    'Active Cash',
+  ])
+  const edit = (name: string) =>
+    wallet.locator('details.account summary').filter({ hasText: name }).first().click()
+  const saved = () => expect(cardConfirmation(wallet)).toBeVisible()
+  await edit('Customized Cash Rewards')
+  const selection = wallet.getByLabel('Category selected with issuer')
+  await expect(selection.locator('option')).toHaveCount(7) // six choices and one unset
+  await selection.selectOption('online-retail')
+  await saved()
+  await edit('Citi Custom Cash')
+  await wallet.locator('.cycle-spend summary').click()
+  await expect(wallet.locator('.cycle-spend input')).toHaveCount(10)
+  const transit = wallet.getByLabel('Select transit ($)')
+  await transit.fill('80')
+  await transit.blur()
+  await saved()
+  await wallet.evaluate(() => window.scrollTo(0, 0))
+  await wallet.screenshot({ path: info.outputPath('synthetic', 'category-wallet.png'), fullPage: true })
+  await wallet.reload()
+  await edit('Customized Cash Rewards')
+  await expect(selection).toHaveValue('online-retail')
+  await edit('Citi Custom Cash')
+  await wallet.locator('.cycle-spend summary').click()
+  await expect(transit).toHaveValue('80')
+
+  const shop = await context.newPage()
+  const url = 'https://demo-shop.example.com/checkout'
+  await shop.route(url, (route) => route.fulfill({ contentType: 'text/html', body: merchantPage }))
+  await shop.goto(url)
+  await expect(shop.locator('[data-card-router]')).toBeVisible()
+  const popup = await popupFor(extension, shop)
+  const winner = popup.getByTestId('winner')
+  const category = popup.getByLabel('Category', { exact: true })
+  await popup.getByText('Correct checkout details').click()
+  await expect(category).toHaveValue('')
+  await expect(popup.getByLabel('Remember for this merchant')).toBeDisabled()
+  await category.selectOption('furniture')
+  await expect(category.locator('option')).toHaveCount(50)
+  await expect(winner).toHaveText('Customized Cash Rewards')
+  await expect(popup.locator('.reward strong')).toHaveText('$3.60')
+  await popup.getByLabel('Payment channel').selectOption('false')
+  await expect(winner).toHaveText('Active Cash')
+  await popup.getByLabel('Payment channel').selectOption('true')
+  await expect(winner).toHaveText('Customized Cash Rewards')
+  await category.selectOption('fitness')
+  await expect(winner).toHaveText('Citi Custom Cash')
+  // $120 at 1% plus the 4% increment on the $40 that exceeds prior transit spend.
+  await expect(popup.locator('.reward strong')).toHaveText('$2.80')
+  await popup.locator('.popup').screenshot({ path: info.outputPath('synthetic', 'category-popup.png') })
+  await category.selectOption('other')
+  await expect(popup.locator('.merchant small')).toHaveText('Other · Corrected')
+  await expect(winner).toHaveText('Active Cash')
+  await popup.getByRole('button', { name: 'Reset temporary edits' }).click()
+  await expect(category).toHaveValue('')
+  await expect(popup.getByLabel('Payment channel')).toHaveValue('')
+})
+
+test('Overture estimates stay provisional and yield to a saved site correction', async ({
+  extension,
+}, info) => {
+  const { context, worker } = extension
+  await setupWallet(extension, ['Sapphire Reserve', 'Active Cash'])
+  // Exercise the actual bundled index even when a refresh changes the list of merchants.
+  const rows: string[][] = JSON.parse(
+    readFileSync(new URL('../../data/overture-us.json', import.meta.url), 'utf8'),
+  )
+  const dining = rows.find(([, , category]) => category === 'dining')
+  if (!dining) throw new Error('Missing Overture dining fixture')
+  const [domain, name] = dining
+  const host = 'www.' + domain
+  const landing = 'https://' + host + '/'
+  const order = landing + 'checkout'
+  const lookalike = 'https://' + host + '.example.com/checkout'
+  const store = await context.newPage()
+  await store.route(landing, (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<h1>Welcome</h1>' }),
+  )
+  for (const url of [order, lookalike])
+    await store.route(url, (route) => route.fulfill({ contentType: 'text/html', body: merchantPage }))
+  const badge = () => badgeFor(worker, host)
+  const suggestion = store.locator('[data-card-router]')
+  await store.goto(landing)
+  await expect.poll(badge).toMatchObject({ text: 'CSR' })
+  await expect(suggestion).toHaveCount(0)
+
+  await store.goto(order)
+  await expect(suggestion).toBeVisible()
+  const popup = await popupFor(extension, store)
+  await expect(popup.locator('.merchant h2')).toHaveText(name)
+  await expect(popup.locator('.merchant small')).toHaveText('Dining · Estimated')
+  const winner = popup.getByTestId('winner')
+  await expect(winner).toHaveText('Sapphire Reserve')
+  await expect(popup.locator('.reward strong')).toHaveText('$3.60')
+  await popup.locator('.popup').screenshot({ path: info.outputPath('synthetic', 'overture-popup.png') })
+  const mode = popup.getByLabel('Optimization mode')
+  await mode.selectOption('cash')
+  await expect(winner).toHaveText('Active Cash')
+  await expect(popup.locator('.reward strong')).toHaveText('$2.40')
+  await mode.selectOption('value')
+  await expect(winner).toHaveText('Sapphire Reserve')
+
+  await popup.getByText('Correct checkout details').click()
+  await popup.getByLabel('Category', { exact: true }).selectOption('other')
+  await expect(winner).toHaveText('Active Cash')
+  await popup.getByLabel('Remember for this merchant').check()
+  // Keep the same hostname key used before the store was added to the index.
+  await expect
+    .poll(() =>
+      worker.evaluate(
+        async () => ((await chrome.storage.local.get('profile')).profile as Profile).overrides,
+      ),
+    )
+    .toEqual({ [host]: 'other' })
+  await popup.close()
+  await store.reload()
+  await expect(suggestion).toBeVisible()
+  const saved = await popupFor(extension, store)
+  await expect(saved.locator('.merchant small')).toHaveText('Other · Corrected')
+  await expect(saved.getByTestId('winner')).toHaveText('Active Cash')
+  await saved.close()
+
+  await store.goto(lookalike)
+  await expect(suggestion).toBeVisible()
+  const unknown = await popupFor(extension, store)
+  await expect(unknown.locator('.merchant small')).toHaveText('Unclassified · Unknown')
+})
+
+test('flagged stores expose estimates, suggestions and seller-specific corrections', async ({
+  extension,
+}, info) => {
+  await setupWallet(extension, ['Sapphire Reserve', 'Active Cash'])
+  const page = await extension.context.newPage()
+  async function visit(host: string, path = '/checkout') {
+    const url = 'https://' + host + path
+    await page.route(url, (route) => route.fulfill({ contentType: 'text/html', body: merchantPage }))
+    await page.goto(url)
+    await expect(page.locator('[data-card-router]')).toBeVisible()
+    return popupFor(extension, page)
+  }
+  const suggested = await visit('birdnbun.com')
+  await expect(suggested.locator('.merchant small')).toHaveText('Dining · Suggested')
+  await expect(suggested.getByTestId('winner')).toHaveText('Active Cash')
+  await expect(suggested.locator('.merchant-review')).toContainText('Category bonuses are off')
+  await suggested
+    .locator('.popup')
+    .screenshot({ path: info.outputPath('synthetic', 'suggestion-popup.png') })
+  await suggested.getByRole('button', { name: 'Use Dining' }).click()
+  await expect(suggested.getByTestId('winner')).toHaveText('Sapphire Reserve')
+  await expect(suggested.locator('.merchant small')).toHaveText('Dining · Corrected')
+  await suggested.close()
+
+  const mixed = await visit('caseys.com', '/dining/checkout')
+  await expect(mixed.locator('.merchant small')).toHaveText('Dining · Estimated')
+  await expect(mixed.locator('.merchant-review')).toContainText('several services')
+  await mixed.getByRole('button', { name: 'Change category' }).click()
+  await expect(mixed.getByLabel('Category', { exact: true })).toBeVisible()
+  await mixed.close()
+
+  const shared = await visit('thedublinmarket.com')
+  await expect(shared.getByTestId('winner')).toHaveText('Active Cash')
+  await expect(shared.locator('.merchant-review')).toContainText('Several sellers')
+  await shared.getByRole('button', { name: 'Choose category' }).click()
+  const category = shared.getByLabel('Category', { exact: true })
+  await category.selectOption('dining')
+  await expect(shared.getByTestId('winner')).toHaveText('Sapphire Reserve')
+  await expect(shared.getByLabel('Remember for this merchant')).toBeDisabled()
+  await page.evaluate(() => history.pushState({}, '', '/another-vendor/checkout'))
+  await expect(category).toHaveValue('')
+  await expect(shared.getByTestId('winner')).toHaveText('Active Cash')
+  await shared.locator('.popup').screenshot({ path: info.outputPath('synthetic', 'shared-popup.png') })
+})
+
+test('curated marketplace defaults and service corrections follow the actual checkout', async ({
+  extension,
+}, info) => {
+  await setupWallet(extension, ['Sapphire Preferred', 'Active Cash'])
+  const page = await extension.context.newPage()
+  async function visit(url: string) {
+    await page.route(url, (route) => route.fulfill({ contentType: 'text/html', body: merchantPage }))
+    await page.goto(url)
+    await expect(page.locator('[data-card-router]')).toBeVisible()
+    return popupFor(extension, page)
+  }
+  const market = await visit('https://www.instacart.com/checkout')
+  await expect(market.locator('.merchant small')).toHaveText('Groceries · Estimated')
+  await expect(market.getByTestId('winner')).toHaveText('Sapphire Preferred')
+  await expect(market.locator('.merchant-review')).toContainText('multiple sellers')
+  await market.locator('.popup').screenshot({ path: info.outputPath('synthetic', 'curated-popup.png') })
+  await market.getByRole('button', { name: 'Change category' }).click()
+  await expect(market.getByLabel('Remember for this merchant')).toBeDisabled()
+  await market.getByLabel('Category', { exact: true }).selectOption('dining')
+  await expect(market.locator('.merchant small')).toHaveText('Dining · Corrected')
+  await page.evaluate(() => history.pushState({}, '', '/store/costco/checkout'))
+  await expect(market.locator('.merchant h2')).toHaveText('Instacart')
+  await expect(market.locator('.merchant small')).toHaveText('Wholesale · Estimated')
+  await expect(market.getByTestId('winner')).toHaveText('Active Cash')
+  await market.close()
+
+  const service = await visit('https://www.xfinity.com/mobile/checkout')
+  await expect(service.locator('.merchant small')).toHaveText('Phone service · Estimated')
+  await service.getByRole('button', { name: 'Change category' }).click()
+  await service.getByLabel('Category', { exact: true }).selectOption('cable')
+  await service.getByLabel('Remember for this service').check()
+  await expect
+    .poll(() =>
+      extension.worker.evaluate(
+        async () => ((await chrome.storage.local.get('profile')).profile as Profile).overrides,
+      ),
+    )
+    .toEqual({ 'xfinity:phone': 'cable' })
+  await page.evaluate(() => history.pushState({}, '', '/checkout'))
+  await expect(service.locator('.merchant small')).toHaveText('Internet service · Estimated')
+  await page.evaluate(() => history.pushState({}, '', '/mobile/checkout'))
+  await expect(service.locator('.merchant small')).toHaveText('Cable and satellite TV · Corrected')
+})
+
 test('Sapphire Reserve and Preferred rank differently by travel booking channel', async ({
   extension,
 }, info) => {
@@ -514,7 +739,7 @@ test('Try my wallet ranks saved cards offline and supports temporary merchant co
   await expect(simulator).toContainText('Unknown store')
   await expect(winner).toHaveText('Freedom Unlimited')
   const category = simulator.getByRole('combobox', { name: 'Category', exact: true })
-  await expect(category).toHaveValue('other')
+  await expect(category).toHaveValue('')
   await category.selectOption('dining')
   await expect(simulator.locator('.best')).toContainText('Tied for best')
   await expect(reward).toHaveText('$3.60')
@@ -533,6 +758,20 @@ test('Try my wallet ranks saved cards offline and supports temporary merchant co
   await merchant.fill('exped')
   await simulator.getByRole('option', { name: /Expedia/ }).click()
   await expect(winner).toHaveText('Sapphire Preferred')
+  // Use the same domain and service decisions as actual checkout, even offline.
+  await merchant.fill('caseys.com/fuel/checkout')
+  await expect(category).toHaveValue('gas')
+  await merchant.fill('instacart.com/store/costco/checkout')
+  await expect(category).toHaveValue('wholesale')
+  await merchant.fill('rouses.com')
+  await expect(category).toHaveValue('grocery')
+  await merchant.fill('birdnbun.com')
+  await expect(category).toHaveValue('')
+  await expect(winner).toHaveText('Freedom Unlimited')
+  await merchant.press('Escape')
+  await simulator.getByRole('button', { name: 'Use Dining' }).click()
+  await expect(category).toHaveValue('dining')
+  await expect(reward).toHaveText('$3.60')
   await simulator.getByRole('button', { name: 'Reset example' }).click()
   await expect(merchant).toHaveValue('Delta Air Lines')
   await expect(reward).toHaveText('$4.80')
@@ -1410,6 +1649,7 @@ test('custom card validates, drives a checkout and leaves the existing wallet in
   await dialog.getByLabel(/Your value/).fill('1.25')
   const addCategory = dialog.getByRole('button', { name: 'Add category' })
   await addCategory.click()
+  await expect(dialog.getByLabel('Category 1', { exact: true }).locator('option')).toHaveCount(50)
   await dialog.getByLabel('Category 1', { exact: true }).selectOption('airfare')
   await wallet.setViewportSize({ width: 960, height: 540 })
   await addCategory.click()
@@ -1616,41 +1856,45 @@ test('same-URL sign-in, account and receipt screens clear stale checkout results
   await expect(suggestion).toBeVisible()
 })
 
-test('public Apple Store landing page in a fresh profile', { tag: '@live' }, async ({ extension }) => {
-  const { context, worker } = extension
-  await setupWallet(extension, ['Apple Card', 'Active Cash'])
-  const url = 'https://www.apple.com/shop'
-  const page = await context.newPage()
-  // One anonymous top-level GET. No third-party resources, cart or payment actions.
-  await page.route(url, (route) => {
-    const req = route.request()
-    return req.method() === 'GET' && req.isNavigationRequest() && req.frame() === page.mainFrame()
-      ? route.continue()
-      : route.abort()
-  })
-  const response = await page
-    .goto(url, { waitUntil: 'domcontentloaded', timeout: 12000 })
-    .catch((error: Error) => {
-      if (error.name !== 'TimeoutError' && !error.message.includes('net::ERR_')) throw error
-      return null
+// Exercise both the curated directory and the imported V2 overlay. No
+// account, cart or payment actions. A live run may only request public HTML.
+for (const [store, url, title, name, category, badge, winner, value] of [
+  ['Apple Store', 'https://www.apple.com/shop', /Apple Store/i, 'Apple', 'Retail', 'APPL', 'Apple Card', '$3.60'],
+  ['Nike', 'https://www.nike.com/', /Nike/i, 'Nike', 'Retail', 'WF', 'Active Cash', '$2.40'],
+  ['Rouses Markets', 'https://www.rouses.com/', /Rouses/i, 'Rouses Markets', 'Groceries', 'BCE', 'Blue Cash Everyday', '$3.60'],
+] as const) {
+  test('public ' + store + ' landing page in a fresh profile', { tag: '@live' }, async ({ extension }) => {
+    const { context, worker } = extension
+    await setupWallet(extension, [badge === 'BCE' ? 'Blue Cash Everyday' : 'Apple Card', 'Active Cash'])
+    const page = await context.newPage()
+    await page.route(url, (route) => {
+      const req = route.request()
+      return req.method() === 'GET' && req.isNavigationRequest() && req.frame() === page.mainFrame()
+        ? route.continue()
+        : route.abort()
     })
-  if (!response?.ok() || !/Apple Store/i.test(await page.title())) {
-    const status = response ? 'HTTP ' + response.status() : 'navigation unavailable'
-    console.log('Skipping public store check •', status)
-    test.skip(true, 'Public store unavailable • ' + status)
-  }
-  const destination = new URL(page.url())
-  console.log('QA Apple Store navigation', destination.hostname, destination.pathname)
-  await expect.poll(() => badgeFor(worker, 'www.apple.com')).toMatchObject({ text: 'APPL' })
-  await expect(page.locator('[data-card-router]')).toHaveCount(0)
-  const popup = await popupFor(extension, page)
-  await expect(popup.getByTestId('winner')).toHaveText('Apple Card')
-  await popup.getByLabel('Total in USD').fill('120')
-  await popup.getByLabel('Total in USD').press('Enter')
-  await expect(popup.locator('.reward strong')).toHaveText('$3.60')
-  console.log(
-    'QA Public Apple Store • HTTP',
-    response?.status(),
-    '• APPL • Apple Card $3.60 for manual $120',
-  )
-})
+    const response = await page
+      .goto(url, { waitUntil: 'domcontentloaded', timeout: 12000 })
+      .catch((error: Error) => {
+        if (error.name !== 'TimeoutError' && !error.message.includes('net::ERR_')) throw error
+        return null
+      })
+    if (!response?.ok() || !title.test(await page.title())) {
+      const status = response ? 'HTTP ' + response.status() : 'navigation unavailable'
+      console.log('Skipping public store check', store, status)
+      test.skip(true, 'Public store unavailable • ' + status)
+    }
+    const host = new URL(url).hostname
+    expect(new URL(page.url()).hostname).toBe(host)
+    await expect.poll(() => badgeFor(worker, host)).toMatchObject({ text: badge })
+    await expect(page.locator('[data-card-router]')).toHaveCount(0)
+    const popup = await popupFor(extension, page)
+    await expect(popup.locator('.merchant h2')).toHaveText(name)
+    await expect(popup.locator('.merchant small')).toHaveText(category + ' · Estimated')
+    await expect(popup.getByTestId('winner')).toHaveText(winner)
+    await popup.getByLabel('Total in USD').fill('120')
+    await popup.getByLabel('Total in USD').press('Enter')
+    await expect(popup.locator('.reward strong')).toHaveText(value)
+    console.log('QA Public', store, '• HTTP', response?.status(), '•', category, badge, winner, value, 'for manual $120')
+  })
+}

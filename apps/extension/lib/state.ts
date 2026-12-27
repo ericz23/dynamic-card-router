@@ -1,9 +1,11 @@
 import {
   AccountSchema,
   CategorySchema,
+  categoryLabels as labels,
+  merchantCategories,
+  type Category,
   PreferencesSchema,
   type Card,
-  type Category,
   type Method,
   type Purchase,
   type RankResult,
@@ -11,6 +13,7 @@ import {
 import { z } from 'zod'
 import { customCardSchema } from './custom'
 import type { RemovedAccount } from './wallet'
+import type { DomainReview } from './overture'
 
 const key = z.string().min(1).max(255)
 export const ProfileSchema = z
@@ -53,6 +56,7 @@ export type TabState = {
   host: string
   key: string
   name: string
+  review?: DomainReview
   checkout: boolean
   purchase: Purchase
   edits: Partial<Purchase>
@@ -107,24 +111,14 @@ export const methodNames: Record<Method, string> = {
   wallet: 'Other wallet',
   unknown: 'Unknown',
 }
-export const labels: Record<Category, string> = {
-  other: 'Other',
-  retail: 'Retail',
-  'online-retail': 'Online retail',
-  grocery: 'Groceries',
-  'online-grocery': 'Online groceries',
-  wholesale: 'Wholesale',
-  dining: 'Dining',
-  delivery: 'Food delivery',
-  travel: 'Travel',
-  airfare: 'Airfare',
-  hotel: 'Hotels',
-  'car-rental': 'Car rental',
-  transit: 'Local transit',
-  gas: 'Gas',
-  drugstore: 'Drugstores',
-  streaming: 'Streaming',
-  entertainment: 'Entertainment',
+export { labels }
+// Keep the currently selected legacy value visible when editing a saved
+// override. Offer the same 50 merchant types as the reviewer for new edits.
+const sortedTypes: Category[] = [...merchantCategories].sort(
+  (a, b) => Number(a === 'other') - Number(b === 'other') || labels[a].localeCompare(labels[b], 'en'),
+)
+export function categoryOptions(current: Category): Category[] {
+  return sortedTypes.includes(current) ? sortedTypes : [current, ...sortedTypes]
 }
 export function toCents(text: string) {
   return /^\d{1,9}(?:\.\d{1,2})?$/.test(text.trim()) ? Math.round(Number(text) * 100) : undefined
@@ -175,8 +169,31 @@ export function currentProfile(profile: Profile, cards: Card[], now = new Date()
   return copy
 }
 
+export function isMarketplace(review?: DomainReview) {
+  return review?.kind === 'shared_platform' || review?.kind === 'marketplace'
+}
+
+export function correctionKey(tab: TabState) {
+  // A correction for one seller must never become another seller's default.
+  if (isMarketplace(tab.review)) return
+  const { merchant, category } = tab.purchase
+  // Keep the merchant ID for card rules and mutes. Scope a correction for
+  // a distinct service (e.g. fuel at a club) separately from the storefront.
+  if (
+    merchant === 'costco-travel' ||
+    (merchant !== 'overture' && tab.review?.kind === 'mixed' && tab.review.category !== category)
+  )
+    return tab.key + ':' + category
+  return tab.key
+}
+
+export function savedCategory(tab: TabState, p: Profile) {
+  const key = correctionKey(tab)
+  return key ? p.overrides[key] : undefined
+}
+
 export function resolvePurchase(tab: TabState, p: Profile): Purchase {
-  const category = tab.edits.category ?? p.overrides[tab.key]
+  const category = tab.edits.category ?? savedCategory(tab, p)
   return {
     ...tab.purchase,
     ...tab.edits,

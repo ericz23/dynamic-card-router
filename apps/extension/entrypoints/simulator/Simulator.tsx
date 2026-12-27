@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { CircleCheck, CircleHelp, LockKeyhole, RotateCcw, Wallet } from 'lucide-react'
-import { categories, type Card, type Category, type Method } from '@router/contracts'
-import { labels, methodNames, type Profile } from '../../lib/state'
+import type { Card, Category, Method } from '@router/contracts'
+import { categoryOptions, labels, methodNames, type Profile } from '../../lib/state'
 import { example, simulate, type Scenario } from '../../lib/simulator'
 import { titles } from '../../ui/common'
 import { Ranking } from '../../ui/Ranking'
@@ -40,11 +40,15 @@ export function Simulator({ profile, catalog }: Props) {
 function Purchase({ profile, catalog }: Props) {
   const [draft, setDraft] = useState(example)
 
-  const { merchant, suggestions, amountCents, saved, effective, canPrepay, result } = simulate(profile, draft)
+  const {
+    merchant, key, suggestions, ambiguous, review, amountCents, saved, effective, canPrepay, result,
+  } = simulate(profile, draft)
   const { store, amount, method, category } = draft
   const { prefs } = profile
   const known = merchant.id !== 'unknown'
   const matched = merchant.confidence === 'high'
+  const held = merchant.confidence === 'unknown' && !saved && !category
+  const suggestion = held && review?.kind === 'suggestion' ? review.category : undefined
   const invalid = amountCents == null && amount.trim() !== ''
   const strategy = prefs.mode === 'preferred' && prefs.preferred
     ? prefs.preferred + ' first'
@@ -66,6 +70,7 @@ function Purchase({ profile, catalog }: Props) {
           <MerchantSearch
             value={store}
             matched={known}
+            ambiguous={ambiguous}
             suggestions={suggestions}
             change={(store) => change({ store, category: undefined, prepaid: undefined })}
           />
@@ -73,12 +78,27 @@ function Purchase({ profile, catalog }: Props) {
             {matched ? <CircleCheck size={15} /> : <CircleHelp size={15} />}
             {!store.trim()
               ? 'Search by name or paste a store URL.'
-              : known
-                ? [matched ? 'Matched' : 'Estimated', merchant.name, labels[merchant.category]].join(' · ')
-                : category || saved
-                  ? 'Unknown store · Using ' + labels[effective]
-                  : 'Unknown store · Choose a category to test a bonus.'}
+              : ambiguous
+                ? 'Several stores share this name. Choose a website or enter its domain.'
+                : held
+                  ? merchant.name + ' · Choose a category to test a bonus.'
+                  : [
+                      category || saved ? 'Using' : matched ? 'Matched' : 'Estimated',
+                      merchant.name,
+                      labels[effective],
+                    ].join(' · ')}
           </small>
+          {suggestion && (
+            <small className="row sim-override">
+              Low confidence. Category bonuses are off until you confirm.
+              <button
+                className="link"
+                onClick={() => change({ category: suggestion, prepaid: undefined })}
+              >
+                Use {labels[suggestion]}
+              </button>
+            </small>
+          )}
           <div className="sim-pair">
             <label>
               Amount in USD
@@ -120,10 +140,11 @@ function Purchase({ profile, catalog }: Props) {
               Category
               <select
                 aria-label="Category"
-                value={effective}
+                value={held ? '' : effective}
                 onChange={(e) => change({ category: e.target.value as Category, prepaid: undefined })}
               >
-                {categories.map((id) => <option key={id} value={id}>{labels[id]}</option>)}
+                {held && <option value="" disabled>Unclassified</option>}
+                {categoryOptions(effective).map((id) => <option key={id} value={id}>{labels[id]}</option>)}
               </select>
             </label>
             <label>
@@ -146,11 +167,20 @@ function Purchase({ profile, catalog }: Props) {
                   className="link"
                   onClick={() => change({ category: undefined, prepaid: undefined })}
                 >
-                  Restore {labels[saved ?? merchant.category]}
+                  Restore {merchant.confidence === 'unknown' && !saved
+                    ? 'Unclassified' : labels[saved ?? merchant.category]}
                 </button>
               )}
             </small>
           )}
+          <label className="row">
+            <input
+              type="checkbox"
+              checked={draft.online ?? true}
+              onChange={(e) => change({ online: e.target.checked })}
+            />
+            Pay online
+          </label>
           {canPrepay && (
             <label className="row">
               <input
@@ -158,7 +188,9 @@ function Purchase({ profile, catalog }: Props) {
                 checked={!!draft.prepaid}
                 onChange={(e) => change({ prepaid: e.target.checked })}
               />
-              Prepaid hotel booking
+              {effective === 'vacation-rental'
+                ? 'Prepaid Airbnb with linked account'
+                : 'Prepaid booking'}
             </label>
           )}
           <small className="row sim-private">
@@ -171,7 +203,7 @@ function Purchase({ profile, catalog }: Props) {
             <span title="From your saved settings">{strategy}</span>
           </div>
           {result ? (
-            <Ranking key={merchant.id} result={result} wallet={profile.wallet} catalog={catalog} />
+            <Ranking key={key} result={result} wallet={profile.wallet} catalog={catalog} />
           ) : (
             <p role="status">Enter a merchant and a valid amount to compare your cards.</p>
           )}

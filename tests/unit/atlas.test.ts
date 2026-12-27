@@ -112,7 +112,12 @@ describe('Atlas wallet comparisons', () => {
       cashCpp: 1,
       base: 0,
       feePct: 0,
-      rates: [{ category: 'gas', rate: 2.5 }],
+      rates: [
+        { category: 'gas', rate: 2.5 },
+        { category: 'online-retail', rate: 5 },
+        { category: 'retail', rate: 4 },
+        { category: 'rideshare', rate: 3 },
+      ],
     })
     profile.custom = [custom]
     profile.wallet.push({ id: 'mine', cardId: custom.id })
@@ -121,6 +126,8 @@ describe('Atlas wallet comparisons', () => {
       text: '3.75%',
       best: true,
     })
+    expect(compareColumn(profile, catalog, 'online-retail', 'rate', today).get('mine')!.text).toBe('4×')
+    expect(compareColumn(profile, catalog, 'transit', 'rate', today).get('mine')!.text).toBe('3×')
     expect(compareColumn(profile, catalog, 'other', 'rate', today).get('mine')!.best).toBe(false)
   })
 })

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { merchantDirectory } from '@router/merchants'
+import domains from '../../data/overture-us.json'
+import { resolveObservation } from '../../apps/extension/lib/overture'
 import { findMerchant } from '../../apps/extension/lib/simulatorMerchants'
 
 describe('local merchant search', () => {
@@ -19,7 +21,47 @@ describe('local merchant search', () => {
     expect(findMerchant('uber eats').merchant?.id).toBe('uber-eats')
     const { merchant, suggestions } = findMerchant('Uber')
     expect(merchant?.id).toBe('uber')
-    expect(suggestions.map((s) => s.merchant.id)).toEqual(['uber', 'uber-eats'])
+    expect(suggestions.slice(0, 2).map((s) => s.merchant.id)).toEqual(['uber', 'uber-eats'])
+    expect(suggestions[2].address).toBe('uberbagels.com')
+  })
+
+  it('resolves all 15,000 imported hosts with the packaged checkout decisions', () => {
+    expect(domains).toHaveLength(15_000)
+    for (const [domain] of domains) {
+      const seen = resolveObservation('lookup', 'https://' + domain)
+      const result = findMerchant(domain)
+      if (
+        result.host !== domain || result.merchant?.id !== 'overture' ||
+        result.merchant.category !== seen?.merchant.category ||
+        result.merchant.confidence !== seen.merchant.confidence ||
+        result.review?.kind !== seen.review?.kind
+      ) throw Error('Simulator mismatch for ' + domain)
+    }
+  })
+
+  it('offers distinct websites for duplicate names and prioritizes curated services', () => {
+    const duplicate = findMerchant('King Buffet')
+    expect(duplicate.merchant).toBeUndefined()
+    expect(duplicate.ambiguous).toBe(true)
+    expect(duplicate.suggestions.map((s) => s.address)).toEqual([
+      '221kingbuffet.com', 'kingbuffetrenton.com',
+    ])
+    const pandora = findMerchant('Pandora')
+    expect(pandora.merchant?.id).toBe('pandora')
+    expect(pandora.suggestions.map((s) => s.address)).toContain('pandora.net')
+    expect(findMerchant('pandora.net').merchant?.id).toBe('overture')
+    expect(findMerchant('J.Jill').host).toBe('jjill.com')
+    expect(findMerchant('At Home').merchant?.category).toBe('furniture')
+  })
+
+  it('supports service refinements without exposing full URLs or private pages', () => {
+    const fuel = findMerchant('www.caseys.com/fuel/checkout?token=secret')
+    expect(fuel).toMatchObject({ host: 'www.caseys.com', merchant: { category: 'gas' } })
+    expect(JSON.stringify(fuel)).not.toContain('secret')
+    expect(findMerchant('caseys.com/checkout?service=fuel').merchant?.category).toBe('convenience')
+    for (const query of ['caseys.com.evil.org', 'caseys.com/login', 'evil.caseys.com']) {
+      expect(findMerchant(query).merchant).toBeUndefined()
+    }
   })
 
   it('suggests partial matches without assigning their rewards', () => {

@@ -17,7 +17,7 @@ On a fresh Linux runner, use `pnpm exec playwright install --with-deps chromium 
 | `pnpm test` | Run the unit tests, including reward rules, period rollover, catalog corrections and merchant matching. |
 | `pnpm check` | Type-check, lint, run unit tests, audit the catalog and build. The Mac setup helper uses this command. |
 | `pnpm test:e2e` | Rebuild and run just the browser tests. |
-| `ROUTER_PUBLIC_STORE=1 pnpm test:e2e` | Include the public Apple Store check on macOS or Linux. |
+| `ROUTER_PUBLIC_STORE=1 pnpm test:e2e` | Include public Apple Store, Nike and Rouses Markets checks on macOS or Linux. |
 
 ## Checking the artwork preview on a Mac
 
@@ -45,6 +45,8 @@ The standard tests use local data and intercept merchant traffic. They never req
 | Card catalog | Reopen the catalog with empty search and all issuers. Clicking **In wallet** leaves the wallet unchanged. Open the card’s options with the keyboard, dismiss with Escape, then use **Add another account** and verify that both accounts survive a reload. |
 | Settings | Check that rewards, checkout and privacy controls share a page. Cancel a reset without losing cards, then confirm it in the synthetic profile. |
 | Wallet save feedback | Check that card confirmations expire independently of pending settings. Scroll to both ends at desktop and narrow widths. Test validation, Discard and Save settings while the edited inputs are offscreen. |
+| Merchant categories | Check the six Customized Cash choices, ten Custom Cash billing totals and 50 merchant types. Confirm that saved spending affects the recommendation, payment online affects eligibility, and Other differs from Unclassified. |
+| Overture | Open a bundled dining domain in a simulated tab, check the badge, estimate and Cashback winner, save a correction, reload and reject a lookalike domain. |
 | Sapphire cards | Search for CSR and Chase Sapphire Reserve, add it alongside Preferred, then compare their estimates and badges on simulated Delta, Chase Travel and Expedia pages. |
 | Wallet order | Drag a handle and reverse direction. Check that neighbors fill the gap before release and the saved order stays unchanged until drop. Test Escape, keyboard and menu moves, reload, and exact ties at checkout. |
 | Row removal | Remove one of two accounts for the same product without opening it. Check that Undo restores its saved state, expires after 10 seconds, and stays visible on narrow screens. Confirm or cancel custom card deletion. |
@@ -59,6 +61,8 @@ The standard tests use local data and intercept merchant traffic. They never req
 | Hosted payments | Follow Nike to simulated PayPal, verify the new funding recommendation and switch back to direct payment. |
 | Same-page changes | Replace a checkout with a sign-in, account or receipt view. Verify the suggestion and badge clear. |
 
+Run `python3 tools/overture/review/policy_v2.py` to verify the source identities, decision coverage and packaged V2 data offline. Unit tests compare all 15,000 imported domains between checkout and the simulator.
+
 Run `pnpm coverage:report` to regenerate [the report](coverage.md) when updating mappings. `pnpm catalog:audit` fails on stale output. The report never includes private custom cards or user observations.
 
 The popup test opens the extension's own popup page in a background tab so the store stays active. Check toolbar placement and native popup sizing manually on a desktop browser.
@@ -67,7 +71,7 @@ The popup test opens the extension's own popup page in a background tab so the s
 
 Every push and pull request runs [Verify extension](https://github.com/ericz23/dynamic-card-router/actions/workflows/check.yml). For a manual run, open that workflow, click **Run workflow** and select a branch. A failed browser assertion fails the job.
 
-Pushes to `main` and manual runs also visit Apple's public store in a fresh profile. After any redirect, the test checks the Apple Card badge, the absence of a checkout overlay and a $3.60 estimate for a manually entered $120. If the store is unreachable or the runner gets a different page, the test reports a skip. Review the log before counting the live check as verified.
+Pushes to `main` and `release/*` and manual runs visit three public storefronts, each in a fresh profile. Each test checks the name, category, badge, absence of a checkout overlay and the estimate for a manually entered $120. Apple Store expects Apple Card at $3.60, Nike expects Active Cash at $2.40 and Rouses Markets expects Blue Cash Everyday at $3.60. If the store is unreachable or the runner gets a different page, the test reports a skip. Review the log before counting the live check as verified.
 
 The wallet test saves synthetic screenshots under `test-results/*/synthetic/`. In GitHub Actions, open the run and download **chrome-screenshots** under **Artifacts**. The workflow retains the images for seven days and uploads only captures from the simulated wallet and checkout tests.
 

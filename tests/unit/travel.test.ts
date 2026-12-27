@@ -66,6 +66,8 @@ describe('Travel card purchases', () => {
       expect(quote(alias, category, { merchant, portal: 'chase-travel' }).rate).toBe(agency)
       expect(quote(alias, category, { merchant, confidence: 'unknown' }).rate).toBe(base)
       expect(quote(alias, 'other', { merchant }).rate).toBe(base)
+      expect(quote(alias, 'ev-charging').rate).toBe(base)
+      expect(quote(alias, 'fitness').rate).toBe(alias === 'HYAT' ? 2 : base)
       expect(quote(alias, category, { merchant }, {}, today, 'cash')).toMatchObject({
         cpp: 0,
         netCents: 0,
@@ -119,7 +121,19 @@ describe('American Express eligibility', () => {
     }
     expect(quote('HHSU', 'online-retail', { merchant, country: 'CA' }).rate).toBe(3)
     expect(quote('HHSU', 'online-retail', { merchant: 'ebay' }).rate).toBe(3)
-    expect(quote('HHSU', 'retail', { merchant }).rate).toBe(3)
+    expect(quote('HHSU', 'online-retail', { merchant, online: false }).rate).toBe(3)
+  })
+  it('requires online payment for Surpass retail purchases in specialized categories', () => {
+    for (const category of ['retail', 'home-improvement', 'department-store', 'furniture'] as const) {
+      expect(quote('HHSU', category, { online: true }).rate).toBe(4)
+      expect(quote('HHSU', category).rate).toBe(3)
+      expect(quote('HHSU', category, { online: false }).rate).toBe(3)
+      expect(quote('HHSU', category, { online: true, method: 'paypal' }).rate).toBe(3)
+      expect(quote('HHSU', category, { online: true, country: 'CA' }).rate).toBe(3)
+    }
+    expect(quote('HHSU', 'retail', { online: true, merchant: 'ebay' }).rate).toBe(3)
+    expect(quote('HHSU', 'home-services', { online: true }).rate).toBe(3)
+    expect(quote('HHSU', 'other', { online: true }).rate).toBe(3)
   })
   it('limits Aspire travel to eligible airfare and select rentals', () => {
     expect(quote('HHAS', 'airfare', { merchant: 'ana' }).rate).toBe(7)
@@ -162,6 +176,9 @@ describe('Chase eligibility', () => {
     expect(quote('SWPR', 'grocery').rate).toBe(1)
     expect(quote('SWPR', 'gas', {}, { remaining: { everyday: 0 } }).rate).toBe(2)
     expect(quote('SWPR', 'dining').rate).toBe(2)
+    // The Southwest Lyft offers require payment in Lyft's mobile app.
+    expect(quote('SWPL', 'rideshare', { merchant: 'lyft', online: true }).rate).toBe(1)
+    expect(quote('SWPR', 'rideshare', { merchant: 'lyft', online: true }).rate).toBe(1)
     expect(quote('SWPL', 'other', {}, {}, '2027-01-01')).toMatchObject({ unit: 'points', rate: 1 })
   })
   it('Hyatt requires a direct flight and covers transit and restaurants', () => {
@@ -169,6 +186,35 @@ describe('Chase eligibility', () => {
     expect(quote('HYAT', 'airfare', { merchant: 'expedia' }).rate).toBe(1)
     expect(quote('HYAT', 'transit').rate).toBe(2)
     expect(quote('HYAT', 'dining').rate).toBe(2)
+  })
+  it('warns about the Hyatt membership requirement and skips unclassified fitness purchases', () => {
+    expect(quote('HYAT', 'fitness').warnings.join(' ')).toContain('club membership')
+    expect(quote('HYAT', 'fitness', { confidence: 'unknown' }).rate).toBe(1)
+    expect(quote('HYAT', 'retail').rate).toBe(1)
+  })
+  it.each([
+    ['rideshare', 2],
+    ['parking', 2],
+    ['tolls', 2],
+    ['rail', 2],
+    ['cruise', 1],
+    ['travel-agency', 1],
+    ['campground', 1],
+  ] as const)('distinguishes commuting from broad travel for %s', (category, commuterRate) => {
+    expect(quote('HYAT', category).rate).toBe(commuterRate)
+    expect(quote('UAGW', category).rate).toBe(commuterRate)
+    expect(quote('UAQT', category).rate).toBe(2)
+    expect(quote('IHGP', category).rate).toBe(5)
+    expect(quote('IHGP', category, {}, {}, '2027-01-01').rate).toBe(3)
+    expect(quote('UAEX', category).rate).toBe(1)
+    expect(quote('HHAS', category).rate).toBe(3)
+  })
+  it('requires specific travel evidence for attractions and vacation rentals', () => {
+    for (const category of ['activities', 'amusement-park', 'vacation-rental'] as const) {
+      expect(quote('UAQT', category).rate).toBe(1)
+      expect(quote('IHGP', category).rate).toBe(3)
+      expect(quote('HYAT', category).rate).toBe(1)
+    }
   })
   it('applies IHG grocery and travel changes on issuer days and flags the posting requirement', () => {
     const before = '2027-01-01T04:59:59Z'

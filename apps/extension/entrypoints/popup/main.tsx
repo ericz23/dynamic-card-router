@@ -2,13 +2,35 @@ import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ChevronDown, ExternalLink, Store, Wallet, Pencil } from 'lucide-react'
 import { cards as builtins } from '@router/catalog'
-import { categories, type Category, type Method, type Purchase } from '@router/contracts'
+import { onlinePayment, type Category, type Method, type Purchase } from '@router/contracts'
 import { Brand, Modes, PreferredCurrency } from '../../ui/common'
 import { ThemeToggle } from '../../ui/ThemeToggle'
 import { Ranking } from '../../ui/Ranking'
 import './popup.css'
-import { catalogFor, labels, methodNames, toCents, type Info, type Profile } from '../../lib/state'
+import {
+  catalogFor,
+  categoryOptions,
+  correctionKey,
+  labels,
+  methodNames,
+  savedCategory,
+  toCents,
+  type Info,
+  type Profile,
+} from '../../lib/state'
 import { activeTab, openPage, send } from '../../lib/client'
+
+const reviewMessages = {
+  mixed: 'This business offers several services. Check which one you’re paying for.',
+  excursion: 'We’ve counted this sightseeing cruise as a tour.',
+  suggestion: 'Low confidence. Category bonuses are off until you confirm.',
+  supplier: 'Wholesale supplier. Warehouse club eligibility is unconfirmed.',
+  specialist: 'Specialized equipment or services. Home bonus eligibility is unconfirmed.',
+  ambiguous: 'We couldn’t identify the business. Category bonuses are off.',
+  shared_platform: 'Several sellers share this site. Choose a category for this checkout only.',
+  marketplace:
+    'This marketplace has multiple sellers. Check the estimate for this order. Changes apply to this checkout only.',
+}
 
 function localTotal(minor: number, currency: string) {
   const format = new Intl.NumberFormat('en-US', { style: 'currency', currency, currencyDisplay: 'code' })
@@ -50,6 +72,9 @@ function Popup() {
         before.doc === after.doc &&
         before.key === after.key &&
         before.checkout === after.checkout &&
+        before.purchase.category === after.purchase.category &&
+        before.review?.kind === after.review?.kind &&
+        before.edits.category === after.edits.category &&
         before.foreignMinor === after.foreignMinor &&
         before.purchase.currency === after.purchase.currency &&
         before.purchase.amountCents === after.purchase.amountCents
@@ -80,6 +105,11 @@ function Popup() {
     }
   }
   const { tab, profile, result, actual } = info ?? {}
+  const saved = profile && tab && savedCategory(tab, profile)
+  const rememberKey = tab && correctionKey(tab)
+  const corrected = tab?.edits.category ?? saved
+  const review = corrected ? undefined : tab?.review
+  const suggestion = review?.kind === 'suggestion' ? review.category : undefined
   function save(diff: Partial<Profile>) {
     if (info) set({ ...info, profile: { ...info.profile, ...diff } })
     return action({ type: 'save', profile: { ...profile, ...diff } })
@@ -145,15 +175,20 @@ function Popup() {
               <div className="grow">
                 <h2>{tab.name}</h2>
                 <small>
-                  {labels[actual.category]} ·{' '}
-                  <span
-                    className={
-                      tab.edits.category || profile.overrides[tab.key] ? 'corrected' : actual.confidence
-                    }
-                  >
-                    {tab.edits.category || profile.overrides[tab.key]
+                  {suggestion
+                    ? labels[suggestion]
+                    : actual.confidence === 'unknown'
+                      ? 'Unclassified'
+                      : labels[actual.category]}{' '}
+                  ·{' '}
+                  <span className={corrected ? 'corrected' : actual.confidence}>
+                    {corrected
                       ? 'Corrected'
-                      : { high: 'Matched', likely: 'Estimated', unknown: 'Unknown' }[actual.confidence]}
+                      : suggestion
+                        ? 'Suggested'
+                        : { high: 'Matched', likely: 'Estimated', unknown: 'Unknown' }[
+                            actual.confidence
+                          ]}
                   </span>
                 </small>
               </div>
@@ -189,6 +224,34 @@ function Popup() {
               </p>
             )}
             {tab.amountInvalidated && <p className="notice">Total changed. Check the amount again.</p>}
+            {review && (
+              <div className="notice merchant-review">
+                {reviewMessages[review.kind]}
+                <div className="row">
+                  {suggestion && (
+                    <button
+                      className="link"
+                      onClick={() => update({ category: suggestion, prepaid: undefined })}
+                    >
+                      Use {labels[suggestion]}
+                    </button>
+                  )}
+                  <button
+                    className="link"
+                    onClick={() => {
+                      setEditing(true)
+                      requestAnimationFrame(() => document.getElementById('checkout-category')?.focus())
+                    }}
+                  >
+                    {suggestion
+                      ? 'Choose another'
+                      : actual.confidence === 'unknown'
+                        ? 'Choose category'
+                        : 'Change category'}
+                  </button>
+                </div>
+              </div>
+            )}
             <Ranking result={result} wallet={profile.wallet} catalog={cards} />
             <div id="checkout-tools">
               <div className="row spread tools">
@@ -219,11 +282,19 @@ function Popup() {
                 <label>
                   Category
                   <select
+                    id="checkout-category"
                     aria-label="Category"
-                    value={actual.category}
-                    onChange={(e) => update({ category: e.target.value as Category })}
+                    value={actual.confidence === 'unknown' ? '' : actual.category}
+                    onChange={(e) =>
+                      update({ category: e.target.value as Category, prepaid: undefined })
+                    }
                   >
-                    {categories.map((c) => (
+                    {actual.confidence === 'unknown' && (
+                      <option value="" disabled>
+                        Choose category
+                      </option>
+                    )}
+                    {categoryOptions(actual.category).map((c) => (
                       <option value={c} key={c}>
                         {labels[c]}
                       </option>
@@ -233,16 +304,23 @@ function Popup() {
                 <label className="row">
                   <input
                     type="checkbox"
-                    checked={profile.overrides[tab.key] === actual.category}
-                    disabled={tab.hosted && actual.merchant === 'unknown'}
+                    checked={saved === actual.category}
+                    disabled={
+                      !rememberKey ||
+                      actual.confidence === 'unknown' ||
+                      (tab.hosted && actual.merchant === 'unknown')
+                    }
                     onChange={(e) => {
+                      if (!rememberKey) return
                       const overrides = { ...profile.overrides }
-                      if (e.target.checked) overrides[tab.key] = actual.category
-                      else delete overrides[tab.key]
+                      if (e.target.checked) overrides[rememberKey] = actual.category
+                      else delete overrides[rememberKey]
                       void save({ overrides })
                     }}
                   />
-                  Remember for this merchant
+                  {rememberKey && rememberKey !== tab.key
+                    ? 'Remember for this service'
+                    : 'Remember for this merchant'}
                 </label>
                 <label>
                   Payment method
@@ -258,16 +336,38 @@ function Popup() {
                     ))}
                   </select>
                 </label>
-                {actual.portal === 'amex-travel' && actual.category === 'hotel' && (
-                  <label className="row">
-                    <input
-                      type="checkbox"
-                      checked={!!actual.prepaid}
-                      onChange={(e) => update({ prepaid: e.target.checked })}
-                    />
-                    Prepaid hotel booking
-                  </label>
-                )}
+                <label>
+                  Payment channel
+                  <select
+                    aria-label="Payment channel"
+                    value={tab.edits.online === undefined ? '' : String(tab.edits.online)}
+                    onChange={(e) =>
+                      update({ online: e.target.value === '' ? undefined : e.target.value === 'true' })
+                    }
+                  >
+                    <option value="">
+                      Automatic ·{' '}
+                      {onlinePayment({ category: actual.category, online: tab.purchase.online })
+                        ? 'online'
+                        : 'unconfirmed'}
+                    </option>
+                    <option value="true">Pay online</option>
+                    <option value="false">Pay in person</option>
+                  </select>
+                </label>
+                {actual.portal === 'amex-travel' &&
+                  ['hotel', 'car-rental', 'cruise', 'vacation-rental'].includes(actual.category) && (
+                    <label className="row">
+                      <input
+                        type="checkbox"
+                        checked={!!actual.prepaid}
+                        onChange={(e) => update({ prepaid: e.target.checked })}
+                      />
+                      {actual.category === 'vacation-rental'
+                        ? 'Prepaid Airbnb with linked account'
+                        : 'Prepaid booking'}
+                    </label>
+                  )}
                 <label>
                   Merchant location
                   <select

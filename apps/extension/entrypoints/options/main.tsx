@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Check, CirclePlay, Info, WalletCards } from 'lucide-react'
-import { cards } from '@router/catalog'
+import { cards, catalogVersion } from '@router/catalog'
 import type { Card } from '@router/contracts'
 import { WalletSettings } from './WalletSettings'
 import { Brand } from '../../ui/common'
@@ -306,7 +306,10 @@ function Options() {
         <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
           CC BY 4.0
         </a>
-        ), with issuer corrections. Reviewed December 25, 2026. Estimates only.
+        ), with issuer corrections. Catalog {catalogVersion}. Estimates only.{' '}
+        <a href="licenses/NOTICE.txt" target="_blank" rel="noreferrer">
+          Overture Maps data and licenses
+        </a>
       </footer>
     </main>
   )

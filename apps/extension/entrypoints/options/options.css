@@ -405,6 +405,9 @@ footer a {
   background: var(--raised);
   border-radius: 9px;
 }
+.cycle-spend .pair {
+  align-items: end;
+}
 .cycle-spend label {
   margin: 0 0 5px;
 }

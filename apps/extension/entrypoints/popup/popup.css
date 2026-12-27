@@ -84,6 +84,16 @@
 .popup .notice {
   font-size: 12px;
 }
+.merchant-review .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 5px;
+}
+.merchant-review .link {
+  font-size: 12px;
+  text-align: left;
+}
 #checkout-tools {
   border-top: 1px solid var(--line);
   margin-top: 3px;

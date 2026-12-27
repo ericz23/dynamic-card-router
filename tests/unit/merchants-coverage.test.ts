@@ -84,26 +84,30 @@ describe('M3 merchant identity coverage', () => {
 
 describe('service rules and exact host boundaries', () => {
   it.each([
-    ['www.amazon.com/', 'amazon', 'online-retail'],
+    ['www.amazon.com/', 'amazon', 'retail'],
     ['www.amazon.com/gp/video/detail/abc', 'prime-video', 'streaming'],
-    ['www.amazon.com/gp/video-other', 'amazon', 'online-retail'],
-    ['www.amazon.com/?return=/gp/video', 'amazon', 'online-retail'],
+    ['www.amazon.com/gp/video-other', 'amazon', 'retail'],
+    ['www.amazon.com/?return=/gp/video', 'amazon', 'retail'],
     ['music.amazon.com/', 'amazon-music', 'streaming'],
-    ['www.apple.com/shop', 'apple', 'online-retail'],
-    ['secure4.store.apple.com/checkout', 'apple', 'online-retail'],
+    ['www.apple.com/shop', 'apple', 'retail'],
+    ['secure4.store.apple.com/checkout', 'apple', 'retail'],
     ['www.apple.com/apple-music/', 'apple-music', 'streaming'],
     ['tv.apple.com/us', 'apple-tv', 'streaming'],
     ['www.youtube.com/premium', 'youtube-premium', 'streaming'],
-    ['www.uber.com/us/en/ride/', 'uber', 'transit'],
+    ['www.uber.com/us/en/ride/', 'uber', 'rideshare'],
     ['www.ubereats.com/', 'uber-eats', 'delivery'],
-    ['www.fandango.com/', 'fandango', 'entertainment'],
+    ['www.fandango.com/', 'fandango', 'cinema'],
     ['athome.fandango.com/', 'vudu', 'streaming'],
-    ['oldnavy.gap.com/', 'old-navy', 'online-retail'],
+    ['oldnavy.gap.com/', 'old-navy', 'retail'],
     ['www.jal.co.jp/us/en/', 'japan-airlines', 'airfare'],
     ['www.ana.co.jp/en/us/', 'ana', 'airfare'],
     ['www.booking.com/hotel/us/', 'booking', 'hotel'],
-    ['www.expedia.com/flights/hotels', 'expedia', 'travel'],
+    ['www.expedia.com/flights/hotels', 'expedia', 'travel-agency'],
     ['www.expedia.com/#/hotels', 'expedia', 'hotel'],
+    ['www.expedia.com/cruises/checkout', 'expedia', 'cruise'],
+    ['www.expedia.com/hotels/activities', 'expedia', 'travel-agency'],
+    ['www.expedia.com/search?q=/tours/', 'expedia', 'travel-agency'],
+    ['www.expedia.com/vacation-rental-insurance', 'expedia', 'travel-agency'],
   ])('resolves %s', (host, id, category) => {
     expect(observe('https://' + host, browsing)?.merchant).toMatchObject({ id, category })
   })
@@ -113,7 +117,11 @@ describe('service rules and exact host boundaries', () => {
     ['www.americanexpress.com/en-us/travel/book-flights/index.html', 'amex-travel', 'airfare'],
     ['consumer-travel.americanexpress.com/en-us/travel/hotels', 'amex-travel', 'hotel'],
     ['capitalonetravel.com/cars', 'capital-one-travel', 'car-rental'],
-    ['entertainment.capitalone.com/', 'capital-one-entertainment', 'entertainment'],
+    ['capitalonetravel.com/vacation-rentals', 'capital-one-travel', 'vacation-rental'],
+    ['www.cititravel.com/attractions', 'citi-travel', 'attraction'],
+    ['travel.chase.com/activities', 'chase-travel', 'activities'],
+    ['www.americanexpress.com/en-us/travel/cruises', 'amex-travel', 'cruise'],
+    ['entertainment.capitalone.com/', 'capital-one-entertainment', 'live-entertainment'],
     ['www.cititravel.com/air', 'citi-travel', 'airfare'],
   ])('recognizes a public shopping portal at %s', (host, id, category) => {
     expect(observe('https://' + host, browsing)?.merchant).toMatchObject({ id, portal: id, category })

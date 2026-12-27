@@ -253,15 +253,14 @@ function readTotal(doc: Document): Total | undefined {
   return result
 }
 
-export function checkoutSignals(doc: Document, knownRoute: boolean) {
+export function checkoutSignals(doc: Document, paymentRoute: boolean) {
   const hasSummary = hasLabel(doc, heading, summary)
   const hasAction = hasLabel(doc, button, action)
   const frame = hasPaymentFrame(doc)
-  const total = knownRoute || hasSummary || hasAction || frame ? readTotal(doc) : undefined
-  const checkout = knownRoute
-    ? !!(hasSummary || hasAction || frame || total)
-    : !!((hasAction || frame) && (hasSummary || total || (frame && hasAction)))
+  const total = paymentRoute || hasSummary || hasAction || frame ? readTotal(doc) : undefined
+  const checkout = !!((hasAction || frame) && (hasSummary || total || (frame && hasAction)))
   const shopping =
     checkout || frame || hasSummary || hasLabel(doc, button, /^add to (?:cart|bag|basket)$/i)
-  return { shopping, checkout, total: checkout ? total : undefined }
+  const routeCheckout = paymentRoute && !!(hasSummary || hasAction || frame || total)
+  return { shopping, checkout, routeCheckout, total: checkout || routeCheckout ? total : undefined }
 }
