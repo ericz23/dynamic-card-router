@@ -845,13 +845,36 @@ test('drag, keyboard and move controls save wallet order and break exact checkou
   // Cross the first row's midpoint while the lower handle owns pointer capture.
   const from = (await reserve.boundingBox())!
   const to = (await preferred.boundingBox())!
+  const lower = from.y + from.height / 2
+  const upper = to.y + 4 // Off-center so the dragged card still has to settle on release.
+  const moveTo = (y: number) => wallet.mouse.move(from.x + from.width / 2, y, { steps: 8 })
+  const expectSlot = (handle: typeof reserve, y: number) =>
+    expect.poll(() => handle.evaluate((el) => el.getBoundingClientRect().top)).toBeCloseTo(y, 0)
+  const savedOrder = () =>
+    worker.evaluate(async () =>
+      ((await chrome.storage.local.get('profile')).profile as Profile).wallet.map((a) => a.id),
+    )
+  const before = await savedOrder()
   for (const cancel of [true, false]) {
-    await wallet.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+    await moveTo(lower)
     await wallet.mouse.down()
-    await wallet.mouse.move(to.x + to.width / 2, to.y + 4, { steps: 10 })
-    if (cancel) await wallet.keyboard.press('Escape')
+    await moveTo(upper)
+    // Preferred should fill the old slot before release, then follow a change in direction.
+    await expectSlot(preferred, from.y)
+    expect(await savedOrder()).toEqual(before)
+    if (cancel) {
+      await wallet.screenshot({ path: info.outputPath('synthetic', 'wallet-drag.png') })
+      await moveTo(lower)
+      await expectSlot(preferred, to.y)
+      await moveTo(upper)
+      await expectSlot(preferred, from.y)
+      await wallet.keyboard.press('Escape')
+    }
     await wallet.mouse.up()
     await expect(names).toContainText(cancel ? initial : reversed)
+    await expectSlot(preferred, cancel ? to.y : from.y)
+    await expectSlot(reserve, cancel ? from.y : to.y)
+    await expect.poll(savedOrder).toEqual(cancel ? before : [...before].reverse())
     await expect(wallet.locator('.account[open]')).toHaveCount(0)
   }
   await expect.poll(badge).toMatchObject({ text: 'CSR' })
@@ -883,6 +906,14 @@ test('drag, keyboard and move controls save wallet order and break exact checkou
   // The higher-earning card still wins even in second place.
   await store.goto(delta)
   await expect.poll(() => badgeFor(worker, 'www.delta.com')).toMatchObject({ text: 'CSR' })
+
+  // A tall, expanded row only needs to cross the shorter neighbor's midpoint.
+  await wallet.bringToFront()
+  await wallet.locator('.account > summary').nth(1).click()
+  await reserve.dragTo(preferred)
+  await expect(names).toContainText(reversed)
+  await expect(wallet.locator('.account[open]')).toContainText('Sapphire Reserve')
+  await expect.poll(savedOrder).toEqual([...before].reverse())
 })
 
 test('quick removal targets one account, restores its settings and position, then expires', async ({
