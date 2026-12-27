@@ -1413,6 +1413,12 @@ test('an owned product needs an explicit second account action in the catalog', 
   extension,
 }, info) => {
   const wallet = await setupWallet(extension, [])
+  const session = await extension.context.newCDPSession(wallet)
+  const deprecations: string[] = []
+  session.on('Log.entryAdded', ({ entry }) => {
+    if (entry.source === 'deprecation') deprecations.push(entry.text)
+  })
+  await session.send('Log.enable')
   await wallet.setViewportSize({ width: 390, height: 680 })
   await openCatalog(wallet)
   await wallet.getByLabel('Search cards').fill('Sapphire')
@@ -1447,6 +1453,7 @@ test('an owned product needs an explicit second account action in the catalog', 
   await wallet.reload()
   await expect(wallet.locator('details.account')).toHaveCount(2)
   await expect(wallet.locator('.arrange').nth(1)).toContainText('CSP2')
+  expect(deprecations.join('\n')).not.toContain('position-visibility')
 })
 
 test('catalog filters by issuer and search without changing the wallet or its settings', async ({
