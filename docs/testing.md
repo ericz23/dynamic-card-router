@@ -42,6 +42,7 @@ The standard tests use local data and intercept merchant traffic. They never req
 | Offline demo | Choose the right winner in all three modes, switch winners at the spending cap and keep a dismissed suggestion hidden. |
 | Simulated checkout | Detect a total change from $120 to $300, show one suggestion, set the Prime Visa badge and keep the synthetic payment-field marker out of local and session storage. |
 | Wallet and popup | Add cards through the UI, reload saved preferences, check estimates and muting, switch the Nike recommendation with Apple Pay, keep Amazon's badge independent and clear the Nike suggestion on sign-in. |
+| Card catalog | Reopen the catalog with empty search and all issuers. Clicking **In wallet** leaves the wallet unchanged. Open the card’s options with the keyboard, dismiss with Escape, then use **Add another account** and verify that both accounts survive a reload. |
 | Settings | Check that rewards, checkout and privacy controls share a page. Cancel a reset without losing cards, then confirm it in the synthetic profile. |
 | Wallet save feedback | Check that card confirmations expire independently of pending settings. Scroll to both ends at desktop and narrow widths. Test validation, Discard and Save settings while the edited inputs are offscreen. |
 | Sapphire cards | Search for CSR and Chase Sapphire Reserve, add it alongside Preferred, then compare their estimates and badges on simulated Delta, Chase Travel and Expedia pages. |

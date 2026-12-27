@@ -129,16 +129,9 @@ function Options() {
       return false
     }
   }
-  function add(card: Card) {
+  function add(card: Card, another: boolean) {
     if (full) return
-    const id = crypto.randomUUID()
-    const count = wallet.filter((a) => a.cardId === card.id).length
-    change({
-      wallet: [
-        ...wallet,
-        { id, cardId: card.id, alias: count ? card.alias.slice(0, 3) + (count + 1) : undefined },
-      ],
-    })
+    change({ kind: 'add', accountId: crypto.randomUUID(), cardId: card.id, another })
   }
   const badges = wallet.map((a) => a.alias || catalog.find((card) => card.id === a.cardId)?.alias)
   const confirmation = status && (

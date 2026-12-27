@@ -106,7 +106,7 @@ async function handle(raw: unknown, sender: chrome.runtime.MessageSender): Promi
     const tab = id === undefined ? undefined : await readTab(id)
     if (msg.type === 'get') return { ok: true, info: quote(profile, tab) }
     // Apply row actions inside the worker's write queue so a stale wallet tab
-    // cannot undo another tab's edits when reordering or restoring one account.
+    // cannot undo another tab's edits when adding, reordering or restoring an account.
     const action = msg.type === 'walletAction'
       ? applyWalletAction(profile, WalletActionSchema.parse(msg.action))
       : undefined
@@ -120,9 +120,11 @@ async function handle(raw: unknown, sender: chrome.runtime.MessageSender): Promi
         await chrome.storage.local.remove(['theme', 'atlasColumns'])
         theme = 'dark'
       }
-      await chrome.storage.local.set({ profile: next })
-      cached = next
+      // Initialize new accounts' reward periods before persisting. Reads and Undo
+      // must see exactly the profile that the caller received after adding a card.
       const current = currentProfile(next, cards)
+      await chrome.storage.local.set({ profile: current })
+      cached = current
       await refreshTabs(current)
       if (msg.type === 'reset') await chrome.storage.session.clear()
       const info = quote(current, tab)

@@ -1,3 +1,4 @@
+import { cards } from '@router/catalog'
 import { AccountSchema } from '@router/contracts'
 import { z } from 'zod'
 import { updateCustom } from './custom'
@@ -10,6 +11,12 @@ const removedAccount = z.strictObject({
   stamps: z.record(z.string().min(1).max(255), z.string()).optional(),
 })
 export const WalletActionSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('add'),
+    accountId,
+    cardId: AccountSchema.shape.cardId,
+    another: z.boolean(),
+  }),
   z.strictObject({ kind: z.literal('move'), accountId, targetId: accountId }),
   z.strictObject({ kind: z.literal('remove'), accountId }),
   z.strictObject({ kind: z.literal('restore'), entry: removedAccount }),
@@ -23,6 +30,28 @@ export function applyWalletAction(
   action: WalletAction,
 ): { profile: Profile; removed?: RemovedAccount } {
   const wallet = [...profile.wallet]
+  if (action.kind === 'add') {
+    const card = cards.find((c) => c.id === action.cardId)
+    if (!card) throw Error('Unknown catalog card.')
+    // The worker may already have processed an Add from another tab or a rapid click.
+    const owned = wallet.some((a) => a.cardId === card.id)
+    if ((owned && !action.another) || wallet.some((a) => a.id === action.accountId)) return { profile }
+    if (wallet.length >= 60) throw Error('Wallet full.')
+    let alias: string | undefined
+    if (owned) {
+      const catalog = [...cards, ...(profile.custom ?? [])]
+      const taken = new Set(wallet.map((a) =>
+        (a.alias ?? catalog.find((c) => c.id === a.cardId)?.alias)?.toUpperCase(),
+      ))
+      // Removing one account can leave a gap in the numbered badges.
+      for (let n = 2; !alias; n++) {
+        const badge = card.alias.slice(0, 4 - String(n).length) + n
+        if (!taken.has(badge.toUpperCase())) alias = badge
+      }
+    }
+    wallet.push({ id: action.accountId, cardId: card.id, alias })
+    return { profile: { ...profile, wallet } }
+  }
   if (action.kind === 'restore') {
     const { account, index, stamps } = action.entry
     if (wallet.length >= 60) throw Error('Wallet full.')

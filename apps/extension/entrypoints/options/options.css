@@ -140,10 +140,50 @@ summary::-webkit-details-marker {
   min-height: 34px;
   justify-content: center;
 }
-.added {
-  background: transparent;
-  border: 1px solid var(--line);
+.in-wallet {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--accent);
+}
+.account-options {
   color: var(--mute);
+}
+.catalog:has(:popover-open) .account-options {
+  color: var(--ink);
+  background: var(--raised);
+}
+.account-menu {
+  padding: 5px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  border-radius: 14px;
+}
+/* Native popovers clear the scrollable results and center on older Chrome versions. */
+@supports (position-area: bottom span-left) {
+  .account-menu {
+    inset: auto;
+    position-area: bottom span-left;
+    position-try-fallbacks: flip-block;
+    position-visibility: anchors-visible;
+    margin: 5px 0;
+    justify-self: end;
+  }
+}
+.account-menu button {
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 9px;
+  padding: 10px 12px;
+  outline-offset: 0;
+}
+.account-menu button:hover {
+  background: var(--raised);
 }
 .empty {
   padding: 20px 12px;
