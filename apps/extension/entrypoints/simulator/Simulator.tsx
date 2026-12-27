@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CircleCheck, CircleHelp, LockKeyhole, RotateCcw, Wallet } from 'lucide-react'
-import type { Card, Category, Method } from '@router/contracts'
+import type { Card, Category } from '@router/contracts'
 import { categoryOptions, labels, methodNames, type Profile } from '../../lib/state'
-import { example, simulate, type Scenario } from '../../lib/simulator'
+import {
+  example, hasPaymentMethodRewards, simulate, simulationMethods, type Scenario,
+} from '../../lib/simulator'
 import { titles } from '../../ui/common'
 import { Ranking } from '../../ui/Ranking'
 import { MerchantSearch } from './MerchantSearch'
@@ -39,6 +41,14 @@ export function Simulator({ profile, catalog }: Props) {
 
 function Purchase({ profile, catalog }: Props) {
   const [draft, setDraft] = useState(example)
+  const showMethod = hasPaymentMethodRewards(profile.wallet, catalog)
+
+  // A card can be paused or removed from a separate wallet tab.
+  useEffect(() => {
+    if (!showMethod && draft.method !== 'direct') {
+      setDraft((current) => ({ ...current, method: 'direct' }))
+    }
+  }, [showMethod, draft.method])
 
   const {
     merchant, key, suggestions, ambiguous, review, amountCents, saved, effective, canPrepay, result,
@@ -118,17 +128,19 @@ function Purchase({ profile, catalog }: Props) {
                 />
               </span>
             </label>
-            <label>
-              Payment method
-              <select
-                value={method}
-                onChange={(e) => change({ method: e.target.value as Method })}
-              >
-                {Object.entries(methodNames).map(([id, name]) => (
-                  <option key={id} value={id}>{name}</option>
-                ))}
-              </select>
-            </label>
+            {showMethod && (
+              <label>
+                Payment method
+                <select
+                  value={method}
+                  onChange={(e) => change({ method: e.target.value as Scenario['method'] })}
+                >
+                  {simulationMethods.map((id) => (
+                    <option key={id} value={id}>{methodNames[id]}</option>
+                  ))}
+                </select>
+              </label>
+            )}
           </div>
           {invalid && (
             <small id="amount-error" className="danger">

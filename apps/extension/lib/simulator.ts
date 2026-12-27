@@ -1,13 +1,23 @@
-import type { Category, Method } from '@router/contracts'
+import { methods, type Card, type Category } from '@router/contracts'
 import { observeCheckout } from './checkout'
 import { quote } from './scoring'
 import { findMerchant, unknown } from './simulatorMerchants'
 import { savedCategory, toCents, type Profile } from './state'
 
+// Unknown is a checkout detection state, not a way to pay.
+export const simulationMethods = methods.filter((method) => method !== 'unknown')
+
+export function hasPaymentMethodRewards(wallet: Profile['wallet'], catalog: Card[]) {
+  return catalog.some((card) =>
+    card.rules.some((rule) => rule.methods?.length) &&
+    wallet.some((account) => !account.disabled && account.cardId === card.id),
+  )
+}
+
 export type Scenario = {
   store: string
   amount: string
-  method: Method
+  method: (typeof simulationMethods)[number]
   category?: Category
   country?: 'US' | 'ZZ'
   online?: boolean
