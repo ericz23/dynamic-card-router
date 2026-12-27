@@ -17,6 +17,32 @@ function sample() {
 }
 
 describe('wallet actions', () => {
+  const add = { kind: 'add', accountId: 'new', cardId: preferred.cardId, another: false } as const
+
+  it('treats Add as a first account only, including a stale request with a fresh ID', () => {
+    const first = applyWalletAction(emptyProfile(), add).profile
+    expect(first.wallet).toEqual([{ id: 'new', cardId: preferred.cardId }])
+    const latest = { ...first, overlays: false, wallet: [...first.wallet, reserve] }
+    expect(applyWalletAction(latest, { ...add, accountId: 'retry' }).profile).toEqual(latest)
+    expect(WalletActionSchema.safeParse({ ...add, another: undefined }).success).toBe(false)
+  })
+
+  it('only adds a second account on request, with a separate ID and an available badge', () => {
+    const extra = { ...add, another: true }
+    const next = applyWalletAction(sample(), extra).profile
+    expect(next.wallet.at(-1)).toEqual({ id: 'new', cardId: preferred.cardId, alias: 'CSP2' })
+    expect(applyWalletAction(next, extra).profile).toEqual(next)
+    const removed = applyWalletAction(next, { kind: 'remove', accountId: preferred.id }).profile
+    const again = applyWalletAction(removed, { ...extra, accountId: 'again' }).profile
+    expect(again.wallet.at(-1)?.alias).toBe('CSP3')
+  })
+
+  it('limits catalog additions to supported products and the wallet capacity', () => {
+    expect(() => applyWalletAction(sample(), { ...add, cardId: 'custom-invalid' })).toThrow()
+    const full = { ...sample(), wallet: Array.from({ length: 60 }, (_, i) => ({ ...preferred, id: String(i) })) }
+    expect(() => applyWalletAction(full, { ...add, another: true })).toThrow('Wallet full')
+  })
+
   it('moves only the selected account to the original target index in either direction', () => {
     const start = sample()
     const down = applyWalletAction(start, { kind: 'move', accountId: 'a', targetId: 'c' })

@@ -40,7 +40,9 @@ The toolbar popup shows the recommended card, estimated rewards and the next two
 
 ## Customize your wallet
 
-Open **Wallet** and select **Add card** to search by name, issuer or badge. Combine search with **All issuers** to narrow the catalog to one company. Choose **Done** when you finish adding cards. The filters clear when you close the catalog. Select a row under **My wallet** to review rates or edit a card. The [product images](docs/artwork.md) are bundled locally. Designs can differ from a particular physical card. Custom cards keep their illustrations. Use a badge alias to distinguish two accounts for one product.
+Open **Wallet** and select **Add card** to search by name, issuer or badge. Combine search with **All issuers** to narrow the catalog to one company. Select **Add** to put a card in your wallet. Cards you already have show **✓ In wallet**. For a second account, open **⋯** next to the status and choose **Add another account**. Topdeck assigns a separate badge, such as `CSP2`. Choose **Done** when you finish. The next time you open the catalog, search is blank and all issuers are shown.
+
+Select a row under **My wallet** to review rates or edit a card's badge. The [product images](docs/artwork.md) are bundled locally. Designs can differ from a particular physical card. Custom cards keep their illustrations.
 
 Drag the six-dot handle to the left of a card to move it. Press Escape to cancel. You can also click the handle for **Move up** and **Move down**, or focus it and use the arrow keys. Topdeck saves the order automatically. Earlier cards win exact ties at checkout.
 

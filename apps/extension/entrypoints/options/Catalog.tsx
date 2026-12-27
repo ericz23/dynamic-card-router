@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react'
-import { Check, Plus, Search } from 'lucide-react'
+import { useId, useRef, useState, type ReactNode } from 'react'
+import { Check, Ellipsis, Plus, Search } from 'lucide-react'
 import type { Card } from '@router/contracts'
 import { cards } from '@router/catalog'
 import { CardArt } from '../../ui/CardArt'
@@ -7,11 +7,56 @@ import { WalletDialog } from './WalletDialog'
 
 const issuers = [...new Set(cards.map((card) => card.issuer))].sort((a, b) => a.localeCompare(b))
 
+function AccountOptions({ card, full, add }: { card: Card; full: boolean; add: () => void }) {
+  const id = useId()
+  const trigger = useRef<HTMLButtonElement>(null)
+  const action = useRef<HTMLButtonElement>(null)
+  return (
+    <>
+      <span className="in-wallet"><Check size={15} aria-hidden /> In wallet</span>
+      <button
+        ref={trigger}
+        className="icon account-options"
+        aria-label={'More options for ' + card.name}
+        title={full ? 'Wallet full' : 'More options'}
+        disabled={full}
+        popoverTarget={id}
+      >
+        <Ellipsis size={19} aria-hidden />
+      </button>
+      <div
+        id={id}
+        className="account-menu"
+        popover="auto"
+        onToggle={(e) => {
+          if (e.newState === 'open') action.current?.focus({ preventScroll: true })
+        }}
+      >
+        <button
+          ref={action}
+          disabled={full}
+          popoverTarget={id}
+          popoverTargetAction="hide"
+          onKeyDown={(e) => {
+            if (e.repeat && e.key === 'Enter') e.preventDefault()
+          }}
+          onClick={() => {
+            trigger.current?.focus({ preventScroll: true })
+            add()
+          }}
+        >
+          <Plus size={16} aria-hidden /> Add another account
+        </button>
+      </div>
+    </>
+  )
+}
+
 export function Catalog({ mine, full, status, add, custom, close }: {
   mine: Card[]
   full: boolean
   status: ReactNode
-  add: (c: Card) => void
+  add: (c: Card, another: boolean) => void
   custom: () => void
   close: () => void
 }) {
@@ -48,6 +93,7 @@ export function Catalog({ mine, full, status, add, custom, close }: {
         </div>
         <select
           aria-label="Filter by issuer"
+          autoComplete="off"
           value={issuer}
           onChange={(e) => setIssuer(e.target.value)}
         >
@@ -64,7 +110,7 @@ export function Catalog({ mine, full, status, add, custom, close }: {
         aria-label="Card results"
       >
         {visible.map((c) => {
-          const added = mine.includes(c)
+          const added = mine.some((card) => card.id === c.id)
           return (
             <div key={c.id} className="catalog row">
               <CardArt card={c} mini />
@@ -74,25 +120,18 @@ export function Catalog({ mine, full, status, add, custom, close }: {
                   {c.issuer} · {c.network}
                 </small>
               </span>
-              <button
-                aria-label={(added ? 'Add another ' : 'Add ') + c.name}
-                disabled={full}
-                onClick={() => add(c)}
-                className={'add ' + (added ? 'added' : '')}
-                title={
-                  added ? 'Already in wallet. Click to add another account.' : 'Add to wallet'
-                }
-              >
-                {added ? (
-                  <>
-                    <Check size={14} /> Added
-                  </>
-                ) : (
-                  <>
-                    <Plus size={14} /> Add
-                  </>
-                )}
-              </button>
+              {added ? (
+                <AccountOptions card={c} full={full} add={() => add(c, true)} />
+              ) : (
+                <button
+                  aria-label={'Add ' + c.name}
+                  disabled={full}
+                  onClick={() => add(c, false)}
+                  className="add"
+                >
+                  <Plus size={14} aria-hidden /> Add
+                </button>
+              )}
             </div>
           )
         })}

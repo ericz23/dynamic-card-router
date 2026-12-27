@@ -859,7 +859,8 @@ test('quick removal targets one account, restores its settings and position, the
   const stored = () =>
     worker.evaluate(async () => (await chrome.storage.local.get('profile')).profile as Profile)
   await openCatalog(wallet)
-  await wallet.getByRole('button', { name: 'Add another Sapphire Reserve' }).click()
+  await wallet.getByRole('button', { name: 'More options for Sapphire Reserve' }).click()
+  await wallet.getByRole('button', { name: 'Add another account' }).click()
   await expect(cardConfirmation(wallet)).toBeVisible()
   await wallet.getByRole('button', { name: 'Add Apple Card', exact: true }).click()
   await expect.poll(async () => (await stored()).wallet.length).toBe(3)
@@ -1019,6 +1020,46 @@ test('Atlas switches appearance across the wallet, popup, checkout and demo with
   expect(await stored()).toEqual(before)
 })
 
+test('an owned product needs an explicit second account action in the catalog', async ({
+  extension,
+}, info) => {
+  const wallet = await setupWallet(extension, [])
+  await wallet.setViewportSize({ width: 390, height: 680 })
+  await openCatalog(wallet)
+  await wallet.getByLabel('Search cards').fill('Sapphire')
+  const preferred = wallet.locator('.catalog').filter({ hasText: 'Sapphire Preferred' })
+  await preferred.getByRole('button', { name: 'Add Sapphire Preferred' }).click()
+  await expect(cardConfirmation(wallet)).toBeVisible()
+  const status = preferred.getByText('In wallet', { exact: true })
+  await expect(preferred.getByRole('button', { name: /^(Add|In wallet)/ })).toHaveCount(0)
+  await status.click()
+
+  const options = preferred.getByRole('button', { name: 'More options for Sapphire Preferred' })
+  const another = wallet.getByRole('button', { name: 'Add another account' })
+  await expect(another).toBeHidden()
+  await options.press('Enter')
+  await expect(another).toBeFocused()
+  await expect(another).toBeInViewport({ ratio: 1 })
+  await wallet.screenshot({ path: info.outputPath('synthetic', 'catalog-account-menu.png') })
+  await wallet.keyboard.press('Escape')
+  await expect(another).toBeHidden()
+  await expect(options).toBeFocused()
+  await closeCatalog(wallet)
+  await expect(wallet.locator('details.account')).toHaveCount(1)
+
+  await openCatalog(wallet)
+  await options.press('Enter')
+  await expect(another).toBeFocused()
+  await wallet.keyboard.press('Enter')
+  await expect(another).toBeHidden()
+  await expect(options).toBeFocused()
+  await expect(cardConfirmation(wallet)).toBeVisible()
+  await closeCatalog(wallet)
+  await wallet.reload()
+  await expect(wallet.locator('details.account')).toHaveCount(2)
+  await expect(wallet.locator('.arrange').nth(1)).toContainText('CSP2')
+})
+
 test('catalog filters by issuer and search without changing the wallet or its settings', async ({
   extension,
 }, info) => {
@@ -1040,6 +1081,12 @@ test('catalog filters by issuer and search without changing the wallet or its se
   await expect(wallet.getByText('2 of ' + count + ' US products')).toBeVisible()
   await expect(save).toBeHidden()
   await wallet.screenshot({ path: info.outputPath('synthetic', 'catalog-issuer.png'), fullPage: true })
+  await closeCatalog(wallet)
+  await openCatalog(wallet)
+  await expect(issuer).toHaveValue('')
+  await expect(search).toHaveValue('')
+  await expect(rows).toHaveCount(count)
+  await search.fill('sapphire')
   await issuer.selectOption({ label: 'American Express' })
   await expect(rows).toHaveCount(0)
   await wallet.getByRole('button', { name: 'Clear filters' }).click()
