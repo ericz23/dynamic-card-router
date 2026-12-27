@@ -1,4 +1,4 @@
-import { CardSchema, type Card } from '@router/contracts'
+import { CardSchema, type Card, type Category } from '@router/contracts'
 import source from '../../../data/opencard-v0.4.5.json'
 
 type Review = Pick<Card, 'name' | 'alias' | 'rules' | 'notes'> &
@@ -21,7 +21,7 @@ export function card(id: string, review: Review): Card {
     issuer: record.issuer,
     network: networks[record.network],
     source: record.source,
-    verified: '2026-12-25',
+    verified: '2026-12-26',
     base: record.base,
     feePct: record.fee,
     unit: 'cash',
@@ -34,6 +34,38 @@ export function card(id: string, review: Review): Card {
 
 export type CardFactory = typeof card
 
+// Issuers can recognize the same business under different programs.
+// Make shared rules explicit where the products use the same definitions.
+export const commuting: Category[] = ['transit', 'rail', 'ferry', 'rideshare', 'parking', 'tolls']
+export const chaseTravelTypes: Category[] = [
+  'airfare',
+  'hotel',
+  'car-rental',
+  'travel',
+  'cruise',
+  'campground',
+  'travel-agency',
+  'timeshare',
+  ...commuting,
+]
+export const chaseBookings: Category[] = [
+  'travel',
+  'travel-agency',
+  'airfare',
+  'hotel',
+  'car-rental',
+  'cruise',
+  'activities',
+  'attraction',
+]
+export const entertainment: Category[] = [
+  'entertainment',
+  'cinema',
+  'record-store',
+  'amusement-park',
+  'live-entertainment',
+  'attraction',
+]
 export const chaseStreaming = [
   'apple-music',
   'apple-tv',

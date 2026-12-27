@@ -1,5 +1,4 @@
-import type { Category } from '@router/contracts'
-import rules from './categories.json'
+import { categories as acceptedCategories, type Category } from '@router/contracts'
 
 export type Candidate = {
   domain: string
@@ -14,7 +13,7 @@ export type Candidate = {
 }
 
 export type Entry = [domain: string, name: string, category: Category]
-export const categories = new Set([...Object.keys(rules.basic), ...Object.keys(rules.primary), 'other'])
+export const categories = new Set(acceptedCategories)
 
 // Skip shared checkout, directory, social, franchise-hosting and short-link sites.
 // None of these identify a single seller, even if most tenants sell similar things.

@@ -1,6 +1,6 @@
-import type { Card, Category, Rule } from '@router/contracts'
+import type { Card, Rule } from '@router/contracts'
 import { directAirlines, directHotels, directCarRentals } from '@router/merchants'
-import { chaseStreaming, type CardFactory } from './factory'
+import { chaseStreaming, chaseTravelTypes as travel, commuting, type CardFactory } from './factory'
 
 // December 2026 US personal products. Count only incremental card earnings.
 // See docs/travel-cards.md for issuer sources, posting dates and exceptions.
@@ -12,7 +12,6 @@ const hilton = program('Hilton Honors', 0.5)
 const marriott = program('Marriott Bonvoy', 0.7)
 const united = program('United MileagePlus', 1, 'miles')
 const southwest = program('Southwest Rapid Rewards', 1)
-const travel: Category[] = ['airfare', 'hotel', 'car-rental', 'travel', 'transit']
 const superstores = ['target', 'walmart', 'costco', 'sams-club', 'bjs', 'amazon']
 const brands = {
   delta: 'Delta',
@@ -109,7 +108,7 @@ const transit: Rule = {
   id: 'transit',
   label: 'Local transit and commuting',
   rate: 2,
-  categories: ['transit'],
+  categories: commuting,
 }
 const unitedNote =
   'Shows the miles earned by paying with the card. United may award additional miles for flying.'
@@ -168,7 +167,16 @@ export function travelCards(card: CardFactory): Card[] {
           id: 'retail',
           label: 'online retail',
           rate: 4,
-          categories: ['online-retail'],
+          categories: [
+            'online-retail',
+            'retail',
+            'superstore',
+            'record-store',
+            'home-improvement',
+            'department-store',
+            'furniture',
+          ],
+          online: true,
           excludeMerchants: [
             'amazon',
             'ebay',
@@ -182,7 +190,8 @@ export function travelCards(card: CardFactory): Card[] {
             'aliexpress',
           ],
           methods: ['direct'],
-          notice: 'Assumes physical merchandise sold and paid for online directly with a retailer.',
+          notice:
+            'Assumes physical merchandise paid for online directly with a retailer outside a marketplace.',
         }),
       ],
     }),
@@ -237,9 +246,20 @@ export function travelCards(card: CardFactory): Card[] {
       ...program('World of Hyatt', 1),
       name: 'World of Hyatt',
       alias: 'HYAT',
-      notes:
-        'Counts card points at participating Hyatt hotels. Introductory bonuses and gym memberships are omitted.',
-      rules: [hotel(4, 'hyatt'), airline(2), dining(2), transit],
+      notes: 'Counts card points at participating Hyatt hotels. Introductory bonuses are omitted.',
+      rules: [
+        hotel(4, 'hyatt'),
+        airline(2),
+        dining(2),
+        transit,
+        {
+          id: 'fitness',
+          label: 'Fitness club and gym memberships',
+          rate: 2,
+          categories: ['fitness'],
+          notice: 'Assumes a qualifying club membership. Personal training and equipment are excluded.',
+        },
+      ],
     }),
     card('chase-ihg-premier', {
       ...program('IHG One Rewards', 0.5),

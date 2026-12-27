@@ -309,6 +309,70 @@ test('Chrome enables Card Router and the saved wallet drives the popup across ta
   console.log('QA Sign-in cleared recommendation and badge')
 })
 
+test('issuer buckets, category corrections and online payment drive different rewards', async ({
+  extension,
+}, info) => {
+  const { context } = extension
+  const wallet = await setupWallet(extension, [
+    'Customized Cash Rewards',
+    'Citi Custom Cash',
+    'Active Cash',
+  ])
+  const edit = (name: string) =>
+    wallet.locator('details.account summary').filter({ hasText: name }).first().click()
+  const saved = () => expect(wallet.getByRole('status')).toHaveText('Saved locally')
+  await edit('Customized Cash Rewards')
+  const selection = wallet.getByLabel('Category selected with issuer')
+  await expect(selection.locator('option')).toHaveCount(7) // six choices and one unset
+  await selection.selectOption('online-retail')
+  await saved()
+  await edit('Citi Custom Cash')
+  await wallet.locator('.cycle-spend summary').click()
+  await expect(wallet.locator('.cycle-spend input')).toHaveCount(10)
+  const transit = wallet.getByLabel('Select transit ($)')
+  await transit.fill('80')
+  await transit.blur()
+  await saved()
+  await wallet.screenshot({ path: info.outputPath('synthetic', 'category-wallet.png'), fullPage: true })
+  await wallet.reload()
+  await edit('Customized Cash Rewards')
+  await expect(selection).toHaveValue('online-retail')
+  await edit('Citi Custom Cash')
+  await wallet.locator('.cycle-spend summary').click()
+  await expect(transit).toHaveValue('80')
+
+  const shop = await context.newPage()
+  const url = 'https://demo-shop.example.com/checkout'
+  await shop.route(url, (route) => route.fulfill({ contentType: 'text/html', body: merchantPage }))
+  await shop.goto(url)
+  await expect(shop.locator('[data-card-router]')).toBeVisible()
+  const popup = await popupFor(extension, shop)
+  const winner = popup.getByTestId('winner')
+  const category = popup.getByLabel('Category', { exact: true })
+  await popup.getByText('Correct checkout details').click()
+  await expect(category).toHaveValue('')
+  await expect(popup.getByLabel('Remember for this merchant')).toBeDisabled()
+  await category.selectOption('furniture')
+  await expect(category.locator('option')).toHaveCount(50)
+  await expect(winner).toHaveText('Customized Cash Rewards')
+  await expect(popup.locator('.reward strong')).toHaveText('$3.60')
+  await popup.getByLabel('Payment channel').selectOption('false')
+  await expect(winner).toHaveText('Active Cash')
+  await popup.getByLabel('Payment channel').selectOption('true')
+  await expect(winner).toHaveText('Customized Cash Rewards')
+  await category.selectOption('fitness')
+  await expect(winner).toHaveText('Citi Custom Cash')
+  // $120 at 1% plus the 4% increment on the $40 that exceeds prior transit spend.
+  await expect(popup.locator('.reward strong')).toHaveText('$2.80')
+  await popup.locator('.popup').screenshot({ path: info.outputPath('synthetic', 'category-popup.png') })
+  await category.selectOption('other')
+  await expect(popup.locator('.merchant small')).toHaveText('Other · Corrected')
+  await expect(winner).toHaveText('Active Cash')
+  await popup.getByRole('button', { name: 'Reset temporary edits' }).click()
+  await expect(category).toHaveValue('')
+  await expect(popup.getByLabel('Payment channel')).toHaveValue('')
+})
+
 test('Overture estimates stay provisional and yield to a saved site correction', async ({
   extension,
 }, info) => {
@@ -376,7 +440,7 @@ test('Overture estimates stay provisional and yield to a saved site correction',
   await store.goto(lookalike)
   await expect(suggestion).toBeVisible()
   const unknown = await popupFor(extension, store)
-  await expect(unknown.locator('.merchant small')).toHaveText('Other · Unknown')
+  await expect(unknown.locator('.merchant small')).toHaveText('Unclassified · Unknown')
 })
 
 test('Sapphire Reserve and Preferred rank differently by travel booking channel', async ({
@@ -570,6 +634,7 @@ test('custom card validates, drives a checkout and leaves the existing wallet in
   await dialog.getByLabel(/Your value/).fill('1.25')
   const addCategory = dialog.getByRole('button', { name: 'Add category' })
   await addCategory.click()
+  await expect(dialog.getByLabel('Category 1', { exact: true }).locator('option')).toHaveCount(50)
   await dialog.getByLabel('Category 1', { exact: true }).selectOption('airfare')
   await wallet.setViewportSize({ width: 960, height: 540 })
   await addCategory.click()

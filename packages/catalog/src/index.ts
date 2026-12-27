@@ -1,14 +1,22 @@
 // Short US product names, reviewed eligibility predicates and corrections to
-// OpenCard DB v0.4.5 (CC BY 4.0). See docs/catalog.md for evidence and limits.
+// OpenCard DB v0.4.5 (CC BY 4.0). See docs/original-categories.md for sources.
 import type { Card, Rule, Category } from '@router/contracts'
-import { card, chaseStreaming as streaming } from './factory'
+import {
+  card,
+  chaseBookings,
+  chaseStreaming as streaming,
+  chaseTravelTypes,
+  commuting,
+  entertainment,
+} from './factory'
 import { directAirlines as airlines, directHotels } from '@router/merchants'
 import { everydayCards } from './everyday'
 import { travelCards } from './travel'
-export const catalogVersion = '2026-12-25.4'
+export const catalogVersion = '2026-12-26.1'
 
 const groceries: Category[] = ['grocery', 'online-grocery']
 const restaurants: Category[] = ['dining', 'delivery']
+const vacationBrands = ['airbnb', 'vrbo', 'plum-guide', 'homeaway', 'homestay', 'vacasa']
 const superstores = ['target', 'walmart', 'costco', 'sams-club', 'bjs']
 const annual = (group: string, dollars: number) => ({
   group,
@@ -29,6 +37,7 @@ const chaseTravel: Rule = {
   label: 'Chase Travel',
   rate: 5,
   portal: 'chase-travel',
+  categories: chaseBookings,
   priority: 20,
 }
 const chaseDining: Rule = {
@@ -43,7 +52,7 @@ const freedom: Rule[] = [
   { id: 'pharmacy', label: 'Drugstores', rate: 3, categories: ['drugstore'] },
 ]
 const primeStores = { merchants: ['amazon', 'whole-foods', 'prime-video'], countries: ['US'] }
-const primeTravel = { portal: 'chase-travel' }
+const primeTravel = { portal: 'chase-travel', categories: chaseBookings }
 
 const original: Card[] = [
   card('amex-gold', {
@@ -87,6 +96,7 @@ const original: Card[] = [
         rate: 3,
         categories: ['airfare'],
         merchants: airlines,
+        portal: null,
       },
       {
         id: 'portal-flight',
@@ -95,6 +105,32 @@ const original: Card[] = [
         categories: ['airfare'],
         portal: 'amex-travel',
         priority: 10,
+      },
+      {
+        id: 'prepaid-hotel',
+        label: 'Prepaid hotel through Amex Travel',
+        rate: 5,
+        categories: ['hotel'],
+        portal: 'amex-travel',
+        prepaid: true,
+      },
+      {
+        id: 'prepaid-car-cruise',
+        label: 'Car rental or cruise paid through Amex Travel',
+        rate: 2,
+        categories: ['car-rental', 'cruise'],
+        portal: 'amex-travel',
+        prepaid: true,
+      },
+      {
+        id: 'prepaid-airbnb',
+        label: 'Prepaid Airbnb through Amex Travel',
+        rate: 2,
+        categories: ['vacation-rental'],
+        portal: 'amex-travel',
+        merchants: ['airbnb', 'amex-travel'],
+        prepaid: true,
+        notice: 'Requires a linked Airbnb account and an eligible prepaid Airbnb stay.',
       },
     ],
   }),
@@ -115,11 +151,23 @@ const original: Card[] = [
       },
       {
         id: 'online',
-        label: 'U.S. online retail',
+        label: 'U.S. retail goods paid for online',
         rate: 3,
         countries: ['US'],
-        categories: ['online-retail'],
+        categories: [
+          'online-retail',
+          'retail',
+          'superstore',
+          'record-store',
+          'department-store',
+          'home-improvement',
+          'furniture',
+          'drugstore',
+          'wholesale',
+        ],
+        online: true,
         cap: annual('online', 6000),
+        notice: 'Assumes physical merchandise sold directly by the retailer and paid for online.',
       },
       {
         id: 'gas',
@@ -127,6 +175,7 @@ const original: Card[] = [
         rate: 3,
         countries: ['US'],
         categories: ['gas'],
+        excludeMerchants: superstores,
         cap: annual('gas', 6000),
       },
     ],
@@ -137,13 +186,19 @@ const original: Card[] = [
     notes:
       'Select Apple Pay only if you plan to use it. Entering a card number at most stores earns 1%.',
     rules: [
-      { id: 'apple', label: 'Apple purchases', rate: 3, merchants: ['apple'], priority: 20 },
+      {
+        id: 'apple',
+        label: 'Direct Apple purchases',
+        rate: 3,
+        merchants: ['apple', 'apple-music', 'apple-tv'],
+        priority: 20,
+      },
       {
         id: 'partners',
         label: 'Eligible Apple Pay partner',
         rate: 3,
         methods: ['apple-pay'],
-        merchants: ['nike', 'uber', 'uber-eats', 'walgreens'],
+        merchants: ['ace-hardware', 'nike', 'uber', 'uber-eats', 'walgreens'],
         countries: ['US'],
         priority: 10,
       },
@@ -168,10 +223,10 @@ const original: Card[] = [
       },
       {
         id: 'flights',
-        label: 'Capital One Travel flights',
+        label: 'Capital One Travel flights, vacation rentals and activities',
         rate: 5,
         portal: 'capital-one-travel',
-        categories: ['airfare'],
+        categories: ['airfare', 'vacation-rental', 'activities', 'attraction', 'amusement-park'],
       },
       {
         id: 'events',
@@ -209,7 +264,7 @@ const original: Card[] = [
         id: 'everyday',
         label: 'Gas, dining or local transit',
         rate: 2,
-        categories: [...restaurants, 'gas', 'transit'],
+        categories: [...restaurants, 'gas', ...commuting],
       },
     ],
   }),
@@ -263,15 +318,17 @@ const original: Card[] = [
     alias: 'CSP',
     ...ultimate,
     notes:
-      'The 5x travel rate requires eligible Chase Travel bookings. Direct flights generally earn 2x.',
+      '5x requires an eligible Chase Travel booking. Hotel costs covered by the annual credit earn no points.',
     rules: [
       chaseTravel,
       chaseDining,
       {
         id: 'online-grocery',
-        label: 'Online grocery',
+        label: 'Online grocery or meal kits',
         rate: 3,
-        categories: ['online-grocery'],
+        categories: [...groceries, 'meal-kit', 'specialty-food'],
+        notice: 'Specialty food orders require eligible grocery coding. Subscription fees are excluded.',
+        online: true,
         excludeMerchants: superstores,
       },
       {
@@ -281,12 +338,22 @@ const original: Card[] = [
         categories: ['streaming'],
         merchants: streaming,
       },
-      { id: 'gas', label: 'Gas stations', rate: 3, categories: ['gas'] },
+      { id: 'gas', label: 'Gas stations or EV charging', rate: 3, categories: ['gas', 'ev-charging'] },
+      {
+        id: 'vacation-homes',
+        label: 'Select vacation home brands',
+        rate: 3,
+        categories: ['vacation-rental'],
+        merchants: vacationBrands,
+        portal: null,
+        notice:
+          'Only direct charges by the eligible brand count. Property managers may bill separately.',
+      },
       {
         id: 'travel',
         label: 'Other eligible travel',
         rate: 2,
-        categories: ['airfare', 'hotel', 'car-rental', 'travel', 'transit'],
+        categories: chaseTravelTypes,
       },
     ],
   }),
@@ -327,16 +394,36 @@ const original: Card[] = [
       {
         ...q4,
         id: 'q426',
-        label: 'Q4 restaurants or entertainment',
+        label: 'Q4 U.S. restaurants, entertainment and utilities',
         rate: 5,
-        categories: [...restaurants, 'entertainment'],
+        countries: ['US'],
+        categories: ['dining', 'catering', ...entertainment, 'utilities'],
+        notice:
+          'Entertainment and utility exclusions apply, including third-party amusement park tickets.',
+      },
+      {
+        ...q4,
+        id: 'q426-service',
+        label: 'Q4 U.S. phone, internet and TV bills paid online',
+        rate: 5,
+        countries: ['US'],
+        categories: ['phone', 'internet', 'cable'],
+        online: true,
       },
       {
         ...q1,
         id: 'q127',
-        label: 'Q1 grocery stores',
+        label: 'Q1 U.S. grocery, home improvement and department stores',
         rate: 5,
-        categories: groceries,
+        countries: ['US'],
+        categories: [
+          ...groceries,
+          'bakery',
+          'specialty-food',
+          'home-improvement',
+          'furniture',
+          'department-store',
+        ],
         excludeMerchants: [...superstores, 'amazon'],
       },
     ],

@@ -1,4 +1,12 @@
-import type { Account, Card, Purchase, Rule } from '@router/contracts'
+import {
+  categoryLabels,
+  issuerBucket,
+  onlinePayment,
+  type Account,
+  type Card,
+  type Purchase,
+  type Rule,
+} from '@router/contracts'
 
 export type Tier = { start: number; rate: number; rules: Rule[] }
 type Match = { rule: Rule; start: number }
@@ -19,6 +27,8 @@ function matches(rule: Rule, p: Purchase, day: string) {
     (rule.portal === undefined || rule.portal === (p.portal ?? null)) &&
     (!rule.merchants || rule.merchants.includes(p.merchant)) &&
     !rule.excludeMerchants?.includes(p.merchant) &&
+    (rule.merchantsByCategory?.[p.category]?.includes(p.merchant) ?? true) &&
+    !rule.excludeMerchantsByCategory?.[p.category]?.includes(p.merchant) &&
     (!rule.categories || (p.confidence !== 'unknown' && rule.categories.includes(p.category))) &&
     (!rule.countries || rule.countries.includes(p.country ?? 'US'))
   )
@@ -93,11 +103,19 @@ export function tiers(
       )
       if (floor) continue
     }
-    const bucket = (category: Purchase['category']) =>
-      rule.groups?.find((g) => g.includes(category)) ?? [category]
-    if (rule.selected && (!account.selected || !bucket(p.category).includes(account.selected))) {
+    if (
+      rule.selected &&
+      (!account.selected || !issuerBucket(rule, p.category).includes(account.selected))
+    ) {
       if (!account.selected) warn.add('Set your bonus category to include ' + rule.label + '.')
       continue
+    }
+    if (rule.online !== undefined) {
+      const online = onlinePayment(p)
+      if (online !== rule.online) {
+        if (online === undefined) warn.add('Confirm how you pay to include ' + rule.label + '.')
+        continue
+      }
     }
     if (rule.countries && !p.country) {
       warn.add(
@@ -111,7 +129,7 @@ export function tiers(
       warn.add(
         floor
           ? 'Unconfirmed category bonus excluded.'
-          : 'Likely ' + p.category + '. Merchant coding may vary.',
+          : 'Likely ' + categoryLabels[p.category].toLowerCase() + '. Merchant coding may vary.',
       )
       if (floor) continue
     }
@@ -129,7 +147,7 @@ export function tiers(
         if (floor) continue
       } else {
         const spent = (category: Purchase['category']) =>
-          bucket(category).reduce((sum, c) => sum + (account.cycleSpend?.[c] ?? 0), 0)
+          issuerBucket(rule, category).reduce((sum, c) => sum + (account.cycleSpend?.[c] ?? 0), 0)
         previousMax = Math.max(0, ...rule.categories!.map(spent))
         start = previousMax - spent(p.category)
       }

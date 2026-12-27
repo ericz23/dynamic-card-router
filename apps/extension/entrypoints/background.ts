@@ -25,6 +25,7 @@ const edits = PurchaseSchema.pick({
   country: true,
   method: true,
   prepaid: true,
+  online: true,
 }).partial()
 const lifetime = 15 * 60_000
 const keyFor = (tabId: number) => 'tab:' + tabId

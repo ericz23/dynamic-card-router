@@ -6,11 +6,13 @@ import imported from '../../data/overture-us.json'
 function limits(card: Card) {
   const conditions = new Set<string>()
   for (const r of card.rules) {
-    if (r.merchants || r.excludeMerchants) conditions.add('merchant restrictions')
+    if (r.merchants || r.excludeMerchants || r.merchantsByCategory || r.excludeMerchantsByCategory)
+      conditions.add('merchant restrictions')
     if (r.portal !== undefined) conditions.add(r.portal ?? 'direct booking')
     if (r.countries) conditions.add(r.countries.join('/'))
     if (r.methods) conditions.add(r.methods.join('/'))
     if (r.prepaid) conditions.add('prepayment')
+    if (r.online) conditions.add('online payment')
     if (r.onPayment) conditions.add('repayment')
     if (r.member) conditions.add('membership')
     if (r.activation) conditions.add('activation')

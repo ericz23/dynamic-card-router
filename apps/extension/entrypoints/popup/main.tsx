@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ChevronDown, ExternalLink, Store, Wallet, Pencil } from 'lucide-react'
 import { cards as builtins } from '@router/catalog'
-import { categories, type Category, type Method, type Purchase } from '@router/contracts'
+import { onlinePayment, type Category, type Method, type Purchase } from '@router/contracts'
 import { Brand, Modes, PreferredCurrency } from '../../ui/common'
 import { ThemeToggle } from '../../ui/ThemeToggle'
 import { Ranking } from '../../ui/Ranking'
 import './popup.css'
-import { catalogFor, labels, toCents, type Info, type Profile } from '../../lib/state'
+import { catalogFor, categoryOptions, labels, toCents, type Info, type Profile } from '../../lib/state'
 import { activeTab, openPage, send } from '../../lib/client'
 
 function localTotal(minor: number, currency: string) {
@@ -152,7 +152,7 @@ function Popup() {
               <div className="grow">
                 <h2>{tab.name}</h2>
                 <small>
-                  {labels[actual.category]} ·{' '}
+                  {actual.confidence === 'unknown' ? 'Unclassified' : labels[actual.category]} ·{' '}
                   <span
                     className={
                       tab.edits.category || profile.overrides[tab.key] ? 'corrected' : actual.confidence
@@ -227,10 +227,17 @@ function Popup() {
                   Category
                   <select
                     aria-label="Category"
-                    value={actual.category}
-                    onChange={(e) => update({ category: e.target.value as Category })}
+                    value={actual.confidence === 'unknown' ? '' : actual.category}
+                    onChange={(e) =>
+                      update({ category: e.target.value as Category, prepaid: undefined })
+                    }
                   >
-                    {categories.map((c) => (
+                    {actual.confidence === 'unknown' && (
+                      <option value="" disabled>
+                        Choose category
+                      </option>
+                    )}
+                    {categoryOptions(actual.category).map((c) => (
                       <option value={c} key={c}>
                         {labels[c]}
                       </option>
@@ -241,7 +248,9 @@ function Popup() {
                   <input
                     type="checkbox"
                     checked={profile.overrides[tab.key] === actual.category}
-                    disabled={tab.hosted && actual.merchant === 'unknown'}
+                    disabled={
+                      actual.confidence === 'unknown' || (tab.hosted && actual.merchant === 'unknown')
+                    }
                     onChange={(e) => {
                       const overrides = { ...profile.overrides }
                       if (e.target.checked) overrides[tab.key] = actual.category
@@ -265,16 +274,38 @@ function Popup() {
                     ))}
                   </select>
                 </label>
-                {actual.portal === 'amex-travel' && actual.category === 'hotel' && (
-                  <label className="row">
-                    <input
-                      type="checkbox"
-                      checked={!!actual.prepaid}
-                      onChange={(e) => update({ prepaid: e.target.checked })}
-                    />
-                    Prepaid hotel booking
-                  </label>
-                )}
+                <label>
+                  Payment channel
+                  <select
+                    aria-label="Payment channel"
+                    value={tab.edits.online === undefined ? '' : String(tab.edits.online)}
+                    onChange={(e) =>
+                      update({ online: e.target.value === '' ? undefined : e.target.value === 'true' })
+                    }
+                  >
+                    <option value="">
+                      Automatic ·{' '}
+                      {onlinePayment({ category: actual.category, online: tab.purchase.online })
+                        ? 'online'
+                        : 'unconfirmed'}
+                    </option>
+                    <option value="true">Pay online</option>
+                    <option value="false">Pay in person</option>
+                  </select>
+                </label>
+                {actual.portal === 'amex-travel' &&
+                  ['hotel', 'car-rental', 'cruise', 'vacation-rental'].includes(actual.category) && (
+                    <label className="row">
+                      <input
+                        type="checkbox"
+                        checked={!!actual.prepaid}
+                        onChange={(e) => update({ prepaid: e.target.checked })}
+                      />
+                      {actual.category === 'vacation-rental'
+                        ? 'Prepaid Airbnb with linked account'
+                        : 'Prepaid booking'}
+                    </label>
+                  )}
                 <label>
                   Merchant location
                   <select

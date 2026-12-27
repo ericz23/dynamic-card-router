@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { importDomain } from '@router/merchants'
-import { CategorySchema } from '@router/contracts'
+import { CategorySchema, merchantCategories } from '@router/contracts'
 import { resolveObservation } from '../../apps/extension/lib/overture'
 import domains from '../../data/overture-us.json'
 import { affinity, type Candidate, validEntry } from '../../tools/overture/select'
@@ -70,4 +70,23 @@ describe('Overture import', () => {
     ])
       expect(affinity({ ...listing, ...change })).toBe(0)
   })
+})
+
+it('accepts the 50 review labels, preserves snapshots and keeps review outcomes out of purchases', () => {
+  expect(merchantCategories).toHaveLength(50)
+  expect(merchantCategories).toContain('other')
+  for (const category of merchantCategories) {
+    expect(validEntry(['example.com', 'Example', category])).toBe(true)
+    const found = resolveObservation('lookup', 'https://example.com', [
+      ['example.com', 'Example', category],
+    ])?.merchant
+    expect(found).toEqual({ id: 'overture', name: 'Example', category, confidence: 'likely' })
+  }
+  for (const legacy of ['travel', 'online-grocery', 'online-retail']) {
+    expect(merchantCategories).not.toContain(legacy)
+    expect(CategorySchema.parse(legacy)).toBe(legacy)
+  }
+  for (const outcome of ['ambiguous', 'shared_platform', 'unknown', 'unverified']) {
+    expect(CategorySchema.safeParse(outcome).success).toBe(false)
+  }
 })

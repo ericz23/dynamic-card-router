@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Account, Card, Category } from '@router/contracts'
+import { issuerBucket, type Account, type Card, type Category } from '@router/contracts'
 import { labels, dollars, toCents } from '../../lib/state'
 
 type Patch = (fields: Partial<Account>) => void
@@ -42,13 +42,40 @@ function Balance({
   )
 }
 
+const spendingLabels: Partial<Record<Category, string>> = {
+  dining: 'Restaurants',
+  travel: 'Select travel',
+  transit: 'Select transit',
+  streaming: 'Select streaming services',
+  grocery: 'Grocery stores',
+  gas: 'Gas stations',
+  fitness: 'Fitness clubs',
+}
+const choiceLabels: Partial<Record<Category, string>> = {
+  gas: 'Gas and EV charging',
+  'home-improvement': 'Home improvement and furnishings',
+  'online-retail': 'Online shopping',
+}
+
+function accountBuckets(card: Card, flag: 'selected' | 'highest') {
+  const unique = new Map<Category, Category[]>()
+  for (const rule of card.rules) {
+    if (!rule[flag]) continue
+    for (const category of rule.categories ?? []) {
+      const group = issuerBucket(rule, category)
+      unique.set(group[0], group)
+    }
+  }
+  return [...unique.values()]
+}
+
 function CycleSpend({
   account,
-  categories,
+  buckets,
   patch,
 }: {
   account: Account
-  categories: Category[]
+  buckets: Category[][]
   patch: Patch
 }) {
   return (
@@ -59,19 +86,25 @@ function CycleSpend({
         Update them after purchases.
       </p>
       <div className="pair">
-        {categories.map((category) => (
-          <Balance
-            key={category + '-' + account.cycleSpend?.[category]}
-            label={labels[category]}
-            cents={account.cycleSpend?.[category]}
-            save={(value) => {
-              const totals = { ...account.cycleSpend }
-              if (value == null) delete totals[category]
-              else totals[category] = value
-              patch({ cycleSpend: Object.keys(totals).length ? totals : undefined })
-            }}
-          />
-        ))}
+        {buckets.map((members) => {
+          const category = members[0]
+          // Old wallets may have entered related categories separately.
+          const amounts = members.map((key) => account.cycleSpend?.[key]).filter((n) => n != null)
+          const total = amounts.length ? amounts.reduce((a, b) => a + b, 0) : undefined
+          return (
+            <Balance
+              key={category + '-' + total}
+              label={spendingLabels[category] ?? labels[category]}
+              cents={total}
+              save={(value) => {
+                const totals = { ...account.cycleSpend }
+                for (const key of members) delete totals[key]
+                if (value != null) totals[category] = value
+                patch({ cycleSpend: Object.keys(totals).length ? totals : undefined })
+              }}
+            />
+          )
+        })}
       </div>
       {account.cycleSpend && (
         <button className="link" onClick={() => patch({ cycleSpend: undefined })}>
@@ -85,8 +118,10 @@ function CycleSpend({
 export function AccountRules({ a, card, patch }: { a: Account; card: Card; patch: Patch }) {
   const [warning, warn] = useState('')
   const caps = new Map(card.rules.flatMap((r) => (r.cap ? [[r.cap.group, r.cap] as const] : [])))
-  const choices = [...new Set(card.rules.flatMap((r) => (r.selected ? (r.categories ?? []) : [])))]
-  const highest = [...new Set(card.rules.flatMap((r) => (r.highest ? (r.categories ?? []) : [])))]
+  const choices = accountBuckets(card, 'selected')
+  const selected = a.selected
+  const choice = selected && choices.find((members) => members.includes(selected))?.[0]
+  const highest = accountBuckets(card, 'highest')
   return (
     <>
       {card.rules.some((r) => r.member) && (
@@ -118,21 +153,21 @@ export function AccountRules({ a, card, patch }: { a: Account; card: Card; patch
         <label>
           Category selected with issuer
           <select
-            value={a.selected ?? ''}
+            value={choice ?? ''}
             onChange={(e) =>
               patch({ selected: (e.currentTarget.value || undefined) as Category | undefined })
             }
           >
             <option value="">Not sure</option>
-            {choices.map((choice) => (
+            {choices.map(([choice]) => (
               <option value={choice} key={choice}>
-                {labels[choice]}
+                {choiceLabels[choice] ?? labels[choice]}
               </option>
             ))}
           </select>
         </label>
       )}
-      {highest.length > 0 && <CycleSpend account={a} categories={highest} patch={patch} />}
+      {highest.length > 0 && <CycleSpend account={a} buckets={highest} patch={patch} />}
       {[...caps].map(([name, cap]) => {
         const period = {
           month: 'month',

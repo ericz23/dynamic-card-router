@@ -45,7 +45,7 @@ it('retains corrections on repeat observation, then clears the dollar correction
 
 it('restricts handoff to recognized hosted flows immediately following a known checkout', () => {
   const first = known()
-  first.edits = { category: 'travel', amountCents: 9800, method: 'wallet', prepaid: true }
+  first.edits = { category: 'travel', amountCents: 9800, method: 'wallet', prepaid: true, online: false }
   const next = observeCheckout(hosted, 'www.paypal.com', 'processor', first)
   expect(next.purchase).toMatchObject({ merchant: 'delta', method: 'paypal', confidence: 'likely' })
   expect(next.edits).toEqual({ category: 'travel' })
@@ -132,4 +132,30 @@ it('keeps chosen categories and clears manual account balances only on their own
   expect(boa.selected).toBe('gas')
   expect(boa.remaining?.combined).toBeUndefined()
   expect(at('2027-12-17T12:00:00Z')[1].remaining?.everyday).toBeUndefined()
+})
+
+it('infers web payment only at checkout and clears prepayment when the booking changes', () => {
+  const booking: Observation = {
+    ...cart,
+    merchant: {
+      id: 'amex-travel',
+      name: 'Amex Travel',
+      category: 'hotel',
+      portal: 'amex-travel',
+      confidence: 'likely',
+    },
+  }
+  const browse = observeCheckout({ ...booking, checkout: false }, 'amextravel.com', 'one')
+  expect(browse.purchase.online).toBeUndefined()
+  const payment = observeCheckout(booking, 'amextravel.com', 'one', browse)
+  expect(payment.purchase.online).toBe(true)
+  payment.edits = { prepaid: true, online: false }
+  expect(resolvePurchase(payment, emptyProfile()).online).toBe(false)
+  const cruise = observeCheckout(
+    { ...booking, merchant: { ...booking.merchant, category: 'cruise' } },
+    'amextravel.com',
+    'one',
+    payment,
+  )
+  expect(cruise.edits.prepaid).toBeUndefined()
 })

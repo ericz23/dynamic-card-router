@@ -1,9 +1,11 @@
 import {
   AccountSchema,
   CategorySchema,
+  categoryLabels as labels,
+  merchantCategories,
+  type Category,
   PreferencesSchema,
   type Card,
-  type Category,
   type Purchase,
   type RankResult,
 } from '@router/contracts'
@@ -77,24 +79,14 @@ export type Reply = { ok: boolean; info?: Info; error?: string; display?: Displa
 export const dollars = (cents: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100)
 export const pct = (n: number) => Number(n.toFixed(2)) + '%'
-export const labels: Record<Category, string> = {
-  other: 'Other',
-  retail: 'Retail',
-  'online-retail': 'Online retail',
-  grocery: 'Groceries',
-  'online-grocery': 'Online groceries',
-  wholesale: 'Wholesale',
-  dining: 'Dining',
-  delivery: 'Food delivery',
-  travel: 'Travel',
-  airfare: 'Airfare',
-  hotel: 'Hotels',
-  'car-rental': 'Car rental',
-  transit: 'Local transit',
-  gas: 'Gas',
-  drugstore: 'Drugstores',
-  streaming: 'Streaming',
-  entertainment: 'Entertainment',
+export { labels }
+// Keep the currently selected legacy value visible when editing a saved
+// override. Offer the same 50 merchant types as the reviewer for new edits.
+const sortedTypes: Category[] = [...merchantCategories].sort((a, b) =>
+  a === 'other' ? 1 : b === 'other' ? -1 : labels[a].localeCompare(labels[b], 'en'),
+)
+export function categoryOptions(current: Category): Category[] {
+  return sortedTypes.includes(current) ? sortedTypes : [current, ...sortedTypes]
 }
 export function toCents(text: string) {
   return /^\d{1,9}(?:\.\d{1,2})?$/.test(text.trim()) ? Math.round(Number(text) * 100) : undefined

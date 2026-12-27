@@ -154,23 +154,33 @@ function locationInfo(input: string) {
   }
 }
 
+// These hints refine a recognized booking surface. A path alone can never
+// grant merchant identity, direct-booking privileges, a portal or prepayment.
+const bookingPaths: [Merchant['category'], RegExp][] = [
+  ['airfare', /\/(?:book-)?(?:flights?|airfare|air)(?:\/|\.|$)/],
+  ['hotel', /\/(?:book-)?(?:hotels?|stays?|lodging)(?:\/|\.|$)/],
+  ['car-rental', /\/(?:book-)?(?:cars?|car-rentals?|rental-cars?)(?:\/|\.|$)/],
+  ['cruise', /\/(?:book-)?cruises?(?:\/|\.|$)/],
+  ['vacation-rental', /\/(?:vacation-rentals?|vacation-homes?|airbnb)(?:\/|\.|$)/],
+  ['attraction', /\/attractions?(?:\/|\.|$)/],
+  ['activities', /\/(?:activities|tours?|excursions?)(?:\/|\.|$)/],
+]
+
 function lookup(domain: string, path: string): Merchant | undefined {
   const base = index
     .get(domain)
     ?.find(({ prefix }) => !prefix || path === prefix || path.startsWith(prefix + '/'))?.merchant
   if (
     !base ||
-    base.category !== 'travel' ||
+    (base.category !== 'travel' && base.category !== 'travel-agency') ||
     (!base.portal && !['booking', 'expedia', 'priceline', 'hotels-com'].includes(base.id))
   )
     return base
   // On mixed booking sites the provider is known but the itinerary is not.
   // Only a single unambiguous service token can refine a generic travel match.
-  const flight = /\/(?:book-)?(?:flights?|airfare|air)(?:\/|\.|$)/.test(path)
-  const hotel = /\/(?:book-)?(?:hotels?|stays?|lodging)(?:\/|\.|$)/.test(path)
-  const car = /\/(?:book-)?(?:cars?|car-rentals?|rental-cars?)(?:\/|\.|$)/.test(path)
-  if (Number(flight) + Number(hotel) + Number(car) !== 1) return base
-  return { ...base, category: flight ? 'airfare' : hotel ? 'hotel' : 'car-rental', confidence: 'likely' }
+  const found = bookingPaths.filter(([, pattern]) => pattern.test(path))
+  if (found.length !== 1) return base
+  return { ...base, category: found[0][0], confidence: 'likely' }
 }
 
 export function isExcluded(url: string): boolean {

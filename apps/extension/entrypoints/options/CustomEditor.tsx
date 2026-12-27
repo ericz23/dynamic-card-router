@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Plus, X } from 'lucide-react'
-import { categories, type Card, type Category } from '@router/contracts'
-import { labels } from '../../lib/state'
+import { merchantCategories, type Card, type Category } from '@router/contracts'
+import { labels, categoryOptions } from '../../lib/state'
 import { makeCustomCard, networks, suggestedBadge } from '../../lib/custom'
 
 export function CustomEditor({
@@ -46,7 +46,7 @@ export function CustomEditor({
   const unitLabel = unit === 'miles' ? 'mile' : 'point'
   const available = (category: Category) => !rows.some((row) => row.category === category)
   function addRow() {
-    const category = (['dining', 'grocery', ...categories] as Category[]).find(available)
+    const category = (['dining', 'grocery', ...merchantCategories] as Category[]).find(available)
     if (!category) return
     addedRow.current = true
     setError('')
@@ -205,7 +205,7 @@ export function CustomEditor({
         <div className="editor-rates">
           <div className="row spread">
             <h3>Category rates</h3>
-            {rows.length < categories.length && (
+            {merchantCategories.some(available) && (
               <button className="link" type="button" onClick={addRow}>
                 <Plus size={15} /> Add category
               </button>
@@ -227,7 +227,7 @@ export function CustomEditor({
                     )
                   }
                 >
-                  {categories.map((c) => (
+                  {categoryOptions(row.category).map((c) => (
                     <option key={c} value={c} disabled={row.category !== c && !available(c)}>
                       {labels[c]}
                     </option>

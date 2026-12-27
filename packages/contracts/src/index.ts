@@ -1,24 +1,17 @@
 import { z } from 'zod'
 
-export const categories = [
-  'other',
-  'retail',
-  'online-retail',
-  'grocery',
-  'online-grocery',
-  'wholesale',
-  'dining',
-  'delivery',
-  'travel',
-  'airfare',
-  'hotel',
-  'car-rental',
-  'transit',
-  'gas',
-  'drugstore',
-  'streaming',
-  'entertainment',
-] as const
+import merchantLabels from './categories.json'
+
+// Only these merchant types can be predicted by a new review. Three older
+// values are also valid for profiles, fixtures, bulk imports and issuer choices.
+export const merchantCategories = Object.keys(merchantLabels) as (keyof typeof merchantLabels)[]
+export const categoryLabels = {
+  ...merchantLabels,
+  'online-retail': 'Online retail',
+  'online-grocery': 'Online groceries',
+  travel: 'Travel',
+}
+export const categories = Object.keys(categoryLabels) as (keyof typeof categoryLabels)[]
 export const methods = ['direct', 'apple-pay', 'paypal', 'wallet', 'unknown'] as const
 export const CategorySchema = z.enum(categories)
 export const MethodSchema = z.enum(methods)
@@ -42,6 +35,7 @@ export const PurchaseSchema = z.strictObject({
   country: country.optional(),
   method: MethodSchema,
   portal: id.optional(),
+  online: z.boolean().optional(),
   prepaid: z.boolean().optional(),
   confidence: z.enum(['high', 'likely', 'unknown']),
   currency: z
@@ -51,6 +45,11 @@ export const PurchaseSchema = z.strictObject({
   acceptedNetworks: z.array(id).optional(),
 })
 export type Purchase = z.infer<typeof PurchaseSchema>
+
+export function onlinePayment(purchase: Pick<Purchase, 'online' | 'category'>) {
+  if (purchase.online !== undefined) return purchase.online
+  return ['online-retail', 'online-grocery'].includes(purchase.category) ? true : undefined
+}
 
 export const CapSchema = z.strictObject({
   group: id,
@@ -68,15 +67,20 @@ export const RuleSchema = z
     categories: z.array(CategorySchema).nonempty().optional(),
     merchants: z.array(id).nonempty().optional(),
     excludeMerchants: z.array(id).nonempty().optional(),
+    merchantsByCategory: z.partialRecord(CategorySchema, z.array(id).nonempty()).optional(),
+    excludeMerchantsByCategory: z.partialRecord(CategorySchema, z.array(id).nonempty()).optional(),
     countries: z.array(country).nonempty().optional(),
     methods: z.array(MethodSchema).nonempty().optional(),
     // Omit for any channel. Null excludes known booking portals.
     portal: id.nullable().optional(),
     notice: z.string().trim().min(1).max(300).optional(),
+    online: z.boolean().optional(),
     prepaid: z.boolean().optional(),
     member: z.boolean().optional(),
     activation: z.boolean().optional(),
     selected: z.boolean().optional(),
+    // A single issuer choice can overlap several other choices, e.g. online shopping.
+    choice: CategorySchema.optional(),
     onPayment: z.boolean().optional(),
     // Router categories that the issuer counts in a single spend bucket.
     groups: z.array(z.array(CategorySchema).min(2)).optional(),
@@ -98,6 +102,22 @@ export const RuleSchema = z
   })
   .superRefine((rule, ctx) => {
     const reject = (message: string) => ctx.addIssue({ code: 'custom', message })
+    if (rule.choice && (!rule.selected || rule.groups || !rule.categories?.includes(rule.choice)))
+      reject('A fixed choice must identify a category on a selected, ungrouped rule')
+    const filters = { ...rule.merchantsByCategory, ...rule.excludeMerchantsByCategory }
+    for (const key of Object.keys(filters) as Category[]) {
+      if (!rule.categories?.includes(key)) reject('Merchant filter outside eligible categories')
+      const allow = rule.merchantsByCategory?.[key] ?? rule.merchants
+      if (
+        allow?.every(
+          (m) =>
+            (rule.merchants && !rule.merchants.includes(m)) ||
+            rule.excludeMerchantsByCategory?.[key]?.includes(m) ||
+            rule.excludeMerchants?.includes(m),
+        )
+      )
+        reject('All listed merchants excluded in ' + key)
+    }
     if (rule.groups) {
       const keys = rule.groups.flat()
       if (
@@ -127,6 +147,13 @@ export const RuleSchema = z
     if (rule.cap?.basis === 'rewards' && rule.rate === 0) reject('Zero rate cannot use an earnings cap')
   })
 export type Rule = z.infer<typeof RuleSchema>
+
+// The first member is the stable account key. Existing settings can use
+// any member of a group. The wallet and rewards engine must agree on both.
+export function issuerBucket(rule: Rule, category: Category): Category[] {
+  if (rule.choice) return [rule.choice]
+  return rule.groups?.find((g) => g.includes(category)) ?? [category]
+}
 
 function overlaps(a: Rule, b: Rule) {
   if ((a.starts && b.ends && a.starts >= b.ends) || (b.starts && a.ends && b.starts >= a.ends))

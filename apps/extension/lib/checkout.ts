@@ -46,6 +46,7 @@ export function observeCheckout(
     portal: carried?.purchase.portal ?? merchant.portal,
     confidence: carried ? 'likely' : merchant.confidence,
     country: carried?.purchase.country ?? merchant.country,
+    online: seen.checkout || undefined,
     method: seen.hosted
       ? host === 'paypal.com' || host.endsWith('.paypal.com')
         ? 'paypal'
@@ -66,7 +67,14 @@ export function observeCheckout(
   )
   if (changed) delete edits.amountCents
   if (!continuing) {
+    delete edits.online
     delete edits.method
+  }
+  if (
+    !continuing ||
+    prev.purchase.category !== purchase.category ||
+    prev.purchase.portal !== purchase.portal
+  ) {
     delete edits.prepaid
   }
   return {

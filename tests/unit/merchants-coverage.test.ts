@@ -104,6 +104,10 @@ describe('service rules and exact host boundaries', () => {
     ['www.booking.com/hotel/us/', 'booking', 'hotel'],
     ['www.expedia.com/flights/hotels', 'expedia', 'travel'],
     ['www.expedia.com/#/hotels', 'expedia', 'hotel'],
+    ['www.expedia.com/cruises/checkout', 'expedia', 'cruise'],
+    ['www.expedia.com/hotels/activities', 'expedia', 'travel'],
+    ['www.expedia.com/search?q=/tours/', 'expedia', 'travel'],
+    ['www.expedia.com/vacation-rental-insurance', 'expedia', 'travel'],
   ])('resolves %s', (host, id, category) => {
     expect(observe('https://' + host, browsing)?.merchant).toMatchObject({ id, category })
   })
@@ -113,6 +117,10 @@ describe('service rules and exact host boundaries', () => {
     ['www.americanexpress.com/en-us/travel/book-flights/index.html', 'amex-travel', 'airfare'],
     ['consumer-travel.americanexpress.com/en-us/travel/hotels', 'amex-travel', 'hotel'],
     ['capitalonetravel.com/cars', 'capital-one-travel', 'car-rental'],
+    ['capitalonetravel.com/vacation-rentals', 'capital-one-travel', 'vacation-rental'],
+    ['www.cititravel.com/attractions', 'citi-travel', 'attraction'],
+    ['travel.chase.com/activities', 'chase-travel', 'activities'],
+    ['www.americanexpress.com/en-us/travel/cruises', 'amex-travel', 'cruise'],
     ['entertainment.capitalone.com/', 'capital-one-entertainment', 'entertainment'],
     ['www.cititravel.com/air', 'citi-travel', 'airfare'],
   ])('recognizes a public shopping portal at %s', (host, id, category) => {
