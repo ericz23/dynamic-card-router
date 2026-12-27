@@ -737,7 +737,7 @@ test('Spending excludes held cards only when the user opts into comparing their 
   await wallet.reload()
   const accounts = wallet.locator('details.account')
   await expect(accounts).toHaveCount(1)
-  await expect(accounts.locator(':scope > summary')).toContainText('Amex Platinum')
+  await expect(accounts.locator(':scope > summary')).toContainText('American Express Platinum')
 })
 
 test('all catalog images load locally and the same artwork follows the card to checkout', async ({
