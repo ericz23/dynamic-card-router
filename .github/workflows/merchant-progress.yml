@@ -1,11 +1,17 @@
 name: Merchant batch progress
 on:
   workflow_dispatch:
+  push:
+    branches: [feature/m4-overture]
+    paths: [.github/workflows/merchant-progress.yml]
 permissions:
   contents: read
 jobs:
   progress:
-    if: github.repository == 'ericz23/dynamic-card-router'
+    if: >-
+      github.repository == 'ericz23/dynamic-card-router' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.run_attempt == 1 && github.event.before == '55eb4accf8221623aad79b9db6b13ea31932ee9f'))
     environment: merchant-review
     runs-on: ubuntu-24.04
     timeout-minutes: 3
