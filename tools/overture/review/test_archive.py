@@ -23,6 +23,14 @@ class ArchiveTest(unittest.TestCase):
         reviews['example.com']['outcome'] = 'inspect'
         self.assertEqual(apply(sites, approvals, reviews), [])
 
+    def test_other_is_distinct_from_an_omission(self):
+        rows = [['example.com', 'Example', 'online-retail']]
+        review = dict(original='online-retail', fingerprint='hash', outcome='correct',
+                      luna={'label': 'other'}, terra={'label': 'other'})
+        approval = dict(name='Example', fingerprint='hash', category='other', reason='Equipment lease')
+        self.assertEqual(apply(rows, {'example.com': approval}, {'example.com': review}),
+                         [['example.com', 'Example', 'other']])
+
     def test_reuse_only_unchanged_evidence(self):
         item = dict(domain='sample.com', name='Sample', category='hotel', homepage={})
         answer = dict(label='hotel', confidence=95, reason='Accommodation')

@@ -8,9 +8,15 @@ See the [December 2026 results and proposed changes](review-report.md). Use [Mer
 
 1. Join public listing counts, a sample label, the most common name and the domain from the pinned Overture export. Check the name and original category against the packaged data.
 2. Collect a bounded title, description and Open Graph description from the public homepage when available. Workers honor robots exclusions and only follow HTTPS redirects within the same bare host and its www alias. HTML is discarded. Missing pages stay empty.
-3. Send one public record to GPT-6 Luna. Withhold the existing prediction. A model can select one of nine supported categories, abstain or flag a shared platform. The model receives no browsing tools. The response must satisfy a strict JSON schema.
+3. Send one public record to GPT-6 Luna. Withhold the existing prediction. A model can select one of nine source categories, choose `other`, abstain or flag a shared platform. The model receives no browsing tools. The response must satisfy a strict JSON schema.
 4. GPT-6.1 Terra independently sees the same evidence if the first answer differs from the current category, confidence is below 90, fewer than 90% of eligible locations are mapped or a mixed business is detected. Confidence is a model judgment, not a calibrated probability. The second model never sees Luna's answer.
 5. Keep strong confirmations. Two confident matching changes create a proposed correction or shared-site exclusion. Ambiguous results can produce an abstention. Hold conflicting, mixed or unresolved decisions for inspection. The code uses a separate guard for Casey's, whose [business description](https://investor.caseys.com/) includes both prepared food and fuel.
+
+## When to use Other
+
+Use `other` for an identified purchase outside the specific spending categories, such as a mural commission or an appliance lease. Use `ambiguous` when the evidence is weak or conflicting, the seller is mixed, or a known app category is unavailable in the reviewer. Online stores selling physical goods such as bikes and pet supplies can qualify as online retail.
+
+An approved `other` value keeps the merchant in the candidate. A null override omits it. Merchant-specific, payment-method and custom card rules can still apply to Other. The previous review had no Other option. Its decisions remain archived. The revised schema changes request fingerprints, so use a new pilot before any new full run.
 
 ## Run on GitHub
 

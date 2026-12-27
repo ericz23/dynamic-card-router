@@ -65,6 +65,11 @@ def run():
         restore(records, state['cache'])
     if state.get('quarantine'):
         raise ValueError('Unresolved records. Check the saved ledger before a paid retry.')
+    # A prompt/schema revision changes every key. Never expand a legacy pilot into
+    # a full paid run without evaluating the revised classification instructions.
+    if stage in ('full', 'resume'):
+        if any(key(records[d]) not in state['cache'][MODELS[0]] for d in pilot(rows)):
+            raise ValueError('Pilot predates the current review. Run a fresh pilot before continuing.')
     if stage == 'full':
         state['approval'] = config['approved_pilot']
         save(state_file, state)

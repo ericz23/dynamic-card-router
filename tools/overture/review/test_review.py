@@ -35,6 +35,20 @@ class ReviewTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse({'status': 'incomplete'})
 
+    def test_other_is_a_reviewable_category(self):
+        row = dict(domain='example.com', category='online-retail')
+        other = validate(dict(label='other', confidence=96, reason='Appliance lease'))
+        uncertain = dict(other, label='ambiguous')
+        for model in MODELS:
+            schema = request(row, model)['text']['format']['schema']
+            self.assertIn('other', schema['properties']['label']['enum'])
+        with self.assertRaises(ValueError):
+            decide(row, other, None)
+        self.assertEqual(decide(row, other, other), 'correct')
+        self.assertEqual(decide(row, dict(other, confidence=80), other), 'inspect')
+        self.assertEqual(decide(row, other, uncertain), 'inspect')
+        self.assertEqual(decide(row, uncertain, uncertain), 'abstain')
+
     def test_budget_and_identity(self):
         row = dict(category='hotel', domain='example.com', homepage={})
         body = request(row, MODELS[1])

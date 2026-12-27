@@ -14,7 +14,7 @@ export type Candidate = {
 }
 
 export type Entry = [domain: string, name: string, category: Category]
-export const categories = new Set([...Object.keys(rules.basic), ...Object.keys(rules.primary)])
+export const categories = new Set([...Object.keys(rules.basic), ...Object.keys(rules.primary), 'other'])
 
 // Skip shared checkout, directory, social, franchise-hosting and short-link sites.
 // None of these identify a single seller, even if most tenants sell similar things.

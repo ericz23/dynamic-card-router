@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 import { scanPage } from '@router/merchants'
+import { validEntry } from '../../tools/overture/select'
 import { observeCheckout } from '../../apps/extension/lib/checkout'
 import { resolveObservation } from '../../apps/extension/lib/overture'
 import { quote } from '../../apps/extension/lib/scoring'
@@ -11,6 +12,7 @@ import { emptyProfile } from '../../apps/extension/lib/state'
 const rows = [
   ['a-bistro.com', 'A Bistro', 'dining'],
   ['amazon.com', 'Incorrect import', 'retail'],
+  ['mural-studio.com', 'Mural Studio', 'other'],
   ['paypal.com', 'Incorrect import', 'hotel'],
   ['z-hotel.com', 'Z Hotel', 'hotel'],
 ] as const
@@ -86,6 +88,20 @@ describe('offline merchant recognition', () => {
     const hotel = observeCheckout(visit('z-hotel.com')!, 'z-hotel.com', 'unrelated')
     expect(profile.muted).not.toContain(hotel.key)
     expect(quote(profile, hotel).actual?.category).toBe('hotel')
+  })
+
+  it('allows Other as an estimate and preserves independent payment rewards', () => {
+    const host = 'mural-studio.com'
+    expect(validEntry([host, 'Mural Studio', 'other'])).toBe(true)
+    const tab = observeCheckout(visit(host + '/checkout', order)!, host, 'studio')
+    const profile = emptyProfile()
+    profile.wallet.push({ id: 'paypal', cardId: 'us-synchrony-paypal-cashback-mastercard' })
+    tab.edits.method = 'direct'
+    const direct = quote(profile, tab)
+    expect(direct.actual).toMatchObject({ category: 'other', confidence: 'likely' })
+    expect(direct.result?.winner?.rate).toBe(1.5)
+    tab.edits.method = 'paypal'
+    expect(quote(profile, tab).result?.winner?.rate).toBe(3)
   })
 
   it('estimates category earnings without granting direct travel or guaranteed bonuses', () => {
