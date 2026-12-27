@@ -173,7 +173,12 @@ export default defineContentScript({
       clearTimeout(timer)
       remove()
     })
-    ctx.addEventListener(window, 'wxt:locationchange', updateRoute)
+    // WXT's Navigation API watcher fires during "navigate", while location
+    // still names the old store. Read the committed route instead, even when
+    // a single-page checkout changes sellers without changing its markup.
+    const navigation = (window as Window & { navigation?: EventTarget }).navigation
+    if (navigation) ctx.addEventListener(navigation, 'currententrychange', updateRoute)
+    else ctx.addEventListener(window, 'wxt:locationchange', updateRoute)
     ctx.addEventListener(window, 'pageshow', updateRoute)
     updateRoute()
   },
