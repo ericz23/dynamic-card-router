@@ -94,6 +94,12 @@ async function handle(raw: unknown, sender: chrome.runtime.MessageSender): Promi
   const msg = raw as Record<string, unknown>
   const trusted = ['options.html', 'popup.html'].some((p) => sender.url === chrome.runtime.getURL(p))
   const profile = await loadProfile()
+  // The simulator needs the saved wallet only. Keep tab state and edits out of its API.
+  if (sender.url === chrome.runtime.getURL('simulator.html')) {
+    return msg.type === 'get' && msg.tabId === undefined
+      ? { ok: true, info: { profile } }
+      : { ok: false }
+  }
   if (trusted) {
     const id = typeof msg.tabId === 'number' ? msg.tabId : undefined
     const tab = id === undefined ? undefined : await readTab(id)

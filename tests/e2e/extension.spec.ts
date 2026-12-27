@@ -124,24 +124,33 @@ test('Topdeck wallet shows the motto and loadable icon set at desktop and narrow
     )
   })
   expect(sizes.every(Boolean)).toBe(true)
-  for (const width of [1024, 781, 768, 390, 375, 320]) {
+  await expect(header.locator('.shortcuts .simulator-link + .demo-link')).toHaveCount(1)
+  await expect(header.getByRole('navigation').getByRole('link', { name: 'Try my wallet' })).toHaveCount(0)
+  for (const width of [1280, 1024, 940, 860, 781, 768, 520, 390, 375, 320]) {
     await wallet.setViewportSize({ width, height: 640 })
+    await expect(header.getByRole('link', { name: 'Try my wallet' })).toBeVisible()
     await expect(header.getByRole('link', { name: 'Try the demo' })).toBeVisible()
     expect(await header.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
     expect(
       await header.evaluate((el) => {
-        const brand = el.querySelector('.brand')!.getBoundingClientRect()
-        const demo = el.querySelector('.demo-link')!.getBoundingClientRect()
-        const nav = el.querySelector('nav')!.getBoundingClientRect()
-        const separateRow = nav.top >= Math.max(brand.bottom, demo.bottom)
+        const rect = (selector: string) => el.querySelector(selector)!.getBoundingClientRect()
+        const brand = rect('.brand')
+        const simulator = rect('.simulator-link')
+        const demo = rect('.demo-link')
+        const nav = rect('nav')
         return (
-          brand.right <= demo.left &&
-          brand.bottom >= demo.top &&
-          (separateRow || (brand.right <= nav.left && nav.right <= demo.left))
+          brand.right <= simulator.left &&
+          simulator.right <= demo.left &&
+          demo.right <= rect('.theme-toggle').left &&
+          Math.max(brand.top, simulator.top, demo.top) < Math.min(brand.bottom, simulator.bottom, demo.bottom) &&
+          (nav.top >= Math.max(brand.bottom, simulator.bottom, demo.bottom) ||
+            (brand.right <= nav.left && nav.right <= simulator.left))
         )
       }),
-      `Keep navigation clear of the brand and demo at ${width}px`,
+      `Keep the simulator beside the demo without overlapping other controls at ${width}px`,
     ).toBe(true)
+    if (width === 860 || width === 390)
+      await header.screenshot({ path: info.outputPath('synthetic', `topdeck-header-${width}.png`) })
   }
   await header.screenshot({ path: info.outputPath('synthetic', 'topdeck-narrow-header.png') })
 })
@@ -266,11 +275,18 @@ async function closeCatalog(page: Page) {
   await expect(page.getByRole('dialog', { name: 'Card catalog' })).toBeHidden()
 }
 
-async function section(page: Page, name: 'Wallet' | 'Try my wallet' | 'Settings') {
+async function section(page: Page, name: 'Wallet' | 'Settings') {
   const tab = page.getByRole('navigation').getByRole('button', { name, exact: true })
   await tab.click()
   await expect(tab).toHaveAttribute('aria-current', 'page')
   await expect(page).toHaveTitle('Topdeck · ' + name)
+}
+
+async function openSimulator(page: Page, origin: string) {
+  await page.getByRole('link', { name: 'Try my wallet', exact: true }).click()
+  await expect(page).toHaveURL(origin + '/simulator.html')
+  await expect(page).toHaveTitle('Topdeck · Try my wallet')
+  await expect(page.getByRole('navigation', { name: 'Wallet sections' })).toHaveCount(0)
 }
 
 async function addCards(page: Page, names: string[]) {
@@ -458,7 +474,7 @@ test('Try my wallet ranks saved cards offline and supports temporary merchant co
       return { local, session: await chrome.storage.session.get(null) }
     })
   const before = await stored()
-  await section(wallet, 'Try my wallet')
+  await openSimulator(wallet, extension.origin)
   const simulator = wallet.locator('#simulator')
   const merchant = simulator.getByRole('combobox', { name: 'Merchant', exact: true })
   const amount = simulator.getByLabel('Amount in USD')
@@ -520,7 +536,15 @@ test('Try my wallet ranks saved cards offline and supports temporary merchant co
   await simulator.getByRole('button', { name: 'Reset example' }).click()
   await expect(merchant).toHaveValue('Delta Air Lines')
   await expect(reward).toHaveText('$4.80')
+  // The simulator can read the profile but cannot request tab-specific data or edit the wallet.
+  for (const message of [{ type: 'get', tabId: 1 }, { type: 'reset' }]) {
+    const reply = await wallet.evaluate((msg) => chrome.runtime.sendMessage(msg), message)
+    expect(reply.ok).toBe(false)
+  }
   expect(await stored()).toEqual(before)
+  await wallet.getByRole('link', { name: 'My wallet', exact: true }).click()
+  await expect(wallet).toHaveURL(extension.origin + '/options.html')
+  await expect(wallet.locator('details.account')).toHaveCount(3)
 })
 
 test('Try my wallet updates the winner for the payment method and handles an empty wallet', async ({
@@ -528,11 +552,12 @@ test('Try my wallet updates the winner for the payment method and handles an emp
 }) => {
   const wallet = await setupWallet(extension, [])
   const simulator = wallet.locator('#simulator')
-  await section(wallet, 'Try my wallet')
+  await openSimulator(wallet, extension.origin)
   await expect(simulator.getByTestId('winner')).toBeHidden()
-  await simulator.getByRole('button', { name: 'Go to wallet' }).click()
+  await simulator.getByRole('link', { name: 'Go to wallet' }).click()
+  await expect(wallet).toHaveURL(extension.origin + '/options.html')
   await addCards(wallet, ['Freedom Unlimited', 'Apple Card'])
-  await section(wallet, 'Try my wallet')
+  await openSimulator(wallet, extension.origin)
   await simulator.getByRole('combobox', { name: 'Merchant', exact: true }).fill('amazon.com')
   const winner = simulator.getByTestId('winner')
   const method = simulator.getByLabel('Payment method')
@@ -698,12 +723,16 @@ test('Atlas compares real card rates and remembers the chosen categories', async
   await expect(reserve.locator('.win')).toContainText(['4%', '4%'])
   await section(wallet, 'Settings')
   await wallet.getByLabel('Ultimate Rewards cents per point').fill('1.5')
-  await section(wallet, 'Try my wallet')
-  const estimate = wallet.locator('#simulator .reward strong')
+  // Open the shortcut in a second tab while leaving the unsaved draft in Settings.
+  const simulator = await extension.context.newPage()
+  await simulator.goto(extension.origin + '/simulator.html')
+  const estimate = simulator.locator('#simulator .reward strong')
   await expect(estimate).toHaveText('$4.80')
+  await wallet.bringToFront()
   await wallet.getByRole('button', { name: 'Save settings' }).click()
   await expect(wallet.getByText('Settings saved', { exact: true })).toBeVisible()
   await expect(estimate).toHaveText('$7.20')
+  await simulator.close()
   await section(wallet, 'Wallet')
   await expect(reserve.locator('.win')).toContainText(['6%', '4.5%', '6%'])
   await mode.selectOption('rate')
@@ -854,7 +883,6 @@ test('Settings keeps rewards and checkout changes in one draft until saved', asy
   const suggestions = wallet.getByLabel('Show checkout suggestions')
   await expect(wallet.getByRole('navigation').getByRole('button')).toHaveText([
     'Wallet',
-    'Try my wallet',
     'Settings',
   ])
   await section(wallet, 'Settings')

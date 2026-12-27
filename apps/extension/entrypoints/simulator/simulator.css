@@ -145,7 +145,7 @@
 .sim-empty h2 {
   margin-top: 12px;
 }
-.sim-empty button {
+.sim-empty .primary {
   margin-top: 10px;
 }
 .sim-result {

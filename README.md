@@ -56,11 +56,11 @@ For a chosen category or billing-cycle limit, expand the account to set the deta
 
 ## Try my wallet
 
-Open **Try my wallet** between **Wallet** and **Settings**. Change the merchant, USD amount or payment method to compare your active cards instantly. Type a store name or paste a shopping URL. Use the arrow keys and Enter to select a suggestion. Expand any result to see the rule, point value and fees behind it.
+Select **Try my wallet** beside **Try the demo** in the top right. The simulator opens in the same tab. Change the merchant, USD amount or payment method to compare your active cards instantly. Type a store name or paste a shopping URL. Use the arrow keys and Enter to select a suggestion. Expand any result to see the rule, point value and fees behind it. Select **My wallet** to return.
 
 Topdeck shows its original category match alongside any saved correction. Try a different **Category** or **Merchant location** to check an assumption, including for an unknown store. Switching merchants clears the temporary category. **Reset example** restores the $120 Delta purchase.
 
-The simulator works offline and uses your saved optimization settings. It keeps the example in memory while you switch sections and clears it on reload. It never opens a store, changes your saved corrections or deducts simulated spending from a cap.
+The simulator works offline and uses your saved optimization settings. Open the shortcut in a separate tab to keep your example visible while editing your wallet. The recommendation updates when you save. Reloading the simulator resets the example. It never opens a store, changes your saved corrections or deducts simulated spending from a cap.
 
 ## Two-minute test
 

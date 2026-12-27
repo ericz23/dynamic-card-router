@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Check, CirclePlay } from 'lucide-react'
+import { Check, CirclePlay, WalletCards } from 'lucide-react'
 import { cards } from '@router/catalog'
 import type { Card } from '@router/contracts'
 import { WalletSettings } from './WalletSettings'
@@ -13,15 +13,13 @@ import { CustomEditor } from './CustomEditor'
 import { AccountRow } from './AccountRow'
 import { Catalog } from './Catalog'
 import { Comparison } from './Comparison'
-import { Simulator } from './Simulator'
 import { send } from '../../lib/client'
+import '../../ui/atlas-shell.css'
 import './options.css'
 import './atlas.css'
-import './simulator.css'
 
 const sections = [
   ['wallet', 'Wallet'],
-  ['simulator', 'Try my wallet'],
   ['settings', 'Settings'],
 ] as const
 type Section = (typeof sections)[number][0]
@@ -162,7 +160,10 @@ function Options() {
             ))}
           </nav>
           <div className="row shortcuts">
-            <a href="demo.html" className="demo-link" aria-label="Try the demo" title="Try the demo">
+            <a href="simulator.html" className="simulator-link try-link" aria-label="Try my wallet" title="Try my wallet">
+              <WalletCards size={17} aria-hidden="true" /> <span>Try my wallet</span>
+            </a>
+            <a href="demo.html" className="demo-link try-link" aria-label="Try the demo" title="Try the demo">
               <CirclePlay size={17} aria-hidden="true" /> <span>Try the demo</span>
             </a>
             <ThemeToggle />
@@ -226,15 +227,6 @@ function Options() {
           </Comparison>
         </div>
       </section>
-      <Simulator
-        active={section === 'simulator'}
-        profile={profile}
-        catalog={catalog}
-        goToWallet={() => {
-          setSection('wallet')
-          window.scrollTo(0, 0)
-        }}
-      />
       <WalletSettings
         active={section === 'settings'}
         showSettings={() => setSection('settings')}

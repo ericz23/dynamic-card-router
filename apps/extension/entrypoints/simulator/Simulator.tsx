@@ -8,18 +8,16 @@ import { Ranking } from '../../ui/Ranking'
 import { MerchantSearch } from './MerchantSearch'
 
 type Props = {
-  active: boolean
   profile: Profile
   catalog: Card[]
-  goToWallet: () => void
 }
 
-export function Simulator({ active, profile, catalog, goToWallet }: Props) {
+export function Simulator({ profile, catalog }: Props) {
   const enabled = profile.wallet.some((a) => !a.disabled)
   return (
-    <section id="simulator" hidden={!active} aria-labelledby="simulator-title">
+    <section id="simulator" aria-labelledby="simulator-title">
       {enabled ? (
-        <Purchase active={active} profile={profile} catalog={catalog} />
+        <Purchase profile={profile} catalog={catalog} />
       ) : (
         <>
           <h1 id="simulator-title">Try my wallet</h1>
@@ -31,7 +29,7 @@ export function Simulator({ active, profile, catalog, goToWallet }: Props) {
                 ? 'Resume a card in your wallet to try a purchase.'
                 : 'Choose a card you carry to see what it could earn at checkout.'}
             </p>
-            <button className="primary" onClick={goToWallet}>Go to wallet</button>
+            <a className="primary" href="options.html">Go to wallet</a>
           </div>
         </>
       )}
@@ -39,10 +37,8 @@ export function Simulator({ active, profile, catalog, goToWallet }: Props) {
   )
 }
 
-function Purchase({ active, profile, catalog }: Omit<Props, 'goToWallet'>) {
-  // Preserve the example between sections, but never persist it or rank in a hidden tab.
+function Purchase({ profile, catalog }: Props) {
   const [draft, setDraft] = useState(example)
-  if (!active) return null
 
   const { merchant, suggestions, amountCents, saved, effective, canPrepay, result } = simulate(profile, draft)
   const { store, amount, method, category } = draft

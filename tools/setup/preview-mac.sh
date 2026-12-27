@@ -1,6 +1,6 @@
 #!/bin/bash
-# Topdeck · Card artwork and checkout preview for macOS.
-# Run with /bin/bash to install or refresh the checkout preview. Pass main to go back.
+# Topdeck · macOS preview builds.
+# Run with /bin/bash. Pass simulator for the header shortcut or main to go back.
 # Uses the same checkout and unpacked-extension path as the original helper.
 # Uses your own account. No system installs, password prompts or Chrome edits.
 set -euo pipefail
@@ -14,8 +14,9 @@ stop_setup() {
 [ "$EUID" -ne 0 ] || stop_setup "Run as your usual user without sudo."
 case "${1:-preview}" in
   preview|ui/card-art-checkout) branch="ui/card-art-checkout" ;;
+  simulator|ui/simulator-shortcut) branch="ui/simulator-shortcut" ;;
   main) branch=main ;;
-  *) stop_setup "Choose preview or main." ;;
+  *) stop_setup "Choose preview, simulator or main." ;;
 esac
 cd "$HOME"
 repo="https://github.com/ericz23/dynamic-card-router.git"
@@ -41,7 +42,7 @@ if [ -e "$project" ] || [ -L "$project" ]; then
   esac
   current=$(git symbolic-ref --quiet --short HEAD || true)
   case "$current" in
-    main|ui/vault-themes|ui/save-settings|feature/m4-overture|ui/card-art-checkout) ;;
+    main|ui/vault-themes|ui/save-settings|feature/m4-overture|ui/card-art-checkout|ui/simulator-shortcut) ;;
     *) stop_setup "This checkout is on another branch. It was left alone." ;;
   esac
   changes=$(git status --porcelain)
@@ -113,5 +114,5 @@ if [ "$branch" = ui/card-art-checkout ]; then
   printf 'Open Wallet to check the artwork. Click a checkout suggestion for the comparison.\n'
   printf 'Press Escape to collapse the comparison or close the suggestion.\n'
 fi
-printf 'Run the script again to refresh. Pass main to return to the main branch.\n'
+printf 'Run the script again with %s to refresh. Pass main to return to the main branch.\n' "$branch"
 open -R "$output" || printf 'Use the printed path to locate the folder.\n'
