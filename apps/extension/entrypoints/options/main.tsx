@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Check, CirclePlay, WalletCards } from 'lucide-react'
+import { Check, CirclePlay, Info, WalletCards } from 'lucide-react'
 import { cards } from '@router/catalog'
 import type { Card } from '@router/contracts'
 import { WalletSettings } from './WalletSettings'
@@ -21,25 +21,32 @@ import '../../ui/atlas-shell.css'
 import './options.css'
 import './atlas.css'
 
+const Spending = lazy(() => import('./Spending'))
 const sections = [
   ['wallet', 'Wallet'],
+  ['spending', 'Spending'],
   ['settings', 'Settings'],
 ] as const
 type Section = (typeof sections)[number][0]
 
 // Map paper to black for screen blending, pine ink to mint and the yellow sun to lime.
 // Both themes use the same local illustration, including during a theme change.
+function NightInk() {
+  return (
+    <svg width="0" height="0" aria-hidden="true" style={{ position: 'absolute' }}>
+      <filter id="night-ink" colorInterpolationFilters="sRGB">
+        <feColorMatrix values="0 .29 -.91 0 .62
+                               0 .34 -1.16 0 .82
+                               0 -.35 -.40 0 .75
+                               0 0 0 1 0" />
+      </filter>
+    </svg>
+  )
+}
+
 function Horizon() {
   return (
     <div className="scene">
-      <svg width="0" height="0" aria-hidden="true">
-        <filter id="night-ink" colorInterpolationFilters="sRGB">
-          <feColorMatrix values="0 .29 -.91 0 .62
-                                 0 .34 -1.16 0 .82
-                                 0 -.35 -.40 0 .75
-                                 0 0 0 1 0" />
-        </filter>
-      </svg>
       <div className="mountains" />
       <h1 className="wrap">Your best card, <br /><em>every time.</em></h1>
     </div>
@@ -55,6 +62,8 @@ function Options() {
   const history = useRemovalUndo()
   const [editor, setEditor] = useState<Card | 'new'>()
   const [section, setSection] = useState<Section>('wallet')
+  const [openedSpending, setOpenedSpending] = useState(false)
+  const [aboutSpending, setAboutSpending] = useState(false)
   const [adding, setAdding] = useState(false)
   useEffect(() => {
     document.title = 'Topdeck · ' + sections.find(([id]) => id === section)![1]
@@ -140,6 +149,7 @@ function Options() {
   )
   return (
     <main className="shell">
+      <NightInk />
       {adding && (
         <Catalog
           mine={mine}
@@ -179,6 +189,7 @@ function Options() {
                 key={id}
                 aria-current={section === id ? 'page' : undefined}
                 onClick={() => {
+                  if (id === 'spending') setOpenedSpending(true)
                   setSection(id)
                   window.scrollTo(0, 0)
                 }}
@@ -186,12 +197,20 @@ function Options() {
             ))}
           </nav>
           <div className="row shortcuts">
-            <a href="simulator.html" className="simulator-link try-link" aria-label="Try my wallet" title="Try my wallet">
-              <WalletCards size={17} aria-hidden="true" /> <span>Try my wallet</span>
-            </a>
-            <a href="demo.html" className="demo-link try-link" aria-label="Try the demo" title="Try the demo">
-              <CirclePlay size={17} aria-hidden="true" /> <span>Try the demo</span>
-            </a>
+            {section === 'spending' ? (
+              <button className="demo-link try-link" aria-label="About this demo" onClick={() => setAboutSpending(true)}>
+                <Info size={17} aria-hidden /> <span>About this demo</span>
+              </button>
+            ) : (
+              <>
+                <a href="simulator.html" className="simulator-link try-link" aria-label="Try my wallet" title="Try my wallet">
+                  <WalletCards size={17} aria-hidden="true" /> <span>Try my wallet</span>
+                </a>
+                <a href="demo.html" className="demo-link try-link" aria-label="Try the demo" title="Try the demo">
+                  <CirclePlay size={17} aria-hidden="true" /> <span>Try the demo</span>
+                </a>
+              </>
+            )}
             <ThemeToggle />
           </div>
         </div>
@@ -261,6 +280,13 @@ function Options() {
         full={full}
         restore={(entry) => change({ kind: 'restore', entry })}
       />
+      {openedSpending && (
+        <section id="spending" className="wrap" hidden={section !== 'spending'}>
+          <Suspense fallback={<p>Loading spending demo…</p>}>
+            <Spending about={aboutSpending} setAbout={setAboutSpending} />
+          </Suspense>
+        </section>
+      )}
       <WalletSettings
         active={section === 'settings'}
         showSettings={() => setSection('settings')}

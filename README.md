@@ -66,6 +66,12 @@ Topdeck shows its original category match alongside any saved correction. Try a 
 
 The simulator works offline and uses your saved optimization settings. Open the shortcut in a separate tab to keep your example visible while editing your wallet. The recommendation updates when you save. Reloading the simulator resets the example. It never opens a store, changes your saved corrections or deducts simulated spending from a cap.
 
+## Spending prototype
+
+Open **Spending** to explore 149 synthetic purchases across three sample cards from September through November 2026. Filter by month, card or category. Select a transaction to compare estimated rewards across the three cards, or choose **Review purchases** to see where switching cards could have earned more.
+
+Select **Estimated rewards** and then **Adjust point values** to experiment with the demo. Choose **About this demo** → **Reset demo** or reload the page to restore the original values. Spending works offline, even with an empty wallet. It never uses your cards or saved point values, connects to a bank or records purchases. Personal spending tracking is planned for a future release.
+
 ## Two-minute test
 
 Choose **Try the demo** from the wallet page. The demo uses synthetic accounts and the same scoring library as the popup. It never writes demo cards into your wallet. Disconnect from the network to check offline behavior.

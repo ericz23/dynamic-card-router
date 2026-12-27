@@ -125,8 +125,8 @@ test('Topdeck wallet shows the motto and loadable icon set at desktop and narrow
   })
   expect(sizes.every(Boolean)).toBe(true)
   await expect(header.locator('.shortcuts .simulator-link + .demo-link')).toHaveCount(1)
-  await expect(header.getByRole('navigation').getByRole('link', { name: 'Try my wallet' })).toHaveCount(0)
-  for (const width of [1280, 1024, 940, 860, 781, 768, 520, 390, 375, 320]) {
+  await expect(header.getByRole('navigation').getByText('Try my wallet')).toHaveCount(0)
+  for (const width of [1280, 1024, 940, 860, 781, 768, 520, 441, 390, 375, 320]) {
     await wallet.setViewportSize({ width, height: 640 })
     await expect(header.getByRole('link', { name: 'Try my wallet' })).toBeVisible()
     await expect(header.getByRole('link', { name: 'Try the demo' })).toBeVisible()
@@ -275,7 +275,7 @@ async function closeCatalog(page: Page) {
   await expect(page.getByRole('dialog', { name: 'Card catalog' })).toBeHidden()
 }
 
-async function section(page: Page, name: 'Wallet' | 'Settings') {
+async function section(page: Page, name: 'Wallet' | 'Spending' | 'Settings') {
   const tab = page.getByRole('navigation').getByRole('button', { name, exact: true })
   await tab.click()
   await expect(tab).toHaveAttribute('aria-current', 'page')
@@ -567,6 +567,92 @@ test('Try my wallet updates the winner for the payment method and handles an emp
   await expect(simulator.locator('.reward strong')).toHaveText('$2.40')
   await method.selectOption('paypal')
   await expect(winner).toHaveText('Freedom Unlimited')
+})
+
+test('Spending explores synthetic purchases offline with an empty wallet', async ({
+  extension,
+}, info) => {
+  const wallet = await setupWallet(extension, [])
+  await extension.context.setOffline(true)
+  await section(wallet, 'Spending')
+  await expect(wallet.getByRole('button', { name: 'About this demo' })).toBeVisible()
+  await expect(wallet.locator('.shortcuts a')).toHaveCount(0)
+  const spending = wallet.locator('#spending')
+  await expect(spending.getByRole('heading', { level: 1 })).toHaveText('Spending')
+  await expect(spending).toContainText(
+    'All data is synthetic. Personal spending tracking is planned for a future release.',
+  )
+  await expect(spending).toContainText('52 purchases')
+  await expect(spending).toContainText('$3,942.50')
+  await expect(spending).toContainText('$126.58')
+  const capture = async (theme: string, width: number) => {
+    await wallet.setViewportSize({ width, height: 820 })
+    await expect(wallet.locator('html')).toHaveAttribute('data-theme', theme)
+    expect(await wallet.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await wallet.screenshot({
+      path: info.outputPath('synthetic', `spending-${theme}-${width}.png`),
+      fullPage: true,
+      animations: 'disabled',
+    })
+  }
+  await capture('dark', 1360)
+  await wallet.getByRole('button', { name: 'Dark mode' }).click()
+  await capture('light', 320)
+  await capture('light', 1360)
+
+  const trend = spending.getByRole('slider', { name: 'Cumulative spend' })
+  await trend.press('Home')
+  await expect(trend).toHaveAttribute('aria-valuetext', /Nov 1 \$185\.99/)
+  await trend.press('End')
+  await expect(trend).toHaveAttribute('aria-valuetext', /Nov 30 \$3,942\.50/)
+  const month = spending.getByLabel('Month', { exact: true })
+  const card = spending.getByLabel('Filter by card')
+  await month.selectOption('10')
+  await expect(spending).toContainText('$4,645.00')
+  await month.selectOption('11')
+  await spending.getByRole('button', { name: /^Travel / }).click()
+  await expect(spending).toContainText('3 purchases')
+  await card.selectOption('reserve')
+  await expect(spending).toContainText('$989.00')
+  await spending.getByRole('button', { name: 'Clear filter', exact: true }).click()
+  await expect(spending).toContainText('$1,195.00')
+  await card.selectOption('all')
+  await spending.getByLabel('Search transactions').fill('Alaska')
+  await expect(spending).toContainText('Alaska Airlines')
+  await expect(spending).not.toContainText('Whole Foods Market')
+  await section(wallet, 'Wallet')
+  await expect(wallet.locator('details.account')).toHaveCount(0)
+})
+
+test('Spending explains missed rewards and keeps demo point values out of storage', async ({
+  extension,
+}) => {
+  const wallet = await setupWallet(extension, ['Sapphire Reserve'])
+  const stored = () =>
+    extension.worker.evaluate(async () => ({
+      local: await chrome.storage.local.get(null),
+      session: await chrome.storage.session.get(null),
+    }))
+  const before = await stored()
+  await section(wallet, 'Spending')
+  const spending = wallet.locator('#spending')
+  await expect(spending).toContainText('$6.14')
+  await spending.getByRole('button', { name: /Review purchases/ }).click()
+  const review = wallet.getByRole('dialog', { name: 'Potential extra rewards' })
+  await review.getByRole('button', { name: /Whole Foods Market/ }).click()
+  await expect(wallet.getByRole('dialog', { name: 'Whole Foods Market' })).toContainText('$1.65 more')
+  await wallet.keyboard.press('Escape')
+  await spending.getByRole('button', { name: 'View estimated rewards and point values' }).click()
+  const rewards = wallet.getByRole('dialog', { name: 'Estimated rewards' })
+  await rewards.getByRole('button', { name: 'Adjust point values' }).click()
+  const demo = wallet.getByRole('dialog', { name: 'Demo settings' })
+  await demo.getByLabel('Ultimate Rewards cents per point').fill('1.5')
+  await demo.getByRole('button', { name: 'Apply to demo' }).click()
+  await expect(spending).toContainText('$149.21')
+  expect(await stored()).toEqual(before)
+  await wallet.reload()
+  await section(wallet, 'Spending')
+  await expect(spending).toContainText('$126.58')
 })
 
 test('all catalog images load locally and the same artwork follows the card to checkout', async ({
@@ -1021,6 +1107,7 @@ test('Settings keeps rewards and checkout changes in one draft until saved', asy
   const suggestions = wallet.getByLabel('Show checkout suggestions')
   await expect(wallet.getByRole('navigation').getByRole('button')).toHaveText([
     'Wallet',
+    'Spending',
     'Settings',
   ])
   await section(wallet, 'Settings')
