@@ -1,5 +1,6 @@
 """One paid decision per merchant. All money in cumulative microdollars."""
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 import os
 import sys
 import time
@@ -11,7 +12,7 @@ from v2 import (ROOT, LIMIT, MAX_SEARCH, SEARCH_HOLD, VERSION, LABELS, Counter, 
                 request, reserve, charge, search_request, parse_class, parse_research,
                 fingerprint, read, targets, encode)
 
-CONFIG = read(__import__('pathlib').Path(__file__).with_name('v2-request.json'))
+CONFIG = read(Path(__file__).with_name('v2-request.json'))
 STAGE = CONFIG['stage']
 STATE = ROOT / 'state.json'
 RECORDS = ROOT / 'records.json'
@@ -60,11 +61,24 @@ def prepare():
         if {k: row[k] for k in rows[key]} != rows[key]:
             raise ValueError('Source record changed')
     print('Gathering bounded public evidence for', len(chosen), flush=True)
-    with ThreadPoolExecutor(max_workers=32) as pool:
-        for i, (k, detail) in enumerate(zip(chosen, pool.map(enrich, (rows[k] for k in chosen))), 1):
-            records[k] = {**rows[k], **detail}
-            if i % 1000 == 0:
-                print('Website checks', i, flush=True)
+    if STAGE == 'full' and Path('.merchant-candidates/excerpts').exists():
+        extras = {}
+        for idx in range(8):
+            part = read(Path(f'.merchant-candidates/excerpts/excerpts-{idx}.json'))
+            if set(part) != set(chosen[idx::8]):
+                raise ValueError('Wrong evidence partition')
+            for key, detail in part.items():
+                if set(detail) - {'summary', 'about'} or sum(len(v) for v in detail.values()) > 600:
+                    raise ValueError('Invalid evidence')
+                extras[key] = detail
+        for k in chosen:
+            records[k] = {**rows[k], **extras[k]}
+    else:
+        with ThreadPoolExecutor(max_workers=32) as pool:
+            for i, (k, detail) in enumerate(zip(chosen, pool.map(enrich, (rows[k] for k in chosen))), 1):
+                records[k] = {**rows[k], **detail}
+                if i % 1000 == 0:
+                    print('Website checks', i, flush=True)
     if chosen:
         state['targets'] = targets({k: records[k] for k in chosen}, old,
                                    MAX_SEARCH - len(state['research']))
@@ -121,6 +135,17 @@ def wave(state, tasks, phase, checkpoint):
             del state['pending_calls'][k]
             state['issues'].pop(k, None)
     checkpoint()
+    # An inconclusive search POST is never repeated. Hold its full price and leave the
+    # merchant for classification from the evidence we already have.
+    if lookup and phase == 'research' and state.get('approval'):
+        for k, issue in list(state['issues'].items()):
+            if 'transport failed' in issue or 'HTTP 5' in issue:
+                hold = state['pending_calls'].pop(k)
+                state['spent'] += hold
+                state['costs']['uncertain'] = state['costs'].get('uncertain', 0) + hold
+                state['research'][k] = dict(facts='', sources=[], uncertain=True)
+                del state['issues'][k]
+        checkpoint()
     if state['issues'] or state['pending_calls']:
         raise ValueError('Stopped synchronous calls: ' + str(Counter(state['issues'].values())))
 
@@ -159,7 +184,12 @@ def report(state, rows, is_pilot):
 
 
 def flagged(d):
-    return d['mixed'] or d['confidence'] < 85 or d['label'] not in LABELS
+    # A trade wholesaler can be labeled wholesale, but club rewards need separate proof.
+    reason = d['reason'].casefold()
+    boundary = ((d['label'] == 'wholesale' and not any(w in reason for w in ('club', 'membership')))
+                or (d['label'] == 'cruise' and any(w in reason for w in ('tour', 'sightseeing', 'excursion')))
+                or (d['label'] == 'home-services' and 'mural' in reason))
+    return boundary or d['mixed'] or d['confidence'] < 85 or d['label'] not in LABELS
 
 
 def run():
@@ -189,6 +219,9 @@ def run():
         batch(rows.keys() - set(target))
         state['first_done'] = True
         checkpoint()
+    if os.environ.get('REVIEW_STOP') == 'first':
+        print('Initial batches finished', len(state['results']), 'spent USD', state['spent']/1e6)
+        return
     if not state.get('research_done'):
         unresolved = [k for k in target if k not in state['research']]
         floor = sum(reserve(request(rows[k], state['research'].get(k)), is_pilot)
@@ -207,6 +240,9 @@ def run():
                 print('Search progress', len(state['research']), 'spent USD', state['spent']/1e6)
         state['research_done'] = True
         checkpoint()
+    if os.environ.get('REVIEW_STOP') == 'research':
+        print('Searches finished', len(state['research']), 'spent USD', state['spent']/1e6)
+        return
     if is_pilot:
         pending = sorted(rows.keys() - state['results'].keys())
         for n in range(0, len(pending), 5):

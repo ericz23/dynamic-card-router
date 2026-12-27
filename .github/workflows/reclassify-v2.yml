@@ -10,11 +10,13 @@ concurrency:
   group: merchant-review
   cancel-in-progress: false
 jobs:
-  classify:
+  plan:
     if: github.repository == 'ericz23/dynamic-card-router' && github.run_attempt == 1 && !github.event.forced
-    environment: merchant-review
     runs-on: ubuntu-24.04
-    timeout-minutes: 335
+    timeout-minutes: 5
+    outputs:
+      stage: ${{ steps.plan.outputs.stage }}
+      source: ${{ steps.plan.outputs.source }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -29,6 +31,19 @@ jobs:
           source=$(jq -r .source "$f")
           [[ "$source" =~ ^[0-9]+$ ]]
           echo "source=$source" >> "$GITHUB_OUTPUT"
+          echo "stage=$(jq -r .stage "$f")" >> "$GITHUB_OUTPUT"
+  excerpts:
+    needs: plan
+    if: needs.plan.outputs.stage == 'full'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
@@ -44,19 +59,75 @@ jobs:
           run-id: 51986136946
           name: merchant-checkpoint
           path: .merchant-candidates/v1
-      - name: Restore V2 checkpoint
-        if: steps.plan.outputs.source != '0'
+      - name: Collect supplemental public website evidence
+        run: |
+          node --experimental-strip-types --input-type=module -e "import {merchantCoverage} from './packages/merchants/src/catalog.ts'; console.log(JSON.stringify(merchantCoverage))" >.merchant-candidates/curated.json
+          python tools/overture/review/v2-shard.py ${{ matrix.part }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: excerpts-${{ matrix.part }}
+          path: excerpts-${{ matrix.part }}.json
+          retention-days: 2
+          if-no-files-found: error
+  classify:
+    needs: [plan, excerpts]
+    if: >-
+      !cancelled() && needs.plan.result == 'success' &&
+      (needs.excerpts.result == 'success' || needs.excerpts.result == 'skipped') &&
+      github.run_attempt == 1
+    environment: merchant-review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 335
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Test budget, checkpoints, and merchant safeguards without credentials
+        run: python -m unittest discover -s tools/overture/review
+      - name: Reuse public business listing evidence
         uses: actions/download-artifact@v8
         with:
           github-token: ${{ github.token }}
-          run-id: ${{ steps.plan.outputs.source }}
+          run-id: 51986136946
+          name: merchant-checkpoint
+          path: .merchant-candidates/v1
+      - uses: actions/download-artifact@v8
+        if: needs.plan.outputs.stage == 'full'
+        with:
+          pattern: excerpts-*
+          merge-multiple: true
+          path: .merchant-candidates/excerpts
+      - name: Restore V2 checkpoint
+        if: needs.plan.outputs.source != '0'
+        uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.plan.outputs.source }}
           name: merchant-v2
           path: .merchant-candidates/v2
       - name: Collect public evidence before accessing API credentials
         run: |
           node --experimental-strip-types --input-type=module -e "import {merchantCoverage} from './packages/merchants/src/catalog.ts'; console.log(JSON.stringify(merchantCoverage))" >.merchant-candidates/curated.json
           python -u tools/overture/review/run_v2.py prepare
-      - name: Run selective searches and classified decisions within the cumulative USD 50 limit
+      - name: Classify merchants with sufficient evidence
+        if: needs.plan.outputs.stage == 'full' || needs.plan.outputs.stage == 'resume'
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          REVIEW_STOP: first
+        run: python -u tools/overture/review/run_v2.py run
+      - name: Research priority merchants within the remaining budget
+        if: needs.plan.outputs.stage == 'full' || needs.plan.outputs.stage == 'resume'
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          REVIEW_STOP: research
+        run: python -u tools/overture/review/run_v2.py run
+      - name: Finish remaining decisions and verify complete coverage
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: python -u tools/overture/review/run_v2.py run

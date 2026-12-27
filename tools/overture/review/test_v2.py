@@ -20,7 +20,7 @@ class V2Test(unittest.TestCase):
                     parse_class(body)
             else:
                 d = parse_class(body)
-                self.assertEqual(flagged(d), label not in LABELS)
+                self.assertEqual(flagged(d), label not in LABELS or label == 'wholesale')
                 self.assertTrue(flagged(dict(d, mixed=True)))
                 self.assertTrue(flagged(dict(d, confidence=40)))
 
