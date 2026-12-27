@@ -1,0 +1,260 @@
+/* Use the Settings page's typography and let the two columns reflow together. */
+#simulator {
+  width: min(1024px, 100% - 2 * var(--gutter));
+  margin: clamp(22px, 3vw, 44px) auto 0;
+}
+#simulator h1 {
+  font: 400 clamp(38px, 4vw, 52px)/1.08 Fraunces, Georgia, serif;
+  letter-spacing: -.045em;
+}
+.sim-heading {
+  flex-wrap: wrap;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--line);
+}
+.sim-heading button {
+  min-height: 36px;
+  font-size: 14px;
+  font-weight: 400;
+}
+.sim-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+  gap: clamp(26px, 4vw, 58px);
+  align-items: start;
+  padding-block: 30px;
+}
+.sim-fields label {
+  margin: 0;
+  font-size: 14px;
+}
+.sim-fields input:not([type=checkbox]),
+.sim-fields select {
+  height: 46px;
+  margin-top: 8px;
+  border-radius: 11px;
+  font-size: 16px;
+}
+.sim-fields select {
+  cursor: pointer;
+}
+.sim-fields .row {
+  gap: 7px;
+}
+.sim-fields small {
+  font-size: 13px;
+}
+.sim-fields svg {
+  flex: none;
+}
+.sim-fields label.row,
+.sim-pair {
+  margin-top: 22px;
+}
+.sim-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.sim-fields .danger,
+.sim-override,
+#store-match {
+  margin-top: 9px;
+}
+.sim-override {
+  flex-wrap: wrap;
+}
+.sim-amount,
+.store-input,
+.store-search {
+  display: block;
+  position: relative;
+}
+.sim-amount > span,
+.store-input > svg {
+  position: absolute;
+  color: var(--mute);
+  top: 50%;
+  left: 14px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.store-input input {
+  padding-inline: 42px;
+}
+.store-input button {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--mute);
+}
+#store-match svg {
+  color: var(--accent);
+}
+#store-list {
+  list-style: none;
+  position: absolute;
+  z-index: 1;
+  margin: 5px 0 0;
+  padding: 5px;
+  width: 100%;
+  max-height: min(325px, 47dvh);
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+#store-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  padding: 10px;
+  border-radius: 9px;
+  font-size: 15px;
+}
+#store-list li:hover,
+#store-list [aria-selected='true'] {
+  background: var(--raised);
+  color: var(--accent);
+}
+#store-list li > small {
+  max-width: 40%;
+  text-align: right;
+}
+.sim-amount input {
+  padding-left: 30px;
+  font-variant-numeric: tabular-nums;
+}
+.sim-amount input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.sim-private {
+  border-top: 1px solid var(--line);
+  margin-top: 27px;
+  padding-top: 18px;
+}
+.sim-empty {
+  margin: 32px auto;
+  padding: 45px 20px;
+  border-block: 1px solid var(--line);
+  text-align: center;
+}
+.sim-empty h2 {
+  margin-top: 12px;
+}
+.sim-empty button {
+  margin-top: 10px;
+}
+.sim-result {
+  background: var(--surface);
+  padding: 22px 26px 12px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  container-type: inline-size;
+}
+.sim-objective {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 22px;
+}
+.sim-objective h2 {
+  font-size: 26px;
+}
+.sim-objective span {
+  font-size: 13px;
+  color: var(--secondary);
+}
+.sim-result .best {
+  display: grid;
+  grid-template-columns: 38% minmax(0, 1fr);
+  column-gap: 5%;
+  align-items: center;
+}
+.sim-result .featured {
+  grid-row: span 2;
+  width: 100%;
+  margin: 0;
+}
+.sim-result .winner-title {
+  align-self: end;
+  font-size: 19px;
+}
+.sim-result .reward {
+  align-self: start;
+  gap: 5px;
+}
+.sim-result .reward strong {
+  margin-top: 2px;
+  font: 400 38px/1 Fraunces, Georgia, serif;
+}
+.sim-result .formula {
+  font-size: 13px;
+}
+.sim-result .notes {
+  font-size: 13px;
+  margin: 20px 0;
+}
+.sim-result .comparison {
+  margin-top: 18px;
+}
+.sim-result .rank button {
+  padding-block: 14px;
+  font-size: 15px;
+}
+.sim-result .rank .rate {
+  display: block;
+  font-size: 13px;
+  width: 65px;
+}
+.sim-result .compare-more {
+  min-height: 44px;
+  font-size: 14px;
+}
+@container (width < 420px) {
+  .sim-result .best {
+    display: block;
+  }
+  .sim-result .featured {
+    width: min(76%, 208px);
+    margin: 0 auto 20px;
+  }
+  .sim-result .rank button {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .sim-result .rank .rate {
+    width: 42px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 780px) {
+  .sim-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    padding-block: 20px;
+  }
+  .sim-heading {
+    padding-bottom: 16px;
+  }
+  .sim-private {
+    border: 0;
+    padding-top: 0;
+    margin-top: 16px;
+  }
+  .sim-pair {
+    gap: 10px;
+    margin-top: 16px;
+  }
+}
+@media (max-width: 420px) {
+  #simulator h1 { font-size: 29px; }
+  .sim-heading { gap: 4px; }
+  .sim-heading button { font-size: 12px; gap: 4px; }
+  .sim-fields label, .sim-fields small { font-size: 12px; }
+  .sim-fields input:not([type=checkbox]), .sim-fields select { font-size: 14px; padding-block: 8px; }
+  .sim-fields select { padding-inline: 6px; }
+  .sim-result { padding: 18px 14px 10px; }
+}

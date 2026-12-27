@@ -32,19 +32,6 @@ function register(merchant: Merchant, address: string) {
   routes.push({ prefix, merchant })
   index.set(host, routes)
 }
-for (const row of merchantCoverage) {
-  const { id, name, category, confidence, portal, country } = row
-  const merchant: Merchant = {
-    id,
-    name,
-    category,
-    confidence,
-    ...(portal && { portal }),
-    ...(country && { country }),
-  }
-  for (const url of [row.url, ...row.aliases]) register(merchant, url.slice('https://'.length))
-}
-
 // Services share a seller but get distinct IDs for rules and manual corrections.
 // None of these variants increase the 250-merchant count.
 const streaming: [string, string, ...string[]][] = [
@@ -54,8 +41,28 @@ const streaming: [string, string, ...string[]][] = [
   ['apple-tv', 'Apple TV', 'tv.apple.com', 'apple.com/apple-tv-plus', 'apple.com/apple-tv'],
   ['youtube-premium', 'YouTube Premium', 'youtube.com/premium'],
 ]
-for (const [id, name, ...hosts] of streaming) {
-  for (const host of hosts) register({ id, name, category: 'streaming', confidence: 'likely' }, host)
+
+/** Keep the simulator's search suggestions and checkout routes in sync. */
+export function* merchantDirectory() {
+  for (const { id, name, category, confidence, portal, country, url, aliases } of merchantCoverage) {
+    const merchant: Merchant = {
+      id,
+      name,
+      category,
+      confidence,
+      ...(portal && { portal }),
+      ...(country && { country }),
+    }
+    const addresses = [url, ...aliases].map((address) => address.slice('https://'.length))
+    yield { merchant, addresses }
+  }
+  for (const [id, name, ...addresses] of streaming) {
+    const merchant: Merchant = { id, name, category: 'streaming', confidence: 'likely' }
+    yield { merchant, addresses }
+  }
+}
+for (const { merchant, addresses } of merchantDirectory()) {
+  for (const address of addresses) register(merchant, address)
 }
 for (const routes of index.values()) routes.sort((a, b) => b.prefix.length - a.prefix.length)
 
@@ -148,7 +155,7 @@ function locationInfo(input: string) {
       domain = host.replace(/^(?:www\d*|m|shop|checkout)\./, '')
       if (site === 'apple.com' && /^secure\d*\.store\.apple\.com$/.test(host)) domain = 'apple.com'
     }
-    return { domain, path, hosted: paypal || stripe || shopPay }
+    return { host, domain, path, hosted: paypal || stripe || shopPay }
   } catch {
     return null
   }
@@ -175,6 +182,13 @@ function lookup(domain: string, path: string): Merchant | undefined {
 
 export function isExcluded(url: string): boolean {
   return !locationInfo(url)
+}
+
+/** Resolve a manually entered storefront without visiting the site or reading a page. */
+export function merchantAtUrl(url: string) {
+  const info = locationInfo(url)
+  if (!info || info.hosted) return
+  return { host: info.host, merchant: lookup(info.domain, info.path) }
 }
 
 export function inspectPage(url: string, doc: Document): Observation | null {

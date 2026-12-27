@@ -7,7 +7,7 @@ import { Brand, Modes, PreferredCurrency } from '../../ui/common'
 import { ThemeToggle } from '../../ui/ThemeToggle'
 import { Ranking } from '../../ui/Ranking'
 import './popup.css'
-import { catalogFor, labels, toCents, type Info, type Profile } from '../../lib/state'
+import { catalogFor, labels, methodNames, toCents, type Info, type Profile } from '../../lib/state'
 import { activeTab, openPage, send } from '../../lib/client'
 
 function localTotal(minor: number, currency: string) {
@@ -80,13 +80,6 @@ function Popup() {
     }
   }
   const { tab, profile, result, actual } = info ?? {}
-  const methodNames: Record<Method, string> = {
-    direct: 'Direct card',
-    'apple-pay': 'Apple Pay',
-    paypal: 'PayPal',
-    wallet: 'Other wallet',
-    unknown: 'Unknown',
-  }
   function save(diff: Partial<Profile>) {
     if (info) set({ ...info, profile: { ...info.profile, ...diff } })
     return action({ type: 'save', profile: { ...profile, ...diff } })

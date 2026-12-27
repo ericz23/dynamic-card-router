@@ -13,12 +13,15 @@ import { CustomEditor } from './CustomEditor'
 import { AccountRow } from './AccountRow'
 import { Catalog } from './Catalog'
 import { Comparison } from './Comparison'
+import { Simulator } from './Simulator'
 import { send } from '../../lib/client'
 import './options.css'
 import './atlas.css'
+import './simulator.css'
 
 const sections = [
   ['wallet', 'Wallet'],
+  ['simulator', 'Try my wallet'],
   ['settings', 'Settings'],
 ] as const
 type Section = (typeof sections)[number][0]
@@ -52,7 +55,7 @@ function Options() {
   const [section, setSection] = useState<Section>('wallet')
   const [adding, setAdding] = useState(false)
   useEffect(() => {
-    document.title = section === 'wallet' ? 'Topdeck · Wallet' : 'Topdeck · Settings'
+    document.title = 'Topdeck · ' + sections.find(([id]) => id === section)![1]
   }, [section])
   useEffect(() => {
     send({ type: 'get' })
@@ -223,6 +226,15 @@ function Options() {
           </Comparison>
         </div>
       </section>
+      <Simulator
+        active={section === 'simulator'}
+        profile={profile}
+        catalog={catalog}
+        goToWallet={() => {
+          setSection('wallet')
+          window.scrollTo(0, 0)
+        }}
+      />
       <WalletSettings
         active={section === 'settings'}
         showSettings={() => setSection('settings')}

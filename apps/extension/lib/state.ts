@@ -4,6 +4,7 @@ import {
   PreferencesSchema,
   type Card,
   type Category,
+  type Method,
   type Purchase,
   type RankResult,
 } from '@router/contracts'
@@ -92,6 +93,13 @@ export type Reply = {
 export const dollars = (cents: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100)
 export const pct = (n: number) => Number(n.toFixed(2)) + '%'
+export const methodNames: Record<Method, string> = {
+  direct: 'Direct card',
+  'apple-pay': 'Apple Pay',
+  paypal: 'PayPal',
+  wallet: 'Other wallet',
+  unknown: 'Unknown',
+}
 export const labels: Record<Category, string> = {
   other: 'Other',
   retail: 'Retail',

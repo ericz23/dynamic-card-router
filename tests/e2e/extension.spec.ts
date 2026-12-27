@@ -124,7 +124,7 @@ test('Topdeck wallet shows the motto and loadable icon set at desktop and narrow
     )
   })
   expect(sizes.every(Boolean)).toBe(true)
-  for (const width of [1024, 768, 390, 375, 320]) {
+  for (const width of [1024, 781, 768, 390, 375, 320]) {
     await wallet.setViewportSize({ width, height: 640 })
     await expect(header.getByRole('link', { name: 'Try the demo' })).toBeVisible()
     expect(await header.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
@@ -132,9 +132,15 @@ test('Topdeck wallet shows the motto and loadable icon set at desktop and narrow
       await header.evaluate((el) => {
         const brand = el.querySelector('.brand')!.getBoundingClientRect()
         const demo = el.querySelector('.demo-link')!.getBoundingClientRect()
-        return brand.right <= demo.left && brand.bottom >= demo.top
+        const nav = el.querySelector('nav')!.getBoundingClientRect()
+        const separateRow = nav.top >= Math.max(brand.bottom, demo.bottom)
+        return (
+          brand.right <= demo.left &&
+          brand.bottom >= demo.top &&
+          (separateRow || (brand.right <= nav.left && nav.right <= demo.left))
+        )
       }),
-      `Keep the play control alongside the brand at ${width}px`,
+      `Keep navigation clear of the brand and demo at ${width}px`,
     ).toBe(true)
   }
   await header.screenshot({ path: info.outputPath('synthetic', 'topdeck-narrow-header.png') })
@@ -260,29 +266,32 @@ async function closeCatalog(page: Page) {
   await expect(page.getByRole('dialog', { name: 'Card catalog' })).toBeHidden()
 }
 
-async function section(page: Page, name: 'Wallet' | 'Settings') {
+async function section(page: Page, name: 'Wallet' | 'Try my wallet' | 'Settings') {
   const tab = page.getByRole('navigation').getByRole('button', { name, exact: true })
   await tab.click()
   await expect(tab).toHaveAttribute('aria-current', 'page')
   await expect(page).toHaveTitle('Topdeck · ' + name)
 }
 
+async function addCards(page: Page, names: string[]) {
+  await openCatalog(page)
+  for (const name of names) {
+    await page.getByLabel('Search cards').fill(name)
+    await page.getByRole('button', { name: 'Add ' + name, exact: true }).click()
+    await expect(cardConfirmation(page)).toBeVisible()
+  }
+  await closeCatalog(page)
+}
+
 async function setupWallet({ context, origin }: Extension, names: string[]) {
   const options = () => context.pages().find((p) => p.url() === origin + '/options.html')
   await expect.poll(() => Boolean(options()), { timeout: 12000 }).toBe(true)
   const page = options()!
-  const saved = () => expect(cardConfirmation(page)).toBeVisible()
-  if (names.length) await openCatalog(page)
-  for (const name of names) {
-    await page.getByLabel('Search cards').fill(name)
-    await page.getByRole('button', { name: 'Add ' + name, exact: true }).click()
-    await saved()
-  }
-  if (names.length) await closeCatalog(page)
+  if (names.length) await addCards(page, names)
   if (names.includes('Prime Visa')) {
     await page.locator('details.account summary').filter({ hasText: 'Prime Visa' }).click()
     await page.getByLabel('Eligible Prime membership').check()
-    await saved()
+    await expect(cardConfirmation(page)).toBeVisible()
   }
   await page.reload()
   await expect(page.getByRole('heading', { name: 'My wallet' })).toBeVisible()
@@ -433,6 +442,97 @@ test('Sapphire Reserve and Preferred rank differently by travel booking channel'
   }
 })
 
+test('Try my wallet ranks saved cards offline and supports temporary merchant corrections', async ({
+  extension,
+}, info) => {
+  const wallet = await setupWallet(extension, [
+    'Sapphire Reserve',
+    'Sapphire Preferred',
+    'Freedom Unlimited',
+  ])
+  await extension.context.setOffline(true)
+  const stored = () =>
+    extension.worker.evaluate(async () => {
+      const local = await chrome.storage.local.get(null)
+      delete local.theme // The appearance toggle is intentionally persistent.
+      return { local, session: await chrome.storage.session.get(null) }
+    })
+  const before = await stored()
+  await section(wallet, 'Try my wallet')
+  const simulator = wallet.locator('#simulator')
+  const merchant = simulator.getByRole('combobox', { name: 'Merchant', exact: true })
+  const amount = simulator.getByLabel('Amount in USD')
+  const winner = simulator.getByTestId('winner')
+  const reward = simulator.locator('.reward strong')
+  await expect(merchant).toHaveValue('Delta Air Lines')
+  await expect(simulator.getByLabel('Payment method')).toHaveValue('direct')
+  await expect(winner).toHaveText('Sapphire Reserve')
+  await expect(reward).toHaveText('$4.80')
+  await expect(simulator.getByRole('button', { name: /Sapphire Preferred/ })).toContainText('$2.40')
+  await expect(simulator.getByRole('button', { name: /Freedom Unlimited/ })).toContainText('$1.80')
+
+  const capture = async (name: string, width: number) => {
+    await wallet.setViewportSize({ width, height: 820 })
+    expect(await wallet.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await wallet.screenshot({
+      path: info.outputPath('synthetic', 'simulator-' + name + '.png'),
+      fullPage: true,
+      animations: 'disabled',
+    })
+  }
+  await capture('dark', 1280)
+  await capture('narrow', 320)
+  await wallet.getByRole('button', { name: 'Dark mode' }).click()
+  await expect(wallet.locator('html')).toHaveAttribute('data-theme', 'light')
+  await capture('light', 1280)
+
+  await amount.fill('240')
+  await expect(reward).toHaveText('$9.60')
+  await amount.fill('120.123')
+  await expect(winner).toBeHidden()
+  await amount.fill('120')
+  await merchant.fill('expedia.com')
+  await expect(winner).toHaveText('Sapphire Preferred')
+  await expect(reward).toHaveText('$2.40')
+  await merchant.fill('Unlisted test shop')
+  await expect(simulator).toContainText('Unknown store')
+  await expect(winner).toHaveText('Freedom Unlimited')
+  await simulator.getByLabel('Category', { exact: true }).selectOption('dining')
+  await expect(simulator.locator('.best')).toContainText('Tied for best')
+  await expect(reward).toHaveText('$3.60')
+
+  // Choosing a different merchant clears the temporary category correction.
+  await merchant.fill('delt')
+  await merchant.press('ArrowDown')
+  await expect(simulator.getByRole('option', { name: /Delta Air Lines/ })).toBeVisible()
+  await capture('search', 1280)
+  await merchant.press('Enter')
+  await expect(merchant).toHaveValue('Delta Air Lines')
+  await expect(reward).toHaveText('$4.80')
+  expect(await stored()).toEqual(before)
+})
+
+test('Try my wallet updates the winner for the payment method and handles an empty wallet', async ({
+  extension,
+}) => {
+  const wallet = await setupWallet(extension, [])
+  const simulator = wallet.locator('#simulator')
+  await section(wallet, 'Try my wallet')
+  await expect(simulator.getByTestId('winner')).toBeHidden()
+  await simulator.getByRole('button', { name: 'Go to wallet' }).click()
+  await addCards(wallet, ['Freedom Unlimited', 'Apple Card'])
+  await section(wallet, 'Try my wallet')
+  await simulator.getByRole('combobox', { name: 'Merchant', exact: true }).fill('amazon.com')
+  const winner = simulator.getByTestId('winner')
+  const method = simulator.getByLabel('Payment method')
+  await expect(winner).toHaveText('Freedom Unlimited')
+  await method.selectOption('apple-pay')
+  await expect(winner).toHaveText('Apple Card')
+  await expect(simulator.locator('.reward strong')).toHaveText('$2.40')
+  await method.selectOption('paypal')
+  await expect(winner).toHaveText('Freedom Unlimited')
+})
+
 test('all catalog images load locally and the same artwork follows the card to checkout', async ({
   extension,
 }, info) => {
@@ -465,7 +565,7 @@ test('all catalog images load locally and the same artwork follows the card to c
   await preferredRow.locator('summary').first().click()
   await expect(preferredRow.locator('.account-preview .card-art img')).toHaveAttribute('src', preferred!)
   await preferredRow.locator('summary').first().click()
-  await wallet.locator('.comparison').screenshot({ path: path('chase-wallet') })
+  await wallet.locator('#wallet .comparison').screenshot({ path: path('chase-wallet') })
 
   const page = await context.newPage()
   await page.route(expedia, (route) =>
@@ -587,8 +687,12 @@ test('Atlas compares real card rates and remembers the chosen categories', async
   await expect(reserve.locator('.win')).toContainText(['4%', '4%'])
   await section(wallet, 'Settings')
   await wallet.getByLabel('Ultimate Rewards cents per point').fill('1.5')
+  await section(wallet, 'Try my wallet')
+  const estimate = wallet.locator('#simulator .reward strong')
+  await expect(estimate).toHaveText('$4.80')
   await wallet.getByRole('button', { name: 'Save settings' }).click()
   await expect(wallet.getByText('Settings saved', { exact: true })).toBeVisible()
+  await expect(estimate).toHaveText('$7.20')
   await section(wallet, 'Wallet')
   await expect(reserve.locator('.win')).toContainText(['6%', '4.5%', '6%'])
   await mode.selectOption('rate')
@@ -737,7 +841,11 @@ test('Settings keeps rewards and checkout changes in one draft until saved', asy
   const value = wallet.getByLabel('Ultimate Rewards cents per point')
   const program = wallet.getByLabel('Earn first')
   const suggestions = wallet.getByLabel('Show checkout suggestions')
-  await expect(wallet.getByRole('navigation').getByRole('button')).toHaveText(['Wallet', 'Settings'])
+  await expect(wallet.getByRole('navigation').getByRole('button')).toHaveText([
+    'Wallet',
+    'Try my wallet',
+    'Settings',
+  ])
   await section(wallet, 'Settings')
   await expect(wallet.getByRole('heading', { level: 1 })).toHaveText('Settings')
   await expect(wallet.getByRole('heading', { level: 2 })).toHaveText([
