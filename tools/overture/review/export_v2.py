@@ -74,7 +74,10 @@ def render(folder, index):
                 raise ValueError('Unexpected merchant, review flag or request fingerprint')
             seen.add(key)
             lookup = 'skipped' if web is None else ('sourced' if web['facts'] else 'inconclusive')
-            sources = web['sources'] if lookup == 'sourced' else []
+            # Search can also return account or password landing pages. Exclude them from public links.
+            sources = [url for url in web['sources'] if not re.search(
+                r'/(?:my-account|login|patient|patient-portal|password|signin|sign-in|orders|checkout)(?:/|$)',
+                urlsplit(url).path, re.I)] if lookup == 'sourced' else []
             if len(sources) > 4:
                 raise ValueError('Unexpected source count')
             yield [cell(v) for v in (key, name, url, row.get('sample_label', ''), old, outcome, result['label'],

@@ -13,6 +13,8 @@ The [50 merchant types](../packages/contracts/src/categories.json) describe what
 
 ## Reading the export
 
+See the [full results](merchant-results-v2.md) and [15,250 decisions](../data/merchant-classifications-v2.csv).
+
 The CSV keeps the previous category for comparison. The Overture type is one sample from business listings. A blank Overture type on a curated service is expected. Website text indicates that at least one saved hint or supplementary excerpt was available. Web search indicates whether a lookup was skipped, inconclusive or contributed sourced facts. Source URLs have query strings and fragments removed. Some links may change after the review.
 
 | Field or value | Interpretation |
