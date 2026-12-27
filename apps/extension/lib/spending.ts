@@ -8,7 +8,13 @@ export const ids: CardId[] = ['reserve', 'gold', 'active']
 export const categories: SpendCategory[] = [
   'Travel', 'Dining', 'Groceries', 'Shopping', 'Transit', 'Other',
 ]
-export const months: Record<number, string> = { 9: 'September', 10: 'October', 11: 'November' }
+// Index 0 is December of the prior year, so the previous month is always m - 1.
+export const months = [
+  'December', 'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November',
+]
+export const monthIndex = (date: string) => Number(date.slice(5, 7)) % 12
+export const monthTitle = (m: number) => months[m] + (m === 0 ? ' 2025' : ' 2026')
 
 export const cardInfo = {
   reserve: {
@@ -88,7 +94,7 @@ export function monthRows(
   category: SpendCategory | '' = '',
 ): Transaction[] {
   return rows.filter((t) =>
-    Number(t.date.slice(5, 7)) === month &&
+    monthIndex(t.date) === month &&
     (card === 'all' || card === t.card) &&
     (!category || category === t.category),
   )

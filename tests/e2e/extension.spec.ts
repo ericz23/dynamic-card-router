@@ -894,6 +894,91 @@ test('Spending explains missed rewards and keeps demo point values out of storag
   await expect(spending).toContainText('$126.58')
 })
 
+async function openNextCard(wallet: Page) {
+  await section(wallet, 'Spending')
+  await wallet.getByRole('button', { name: 'Compare cards', exact: true }).click()
+  const dialog = wallet.getByRole('dialog', { name: 'Your next card' })
+  const candidates = dialog.locator('button[data-candidate]')
+  await expect(candidates.first()).toHaveAttribute('data-candidate', 'us-amex-platinum')
+  return { dialog, candidates }
+}
+
+test('Spending reranks next cards as credits, Prime and the minimum change without saving', async ({
+  extension,
+}, info) => {
+  const wallet = await setupWallet(extension, [])
+  const stored = () =>
+    extension.worker.evaluate(async () => ({
+      local: await chrome.storage.local.get(null),
+      session: await chrome.storage.session.get(null),
+    }))
+  const before = await stored()
+  await wallet.setViewportSize({ width: 1360, height: 900 })
+  const { dialog, candidates } = await openNextCard(wallet)
+  const credits = dialog.getByRole('switch', { name: 'Include credits and perks' })
+  await expect(credits).toBeChecked()
+  await expect(candidates.first()).toContainText('$2,182')
+  await expect(dialog.getByText('Break-even', { exact: true })).toBeVisible()
+  await expect(dialog).toContainText('Use $812.30 of $2,994.40 in annual benefits (27.2%) to break even.')
+  await expect(dialog).toContainText('Without credits −$812.30')
+  await expect(wallet.locator('html')).toHaveAttribute('data-theme', 'dark')
+  for (const width of [1360, 375]) {
+    await wallet.setViewportSize({ width, height: 900 })
+    expect(
+      await dialog.evaluate((element) => {
+        const rect = element.getBoundingClientRect()
+        return rect.left >= 0 && rect.right <= innerWidth && element.scrollWidth <= element.clientWidth
+      }),
+    ).toBe(true)
+    await wallet.screenshot({
+      path: info.outputPath('synthetic', 'next-card-dark-' + width + '.png'),
+      animations: 'disabled',
+    })
+  }
+
+  const breakdown = dialog.locator('summary').filter({ hasText: 'Credits and perks' })
+  await breakdown.click()
+  await expect(dialog.getByText(/Equinox/).first()).toBeVisible()
+  await breakdown.click()
+  await candidates.nth(1).click()
+  await expect(candidates.nth(1)).toHaveAttribute('aria-pressed', 'true')
+  await expect(dialog).toContainText('Without credits −$350.00')
+  await credits.click()
+  await expect(credits).not.toBeChecked()
+  await expect(candidates.first()).toHaveAttribute('aria-pressed', 'true')
+  await expect(candidates.first()).toHaveAttribute('data-candidate', 'us-chase-amazon-prime')
+  await expect(candidates.first()).toContainText('$108')
+  await expect(dialog).toContainText(/no credits needed/i)
+  await dialog.locator('summary').filter({ hasText: 'Comparison settings' }).click()
+  const prime = dialog.getByRole('switch', { name: 'Have Prime' })
+  await expect(prime).toBeChecked()
+  await prime.click()
+  await expect(prime).not.toBeChecked()
+  await expect(dialog.locator('button[data-candidate="us-chase-amazon-prime"]')).toHaveCount(0)
+  await expect(candidates.first()).toBeVisible()
+  await dialog.getByLabel('Minimum per year').selectOption('250')
+  await expect(dialog.getByText('Keep your current wallet')).toBeVisible()
+  await expect(candidates).toHaveCount(0)
+  expect(await stored()).toEqual(before)
+})
+
+test('Spending excludes held cards only when the user opts into comparing their wallet', async ({
+  extension,
+}) => {
+  const wallet = await setupWallet(extension, ['Amex Platinum'])
+  const { dialog, candidates } = await openNextCard(wallet)
+  const useWallet = dialog.getByRole('switch', { name: 'Use my wallet' })
+  await expect(useWallet).not.toBeChecked()
+  await useWallet.click()
+  await expect(useWallet).toBeChecked()
+  await expect(dialog.locator('button[data-candidate="us-amex-platinum"]')).toHaveCount(0)
+  await expect(candidates.first()).toBeVisible()
+  await wallet.reload()
+  const accounts = wallet.locator('details.account')
+  await expect(accounts).toHaveCount(1)
+  await expect(accounts.locator(':scope > summary')).toContainText('Amex Platinum')
+})
+
 test('all catalog images load locally and the same artwork follows the card to checkout', async ({
   extension,
 }, info) => {

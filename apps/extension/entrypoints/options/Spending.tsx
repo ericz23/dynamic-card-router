@@ -4,7 +4,7 @@ import {
   ChevronRight, CircleCheck, CreditCard, FlaskConical, Search, X,
 } from 'lucide-react'
 import {
-  cardInfo, ids, months, monthRows, rewardValue, sampleTransactions, sum,
+  cardInfo, ids, months, monthTitle, monthRows, rewardValue, sampleTransactions, sum,
   type CardId, type PointValues, type SpendCategory, type Transaction,
 } from '../../lib/spending'
 import { dollars } from '../../lib/state'
@@ -12,6 +12,8 @@ import { CategoryChart, TrendChart } from './SpendingCharts'
 import {
   percentage, purchaseDate, quantity, SampleCard, SpendingDetails, type SpendingPanel,
 } from './SpendingDetails'
+import { NextCard } from './NextCard'
+import type { Profile } from '../../lib/state'
 import './spending.css'
 
 const defaults: PointValues = { reserve: 100, gold: 100 }
@@ -191,8 +193,9 @@ function Transactions({ rows, open, clear }: {
   )
 }
 
-// Only presentation state crosses this boundary. The sample never reads the user's profile.
-export default function Spending({ about, setAbout }: {
+// Only the opt-in annual comparison can use the saved wallet. Monthly data stays synthetic.
+export default function Spending({ about, setAbout, profile }: {
+  profile: Profile
   about: boolean
   setAbout: (show: boolean) => void
 }) {
@@ -241,10 +244,10 @@ export default function Spending({ about, setAbout }: {
               {ids.map((id) => <option key={id} value={id}>{cardInfo[id].name}</option>)}
             </select>
           </Select>
-          <Select display={<><CalendarDays size={18} aria-hidden />{months[month]} 2026</>}>
+          <Select display={<><CalendarDays size={18} aria-hidden />{monthTitle(month)}</>}>
             <select aria-label="Month" value={month} onChange={(e) => setMonth(Number(e.target.value))}>
               {Object.keys(months).reverse().map((m) => (
-                <option key={m} value={m}>{months[Number(m)]} 2026</option>
+                <option key={m} value={m}>{monthTitle(Number(m))}</option>
               ))}
             </select>
           </Select>
@@ -289,6 +292,7 @@ export default function Spending({ about, setAbout }: {
           <span className="row">{gap ? 'Review purchases' : 'See assumptions'} <ArrowRight size={17} /></span>
         </button>
       )}
+      <NextCard key={reset} cpp={cpp} profile={profile} />
       <Transactions key={[month, card, category, reset].join('/')} rows={rows} open={open} clear={() => filter()} />
       <div className="row spread spend-footer">
         Topdeck · Spending prototype

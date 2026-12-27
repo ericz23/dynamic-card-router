@@ -6,9 +6,17 @@ The [coverage report](coverage.md) lists every card, issuer link, conversion, fo
 
 ## Data attribution and method
 
-Adapted from [OpenCard DB v0.4.5](https://github.com/thedavidweng/opencard-db/tree/v0.4.5) by thedavidweng and contributors, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes include filtering to 50 products, extracting and renaming fields, mapping categories to predicates, correcting fees and limits and adding dated offers. No issuer artwork is included. The authors and issuers do not endorse this project.
+Adapted from [OpenCard DB v0.4.5](https://github.com/thedavidweng/opencard-db/tree/v0.4.5) by thedavidweng and contributors, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes include filtering to 50 products, extracting and renaming fields, mapping categories to predicates, correcting fees and limits and adding dated offers. Issuer artwork is bundled separately. See [artwork sources](artwork.md). The authors and issuers do not endorse this project.
 
 The [pinned extract](../data/opencard-v0.4.5.json) retains provider verification dates, base rates, fees and tier information for review. The [reviewed mappings](../packages/catalog/src/index.ts) use the source IDs, issuer links, networks, base rates and fees with explicit corrections. Numeric category rules come from issuer review because descriptions alone cannot determine eligibility. The runtime never interprets provider descriptions or sends wallet information to a data provider.
+
+## Annual comparison
+
+Spending uses separate [general card terms](../apps/extension/lib/general-benefits.ts) and [travel card terms](../apps/extension/lib/travel-benefits.ts) reviewed December 27, 2026. Each entry uses the catalog issuer link unless it specifies a separate source. Review recurring fees, enrollment rules, amounts, expiry dates and availability together when updating a product. These terms have no effect at checkout.
+
+The [comparison](../apps/extension/lib/next-card.ts) projects the sample months into one calendar year to avoid resetting annual limits twice. It [routes purchases](../apps/extension/lib/replay.ts) in date order with fresh cap balances per scenario. A billing cycle with no reset date follows calendar months. The model assumes direct US purchases, payment in full, no rotating category enrollment and a fixed annual choice for a new selectable category. It excludes held and closed products. Membership filters do not predict issuer approval.
+
+The estimate models a renewal year. It multiplies periodic credits by their frequency, spreads multiyear benefits over the interval, converts anniversary points at the applicable valuation and subtracts overlapping reimbursements for a single membership or application. Full credit use assumes eligible spending and enrollment even outside the sample. The model does not forecast redemption behavior, adjust the purchase history to unlock benefits or price welcome offers, temporary promotions, insurance, lounge access or free night certificates.
 
 ## How merchant categories affect rewards
 

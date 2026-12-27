@@ -7,6 +7,7 @@ import {
   ids,
   monthRows,
   months,
+  monthIndex,
   rewardValue,
   sampleTransactions,
   sum,
@@ -18,13 +19,13 @@ const november = monthRows(rows, 11)
 
 describe('Synthetic spending dashboard', () => {
   it('has valid sample dates, cards, categories, amounts and stable transaction IDs', () => {
-    expect(rows).toHaveLength(149)
+    expect(rows).toHaveLength(596)
     for (const id of ids) expect(cards.some((c) => c.id === cardInfo[id].cardId)).toBe(true)
     rows.forEach((t, i) => {
       expect(t.i).toBe(i)
-      expect(t.date).toMatch(/^2026-(09|10|11)-\d\d$/)
+      expect(t.date).toMatch(/^(2025-12|2026-(0[1-9]|1[01]))-\d\d$/)
       expect(new Date(t.date).toISOString().slice(0, 10)).toBe(t.date)
-      expect(months[Number(t.date.slice(5, 7))]).toBeTruthy()
+      expect(months[monthIndex(t.date)]).toBeTruthy()
       expect(t.date >= rows[Math.max(0, i - 1)].date).toBe(true)
       expect(ids).toContain(t.card)
       expect(categories).toContain(t.category)
@@ -38,7 +39,9 @@ describe('Synthetic spending dashboard', () => {
 
   it('filters by month, card and category without changing the source ordering', () => {
     expect([9, 10, 11].map((m) => sum(monthRows(rows, m)))).toEqual([367050, 464500, 394250])
-    expect(monthRows(rows, 8)).toEqual([])
+    expect(monthRows(rows, -1)).toEqual([])
+    expect(monthRows(rows, 0)[0].date).toContain('2025-12')
+    expect(months.map((_, m) => monthRows(rows, m).length).every(Boolean)).toBe(true)
     expect(november).toHaveLength(52)
     expect(sum(monthRows(rows, 11, 'all', 'Travel'))).toBe(118400)
     expect(sum(monthRows(rows, 11, 'reserve', 'Travel'))).toBe(98900)

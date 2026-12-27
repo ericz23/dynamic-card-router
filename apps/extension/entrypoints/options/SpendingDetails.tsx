@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { cards } from '@router/catalog'
 import {
-  cardInfo, categories, earn, ids, months, rewardValue, sum,
+  cardInfo, categories, earn, ids, months, monthIndex, rewardValue, sum,
   type CardId, type PointValues, type Quote, type Transaction,
 } from '../../lib/spending'
 import { dollars } from '../../lib/state'
@@ -15,7 +15,7 @@ export function SampleCard({ id }: { id: CardId }) {
 }
 
 export function purchaseDate(t: Transaction) {
-  return months[Number(t.date.slice(5, 7))].slice(0, 3) + ' ' + Number(t.date.slice(-2))
+  return months[monthIndex(t.date)].slice(0, 3) + ' ' + Number(t.date.slice(-2))
 }
 
 export function percentage(amount: number, total: number, precision = 2) {
@@ -110,14 +110,15 @@ export function SpendingDetails({ panel, open, close, rows, cpp, changeValues, f
 
   if (panel === 'about') return show('About this prototype', (
     <>
-      <p>This preview uses 149 fictional purchases from September through November 2026.
-        It never reads your wallet, tracks purchases or connects to a bank.</p>
+      <p>This preview uses 596 fictional purchases from December 2025 through November 2026.
+        It never tracks purchases or connects to a bank. Your next card uses sample cards unless
+        you choose to compare your saved wallet against the same fictional spending.</p>
       <h3>Explore the sample</h3>
-      <p>Choose a month and card, then select a category to filter the entire dashboard.
+      <p>Choose a month and card, then select a category to filter the monthly dashboard. The annual comparison always includes all 12 months.
         The chart compares cumulative spending with the previous sample month when available.</p>
       <h3>How rewards work</h3>
       <p>Each sample purchase earns whole points or cash back rounded to the nearest cent.
-        Rates assume direct bookings, eligible purchases and no caps or fees.</p>
+        Monthly estimates assume direct bookings, eligible purchases and no caps or fees.</p>
       <p>Potential extra rewards compare the card used with all three example cards.
         They are separate from estimated rewards earned.</p>
     </>
@@ -196,7 +197,7 @@ export function SpendingDetails({ panel, open, close, rows, cpp, changeValues, f
   const quotes = ids.map((id) => earn(t, id, cpp)).sort((a, b) => b.amount - a.amount)
   return show(t.merchant, (
     <>
-      <p>{purchaseDate(t)}, 2026 · {t.category}</p>
+      <p>{purchaseDate(t)}, {t.date.slice(0, 4)} · {t.category}</p>
       <Detail label="Purchase" value={dollars(t.cents)} />
       <Detail label={cardInfo[t.card].name} value={dollars(t.earned)}
         hint={quoteLabel(used) + ' at ' + t.rate + (t.card === 'active' ? '%' : '×')} />
