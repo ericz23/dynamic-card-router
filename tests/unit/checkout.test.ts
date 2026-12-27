@@ -74,6 +74,22 @@ it('does not infer dollar caps from foreign minor units or keep obsolete convers
   expect(observation.safeParse({ ...cart, url: 'https://example.com/' }).success).toBe(false)
 })
 
+it('loads legacy accounts without letting old fee overrides change catalog quotes', () => {
+  const reserve = { id: 'a', cardId: 'us-chase-sapphire-reserve', alias: 'TRIP' }
+  const freedom = { id: 'b', cardId: 'us-chase-freedom-unlimited' }
+  const profile = ProfileSchema.parse({
+    ...emptyProfile(),
+    wallet: [{ ...reserve, feePct: 3 }, { ...freedom, feePct: 0 }],
+  })
+  expect(profile.wallet).toEqual([reserve, freedom])
+  const tab = known()
+  tab.edits.country = 'FR'
+  expect(quote(profile, tab).result?.ranked).toMatchObject([
+    { accountId: 'a', feeCents: 0 },
+    { accountId: 'b', feeCents: 270 },
+  ])
+})
+
 it('custom accounts load with the old profile schema version and participate in the actual popup quote', () => {
   const profile = ProfileSchema.parse(emptyProfile())
   const card = makeCustomCard({
@@ -81,7 +97,7 @@ it('custom accounts load with the old profile schema version and participate in 
     alias: 'LOC',
     unit: 'cash',
     network: 'Visa',
-    feePct: 0,
+    feePct: 2.75,
     cpp: 1,
     cashCpp: 1,
     base: 1,
@@ -89,6 +105,9 @@ it('custom accounts load with the old profile schema version and participate in 
   })
   const saved = ProfileSchema.parse({ ...profile, ...updateCustom(profile, undefined, card) })
   expect(quote(saved, known()).result?.winner?.netCents).toBe(630)
+  const abroad = known()
+  abroad.edits = { country: 'FR', amountCents: 10_000 }
+  expect(quote(saved, abroad).result?.winner?.feeCents).toBe(275)
   for (const bad of [
     { wallet: [] },
     { custom: [] },

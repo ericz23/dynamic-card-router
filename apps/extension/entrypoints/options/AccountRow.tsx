@@ -101,6 +101,10 @@ export function AccountRow({
             </>
           ) : (
             <>
+              <div className="row spread account-fee">
+                Foreign transaction fee
+                <b>{card.feePct == null ? 'Unknown' : pct(card.feePct)}</b>
+              </div>
               <p>{card.notes || 'Use the standard rate on eligible purchases.'}</p>
               {card.rules.length > 0 && (
                 <details className="rates">
@@ -124,36 +128,18 @@ export function AccountRow({
                   <small>Eligibility, caps and dates apply. Check issuer terms.</small>
                 </details>
               )}
-              <div className="pair">
-                <label>
-                  Badge alias
-                  <input
-                    maxLength={4}
-                    placeholder={card.alias}
-                    defaultValue={a.alias}
-                    onBlur={(e) => {
-                      const alias = e.target.value.trim().slice(0, 4) || undefined
-                      if (alias !== a.alias) patch({ alias })
-                    }}
-                  />
-                </label>
-                <label>
-                  Foreign fee (%)
-                  <input
-                    type="number"
-                    min={0}
-                    max={100}
-                    step=".01"
-                    defaultValue={a.feePct}
-                    placeholder={card.feePct == null ? 'Unknown' : String(card.feePct)}
-                    onBlur={(e) => {
-                      if (!e.target.validity.valid) return
-                      const feePct = e.target.value === '' ? undefined : Number(e.target.value)
-                      if (feePct !== a.feePct) patch({ feePct })
-                    }}
-                  />
-                </label>
-              </div>
+              <label className="row inline">
+                Badge alias
+                <input
+                  maxLength={4}
+                  placeholder={card.alias}
+                  defaultValue={a.alias}
+                  onBlur={(e) => {
+                    const alias = e.target.value.trim().slice(0, 4) || undefined
+                    if (alias !== a.alias) patch({ alias })
+                  }}
+                />
+              </label>
               <AccountRules a={a} card={card} patch={patch} />
               <div className="row spread bottom">
                 <a target="_blank" rel="noreferrer" href={card.source}>
