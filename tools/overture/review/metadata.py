@@ -66,19 +66,20 @@ class PublicHTTPS(http.client.HTTPSConnection):
             self.sock = TLS.wrap_socket(raw, server_hostname=self.host)
 
 
-def fetch(domain, url, deadline, robots=False):
+def fetch(domain, url, deadline, robots=False, *, body=False, allowed=None):
     # Never follow redirects to other merchants, arbitrary subdomains or HTTP.
     visited = set()
     for _ in range(4):
         parts = urlsplit(url)
         if (parts.scheme != "https" or parts.netloc not in (domain, "www." + domain)
-                or len(url) > 2048 or time.monotonic() >= deadline):
+                or len(url) > 2048 or time.monotonic() >= deadline
+                or (allowed and not allowed(parts))):
             raise ValueError("out of scope")
         if url in visited:
             raise ValueError("redirect loop")
         visited.add(url)
         if not robots:
-            check_robots(domain, parts.netloc, url, deadline)
+            check_robots(domain, parts.netloc, url, deadline, allowed=allowed)
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             raise TimeoutError
@@ -100,7 +101,7 @@ def fetch(domain, url, deadline, robots=False):
                 kind = response.headers.get_content_type()
                 if not robots and kind not in ("text/html", "application/xhtml+xml"):
                     raise ValueError("non-HTML")
-                limit = 512_000 if robots else 96_000
+                limit = 512_000 if robots else (192_000 if body else 96_000)
                 buf = bytearray()
                 while len(buf) < limit:
                     if time.monotonic() >= deadline:
@@ -109,7 +110,7 @@ def fetch(domain, url, deadline, robots=False):
                     if not chunk:
                         break
                     buf.extend(chunk)
-                    if not robots and b"</head" in buf.lower():
+                    if not robots and not body and b"</head" in buf.lower():
                         break
                 charset = response.headers.get_content_charset() or "utf-8"
                 if charset not in ("utf-8", "iso-8859-1", "windows-1252"):
@@ -120,8 +121,8 @@ def fetch(domain, url, deadline, robots=False):
     raise ValueError("redirect limit")
 
 
-def check_robots(domain, host, url, deadline):
-    rules = fetch(domain, "https://" + host + "/robots.txt", deadline, robots=True)
+def check_robots(domain, host, url, deadline, *, allowed=None):
+    rules = fetch(domain, "https://" + host + "/robots.txt", deadline, robots=True, allowed=allowed)
     parser = RobotFileParser()
     parser.parse(rules.splitlines())
     if not parser.can_fetch(AGENT, url):

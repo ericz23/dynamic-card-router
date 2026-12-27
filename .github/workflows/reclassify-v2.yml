@@ -1,0 +1,70 @@
+name: Merchant classification V2
+on:
+  push:
+    branches: [feature/m4-overture]
+    paths: [tools/overture/review/v2-request.json]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: merchant-review
+  cancel-in-progress: false
+jobs:
+  classify:
+    if: github.repository == 'ericz23/dynamic-card-router' && github.run_attempt == 1 && !github.event.forced
+    environment: merchant-review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 335
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate one-time request and parent
+        id: plan
+        env:
+          PRIOR: ${{ github.event.before }}
+        run: |
+          f=tools/overture/review/v2-request.json
+          jq -e --arg prior "$PRIOR" '.prior == $prior and (.source | type == "number")' "$f"
+          source=$(jq -r .source "$f")
+          [[ "$source" =~ ^[0-9]+$ ]]
+          echo "source=$source" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Test budget, checkpoints, and merchant safeguards without credentials
+        run: python -m unittest discover -s tools/overture/review
+      - name: Reuse public business listing evidence
+        uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51986136946
+          name: merchant-checkpoint
+          path: .merchant-candidates/v1
+      - name: Restore V2 checkpoint
+        if: steps.plan.outputs.source != '0'
+        uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.plan.outputs.source }}
+          name: merchant-v2
+          path: .merchant-candidates/v2
+      - name: Collect public evidence before accessing API credentials
+        run: |
+          node --experimental-strip-types --input-type=module -e "import {merchantCoverage} from './packages/merchants/src/catalog.ts'; console.log(JSON.stringify(merchantCoverage))" >.merchant-candidates/curated.json
+          python -u tools/overture/review/run_v2.py prepare
+      - name: Run selective searches and classified decisions within the cumulative USD 50 limit
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: python -u tools/overture/review/run_v2.py run
+      - name: Save decisions, public sources, and the usage ledger
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: merchant-v2
+          path: .merchant-candidates/v2/
+          retention-days: 60
+          if-no-files-found: warn
