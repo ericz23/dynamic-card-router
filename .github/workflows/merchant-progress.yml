@@ -11,7 +11,7 @@ jobs:
     if: >-
       github.repository == 'ericz23/dynamic-card-router' &&
       (github.event_name == 'workflow_dispatch' ||
-       (github.run_attempt == 1 && github.event.before == '55eb4accf8221623aad79b9db6b13ea31932ee9f'))
+       (github.run_attempt == 1 && github.event.before == 'dfd38a70ceda54e46d96426853c952aded0345c8'))
     environment: merchant-review
     runs-on: ubuntu-24.04
     timeout-minutes: 3
@@ -25,16 +25,16 @@ jobs:
         run: |
           cd tools/overture/review
           python3 - <<'PY'
-          import re
+          import re, time
           from api import api
-          from review import MODELS
           for item in api('batches?limit=20')['data']:
               tag = (item.get('metadata') or {}).get('review', '')
               if not re.fullmatch('[a-f0-9]{64}', tag) or item['endpoint'] != '/v1/responses':
                   continue
-              if item.get('model') and item['model'] not in MODELS:
-                  continue
               counts = item['request_counts']
+              age = (time.time() - item['created_at'])/60
+              duration = ((item.get('completed_at') or time.time()) - item['created_at'])/60
               print('Merchant batch', item['status'], 'total', int(counts['total']),
-                    'done', int(counts['completed']), 'failed', int(counts['failed']))
+                    'done', int(counts['completed']), 'failed', int(counts['failed']),
+                    'age_minutes', round(age, 1), 'runtime_minutes', round(duration, 1))
           PY
