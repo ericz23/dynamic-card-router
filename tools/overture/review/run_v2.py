@@ -44,7 +44,7 @@ def prepare():
         if state.get('input') != fingerprint(records):
             raise ValueError('Checkpoint evidence mismatch')
         if STAGE == 'full':
-            if (str(CONFIG['source']) != state['created'] or set(records) != sample
+            if (str(CONFIG['source']) != state.get('pilot_run', state['created']) or set(records) != sample
                     or set(state['results']) != sample or not state.get('pilot_ok')
                     or state.get('approval') or CONFIG.get('approved_pilot') != CONFIG['source']):
                 raise ValueError('Only a reviewed pilot can authorize expansion')
@@ -137,7 +137,7 @@ def wave(state, tasks, phase, checkpoint):
     checkpoint()
     # An inconclusive search POST is never repeated. Hold its full price and leave the
     # merchant for classification from the evidence we already have.
-    if lookup and phase == 'research' and state.get('approval'):
+    if lookup and state.get('approval'):
         for k, issue in list(state['issues'].items()):
             if 'transport failed' in issue or 'HTTP 5' in issue:
                 hold = state['pending_calls'].pop(k)
@@ -169,6 +169,7 @@ def report(state, rows, is_pilot):
         projected = (state['spent'] + 15150 * state['costs']['pilot']/200
                      + (MAX_SEARCH-n)*state['costs'].get('research', 0)/max(n, 1))
         stats['forecast_usd'] = round(projected / 1e6, 3)
+        state['pilot_run'] = os.environ.get('GITHUB_RUN_ID', state['created'])
         state['pilot_ok'] = (len(results) == 100 and n >= 3 and found >= n/2
                              and stats['inspect'] <= 35 and projected < LIMIT)
         stats['pilot_ok'] = state['pilot_ok']
@@ -226,10 +227,11 @@ def run():
         unresolved = [k for k in target if k not in state['research']]
         floor = sum(reserve(request(rows[k], state['research'].get(k)), is_pilot)
                     for k in rows.keys() - state['results'].keys())
-        for n in range(0, len(unresolved)):
-            if n and (n-1) % 6:
-                continue
+        # Probe the first request on its own, then work in groups of six.
+        for n in [0, *range(1, len(unresolved), 6)]:
             keys = unresolved[:1] if n == 0 else unresolved[n:n+6]
+            if not keys:
+                break
             # The web evidence is truncated to 260 characters. Reserve up to 4 bytes per character.
             if state['spent'] + floor + (SEARCH_HOLD + 2000)*len(keys) > LIMIT:
                 print('Search stopped to protect the remaining decision budget')

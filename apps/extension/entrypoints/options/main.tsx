@@ -11,7 +11,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { cards } from '@router/catalog'
+import { cards, catalogVersion } from '@router/catalog'
 import type { Account, Card } from '@router/contracts'
 import { Brand, Modes } from '../../ui/common'
 import { CardArt } from '../../ui/CardArt'
@@ -545,7 +545,7 @@ function Options() {
         <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
           CC BY 4.0
         </a>
-        ), with issuer corrections. Reviewed December 25, 2026. Estimates only.{' '}
+        ), with issuer corrections. Catalog {catalogVersion}. Estimates only.{' '}
         <a href="licenses/NOTICE.txt" target="_blank" rel="noreferrer">
           Overture Maps data and licenses
         </a>

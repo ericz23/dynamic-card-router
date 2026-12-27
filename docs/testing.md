@@ -29,6 +29,7 @@ The standard tests use local data and intercept merchant traffic. They never req
 | Offline demo | Choose the right winner in all three modes, switch winners at the spending cap and keep a dismissed suggestion hidden. |
 | Simulated checkout | Detect a total change from $120 to $300, show one suggestion, set the Prime Visa badge and keep the synthetic payment-field marker out of local and session storage. |
 | Wallet and popup | Add cards through the UI, reload saved preferences, check estimates and muting, switch the Nike recommendation with Apple Pay, keep Amazon's badge independent and clear the Nike suggestion on sign-in. |
+| Merchant categories | Check the six Customized Cash choices, ten Custom Cash billing totals and 50 merchant types. Confirm that saved spending affects the recommendation, payment online affects eligibility, and Other differs from Unclassified. |
 | Overture | Open a bundled dining domain in a simulated tab, check the badge, estimate and Cashback winner, save a correction, reload and reject a lookalike domain. |
 | Sapphire cards | Search for CSR and Chase Sapphire Reserve, add it alongside Preferred, then compare their estimates and badges on simulated Delta, Chase Travel and Expedia pages. |
 | Vault themes | Change appearance with the keyboard, check the popup at 390 × 600, expand both estimates, reload the wallet and check the demo and on-page message. Confirm the wallet data stays unchanged. |

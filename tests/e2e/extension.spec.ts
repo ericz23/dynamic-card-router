@@ -333,6 +333,7 @@ test('issuer buckets, category corrections and online payment drive different re
   await transit.fill('80')
   await transit.blur()
   await saved()
+  await wallet.evaluate(() => window.scrollTo(0, 0))
   await wallet.screenshot({ path: info.outputPath('synthetic', 'category-wallet.png'), fullPage: true })
   await wallet.reload()
   await edit('Customized Cash Rewards')

@@ -10,6 +10,10 @@ The [merchant catalog](../packages/merchants/src/catalog.ts) lists **250 storefr
 
 The review date records checks of the local mappings and simulated HTML. No live checkout or issuer posting code is certified by these tests. The same generic detection logic runs on all shops, including ones marked manual or unverified. Enter a total when a real checkout uses unfamiliar markup or hides its amount.
 
+## Merchant type and payment channel
+
+The [50 merchant types](../packages/contracts/src/categories.json) are available for corrections and custom cards. **Other** is a positive choice for a business outside the named types. **Unclassified** means the category is unknown. Users must choose a type before saving a correction. The popup treats an observed checkout as online by default and lets the shopper correct that assumption. Paying in person does not change the saved merchant type. The [card catalog](catalog.md) explains issuer-specific eligibility and support for legacy categories.
+
 ## Estimated domains
 
 [Overture Maps Places](https://docs.overturemaps.org/guides/places/) supplies US business listings for the [15,000 additional domains](../data/overture-us.json). This snapshot uses [release 2026-12-16.0](https://docs.overturemaps.org/blog/2026/12/16/release-notes/). The business type predicts the category. It cannot tell us what a bank will see at settlement. Some listings may be stale, lack an online checkout or use a separate ordering platform.
@@ -28,7 +32,7 @@ The review date records checks of the local mappings and simulated HTML. No live
 
 A saved category wins for its site. Curated matches and portal rules take priority over imports. The worker searches a sorted array using Chrome's sender URL, only on eligible pages. The index appears only in the background bundle. Imported matches display **Estimated** and assert no country, direct-booking eligibility, portal or seller-specific benefits. Cashback omits unconfirmed bonuses. A miss keeps the usual unknown-store behavior.
 
-The [category map](../tools/overture/categories.json) is a static lookup table. Routine builds and refreshes use no model. A separate [offline review](merchant-review.md) can check each public business against its website and listing evidence. It writes proposed changes for inspection. The extension never receives an API key or calls a model to classify these domains.
+The [category map](../tools/overture/categories.json) is the static lookup table used for this original snapshot. The figures above describe its initial assignments. Offline review candidates use the expanded taxonomy and do not change any packaged labels automatically. Routine builds and refreshes use no model. A separate [offline review](merchant-review.md) can check each public business against its website and listing evidence. It writes proposed changes for inspection. The extension never receives an API key or calls a model to classify these domains.
 
 ### Refresh the snapshot
 
@@ -58,7 +62,7 @@ Unit tests resolve every packaged row and check ordering, uniqueness, eligibilit
 
 ## How matching works
 
-The detector uses public suffix data, exact hosts, explicit aliases and a small set of storefront prefixes. A more specific service path wins over a merchant default. Query strings are ignored. Only route-style hash paths participate in local matching. For a multi-service booking site, a clear flight, hotel or rental-car route refines the category with reduced confidence. The seller stays the booking site. Direct airline, hotel and rental bonuses have separate lists.
+The detector uses public suffix data, exact hosts, explicit aliases and a small set of storefront prefixes. A more specific service path wins over a merchant default. Query strings are ignored. Only route-style hash paths participate in local matching. For a multi-service booking site, a clear flight, hotel, rental car, vacation rental, cruise, attraction or activity route refines the category with reduced confidence. Paths that suggest more than one service retain the original category. The seller stays the booking site. Direct airline, hotel and rental bonuses have separate lists.
 
 Public Chase, Citi, American Express and Capital One travel storefronts and Capital One Entertainment have portal IDs. The detector excludes common banking, email, health, account, login and receipt routes. It also suppresses pages with visible password or one-time-code fields or familiar sign-in and confirmation headings. These checks are best effort. Chrome's site access settings can limit the extension further.
 

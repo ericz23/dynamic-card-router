@@ -82,8 +82,8 @@ export const pct = (n: number) => Number(n.toFixed(2)) + '%'
 export { labels }
 // Keep the currently selected legacy value visible when editing a saved
 // override. Offer the same 50 merchant types as the reviewer for new edits.
-const sortedTypes: Category[] = [...merchantCategories].sort((a, b) =>
-  a === 'other' ? 1 : b === 'other' ? -1 : labels[a].localeCompare(labels[b], 'en'),
+const sortedTypes: Category[] = [...merchantCategories].sort(
+  (a, b) => Number(a === 'other') - Number(b === 'other') || labels[a].localeCompare(labels[b], 'en'),
 )
 export function categoryOptions(current: Category): Category[] {
   return sortedTypes.includes(current) ? sortedTypes : [current, ...sortedTypes]

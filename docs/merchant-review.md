@@ -1,4 +1,6 @@
-# Offline merchant review
+# Original offline merchant review
+
+For the 50-category review of both the curated and Overture merchants, see [Merchant classification V2](merchant-classification-v2.md). This page records the earlier two-model process.
 
 The 15,000 Overture domains are estimates. This process checks whether the business model fits the proposed rewards category. It cannot verify an issuer's merchant category code, an active checkout or a bonus. No card details, browsing history, customer data or extension traffic are part of the process.
 
