@@ -13,10 +13,13 @@ import { customCardSchema } from './custom'
 import type { RemovedAccount } from './wallet'
 
 const key = z.string().min(1).max(255)
+// Accept older wallets but drop the per-account override on load and save.
+// Both catalog and custom cards carry their fee on the card definition.
+const walletAccount = AccountSchema.transform(({ feePct: _legacyFee, ...account }) => account)
 export const ProfileSchema = z
   .strictObject({
     version: z.literal(1),
-    wallet: z.array(AccountSchema).max(60),
+    wallet: z.array(walletAccount).max(60),
     prefs: PreferencesSchema,
     stamps: z.record(key, z.record(key, z.string())),
     overrides: z.record(key, CategorySchema),

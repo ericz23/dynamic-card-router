@@ -277,8 +277,12 @@
 .account-controls {
   max-width: 660px;
 }
-.account-edit .account-base {
+.account-edit .account-base,
+.account-fee {
   font-size: 16px;
+}
+.account-fee {
+  margin-top: 8px;
 }
 .wallet-hint {
   margin-top: 25px;

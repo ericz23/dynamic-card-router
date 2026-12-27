@@ -1447,6 +1447,23 @@ test('a larger wallet ranks every card and keeps the comparison compact', async 
   await expect(popup.getByLabel('Optimization mode')).toBeAttached()
 })
 
+test('catalog cards show their foreign transaction fee without an override', async ({
+  extension,
+}, info) => {
+  const wallet = await setupWallet(extension, ['Sapphire Reserve', 'Freedom Unlimited'])
+  for (const [name, fee] of [['Sapphire Reserve', '0%'], ['Freedom Unlimited', '3%']]) {
+    const account = wallet.locator('details.account').filter({ hasText: name })
+    await account.locator('summary.comparison-row').click()
+    const display = account.locator('.account-fee')
+    await expect(display).toBeVisible()
+    await expect(display).toContainText('Foreign transaction fee')
+    await expect(display).toContainText(fee)
+    await expect(account.getByRole('spinbutton', { name: /foreign/i })).toHaveCount(0)
+    await expect(account.getByLabel('Badge alias')).toBeEditable()
+  }
+  await wallet.screenshot({ path: info.outputPath('synthetic', 'catalog-fee.png'), fullPage: true })
+})
+
 test('custom card validates, drives a checkout and leaves the existing wallet intact', async ({
   extension,
 }, info) => {
@@ -1480,6 +1497,7 @@ test('custom card validates, drives a checkout and leaves the existing wallet in
   const save = dialog.getByRole('button', { name: 'Save card' })
   const name = dialog.getByLabel('Card name')
   const badge = dialog.getByLabel('Badge')
+  const fee = dialog.getByLabel('Foreign fee (%)')
   await openCatalog(wallet)
   await wallet.getByRole('button', { name: 'Add custom card' }).click()
   await name.fill('Card 1234')
@@ -1519,6 +1537,7 @@ test('custom card validates, drives a checkout and leaves the existing wallet in
   await expect(dialog.getByRole('alert')).toContainText('0 to 100')
   expect((await stored()).wallet).toEqual(legacy.wallet)
   await rate.fill('4')
+  await fee.fill('2.75')
   await save.click()
   await expect(dialog).toHaveCount(0)
   await wallet.reload()
@@ -1546,14 +1565,19 @@ test('custom card validates, drives a checkout and leaves the existing wallet in
   await custom.locator('summary').click()
   await custom.getByRole('button', { name: 'Edit custom card' }).click()
   await expect(rate).toHaveValue('4')
+  await expect(fee).toHaveValue('2.75')
   await expect(dialog.getByLabel(/Your value/)).toHaveValue('1.25')
   await dialog.screenshot({ path: info.outputPath('synthetic', 'custom-editor.png') })
   await rate.fill('3')
+  await fee.fill('1.5')
   await badge.fill('JET')
   await save.click()
   await expect(dialog).toHaveCount(0)
   await expect.poll(deltaBadge).toMatchObject({ text: 'JET' })
   expect((await stored()).wallet).toEqual(original)
+  await wallet.reload()
+  await custom.locator('summary').click()
+  await expect(custom).toContainText('1.5% foreign fee')
   await expect(custom.locator('.custom-rate')).toContainText('3×')
   await expect(custom.locator('.win')).toContainText(['3.75%'])
   await custom.getByRole('button', { name: 'Delete custom card' }).click()

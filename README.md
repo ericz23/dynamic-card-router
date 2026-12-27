@@ -42,7 +42,7 @@ The toolbar popup shows the recommended card, estimated rewards and the next two
 
 Open **Wallet** and select **Add card** to search by name, issuer or badge. Combine search with **All issuers** to narrow the catalog to one company. Select **Add** to put a card in your wallet. Cards you already have show **✓ In wallet**. For a second account, open **⋯** next to the status and choose **Add another account**. Topdeck assigns a separate badge, such as `CSP2`. Choose **Done** when you finish. The next time you open the catalog, search is blank and all issuers are shown.
 
-Select a row under **My wallet** to review rates or edit a card's badge. The [product images](docs/artwork.md) are bundled locally. Designs can differ from a particular physical card. Custom cards keep their illustrations.
+Select a row under **My wallet** to review rates or edit a card's badge. Catalog cards show the foreign transaction fee below the base rate. Topdeck uses the catalog fee even if you previously entered a different value. To change a custom card's fee, select **Edit custom card**. The [product images](docs/artwork.md) are bundled locally. Designs can differ from a particular physical card. Custom cards keep their illustrations.
 
 Drag the six-dot handle to the left of a card to move it. Press Escape to cancel. You can also click the handle for **Move up** and **Move down**, or focus it and use the arrow keys. Topdeck saves the order automatically. Earlier cards win exact ties at checkout.
 
@@ -110,7 +110,7 @@ The general shopping badge can work even if the checkout form is hidden in an if
 - **Cashback** uses documented cash and fixed statement-credit redemption values, omitting unconfirmed bonuses. A merchant might still post under a different category.
 - **Preferred** prioritizes a selected program after fees and shows any cash-equivalent tradeoff. If no eligible card earns the program, the router falls back to Value.
 
-Activation, eligibility, foreign fees and remaining spend are manual. Adding a card does not enroll you in offers. Caps do not decrement from browsing or purchases. The router clears old period entries from calculations at rollover. Update your balances yourself. Issuer posting and rounding may differ from estimates. Current quarterly rules end March 31, 2027.
+Activation, eligibility and remaining spend are manual. Adding a card does not enroll you in offers. Caps do not decrement from browsing or purchases. The router clears old period entries from calculations at rollover. Update your balances yourself. Issuer posting and rounding may differ from estimates. Current quarterly rules end March 31, 2027.
 
 See [card coverage and sources](docs/catalog.md) for the supported subset, [merchant fixtures and limitations](docs/merchants.md) for domains, and [test instructions](docs/testing.md) for validation.
 
