@@ -70,9 +70,15 @@ The simulator works offline and uses your saved optimization settings. Open the 
 
 ## Spending prototype
 
-Open **Spending** to explore 149 synthetic purchases across three sample cards from September through November 2026. Filter by month, card or category. Select a transaction to compare estimated rewards across the three cards, or choose **Review purchases** to see where switching cards could have earned more.
+Open **Spending** to explore 596 synthetic purchases across three sample cards from December 2025 through November 2026. Filter by month, card or category. Select a transaction to compare estimated rewards across the three cards, or choose **Review purchases** to see where switching cards could have earned more.
 
-Select **Estimated rewards** and then **Adjust point values** to experiment with the demo. Choose **About this demo** → **Reset demo** or reload the page to restore the original values. Spending works offline, even with an empty wallet. It never uses your cards or saved point values, connects to a bank or records purchases. Personal spending tracking is planned for a future release.
+Select **Estimated rewards** and then **Adjust point values** to experiment with the demo. Choose **About this demo** → **Reset demo** or reload the page to restore the original values. Spending works offline, even with an empty wallet. It never connects to a bank or records purchases.
+
+### Your next card
+
+Choose **Compare cards** beneath the monthly rewards opportunity. Topdeck replays the whole year with the sample cards, then adds one eligible card at a time. The two results are alternatives. Each must add at least $50 a year by default. **Comparison settings** lets you change that minimum, cap annual fees, exclude an issuer and adjust eligibility. Turn on **Use my wallet** to substitute your saved cards and preferences for the sample cards in this comparison only. The purchases remain fictional and the comparison never changes your wallet.
+
+**Include credits and perks** starts on. The estimate adds the full value of [recurring benefits](docs/catalog.md#annual-comparison) to the extra rewards above the best routing with your existing cards, then subtracts the new annual fee. This assumes you use every included benefit, even when the sample lacks qualifying purchases. Expand the breakdown to see the conditions. **Break-even** shows how much benefit value you need to cover the fee after extra rewards. Turn credits off to rank by extra purchase rewards minus the fee alone.
 
 ## Two-minute test
 

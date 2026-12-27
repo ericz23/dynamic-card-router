@@ -276,7 +276,7 @@ function Options() {
       {openedSpending && (
         <section id="spending" className="wrap" hidden={section !== 'spending'}>
           <Suspense fallback={<p>Loading spending demo…</p>}>
-            <Spending about={aboutSpending} setAbout={setAboutSpending} />
+            <Spending profile={profile} about={aboutSpending} setAbout={setAboutSpending} />
           </Suspense>
         </section>
       )}
