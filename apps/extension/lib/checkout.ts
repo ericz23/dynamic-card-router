@@ -61,6 +61,15 @@ export function observeCheckout(
     currency: seen.currency,
   })
   const edits = same ? { ...prev.edits } : {}
+  // In-page navigation between services can keep the same merchant and total.
+  if (
+    same &&
+    prev.purchase.category !== purchase.category &&
+    (seen.review?.kind === 'mixed' ||
+      seen.review?.kind === 'marketplace' ||
+      merchant.id === 'costco-travel')
+  )
+    delete edits.category
   const changed =
     !continuing ||
     prev.purchase.amountCents !== purchase.amountCents ||

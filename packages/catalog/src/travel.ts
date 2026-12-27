@@ -181,6 +181,7 @@ export function travelCards(card: CardFactory): Card[] {
             'amazon',
             'ebay',
             'etsy',
+            'instacart',
             'mercari',
             'poshmark',
             'depop',

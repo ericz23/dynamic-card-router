@@ -6,6 +6,7 @@ import {
   catalogFor,
   currentProfile,
   emptyProfile,
+  isMarketplace,
   isMerchantHost,
   pct,
   ProfileSchema,
@@ -157,7 +158,7 @@ async function handle(raw: unknown, sender: chrome.runtime.MessageSender): Promi
   }
   // A marketplace can navigate to another seller in the same document.
   // Invalidate temporary edits on that transition without storing the URL.
-  const newSeller = seen.review?.kind === 'shared_platform' && msg.routeChanged === true
+  const newSeller = isMarketplace(seen.review) && msg.routeChanged === true
   const tab = observeCheckout(seen, url.hostname, sender.documentId, newSeller ? undefined : prev)
   await storeTab(id, tab)
   return { ok: true, display: await render(id, quote(profile, tab)) }

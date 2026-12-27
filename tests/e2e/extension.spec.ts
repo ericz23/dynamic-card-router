@@ -489,6 +489,50 @@ test('flagged stores expose estimates, suggestions and seller-specific correctio
   await shared.locator('.popup').screenshot({ path: info.outputPath('synthetic', 'shared-popup.png') })
 })
 
+test('curated marketplace defaults and service corrections follow the actual checkout', async ({
+  extension,
+}, info) => {
+  await setupWallet(extension, ['Sapphire Preferred', 'Active Cash'])
+  const page = await extension.context.newPage()
+  async function visit(url: string) {
+    await page.route(url, (route) => route.fulfill({ contentType: 'text/html', body: merchantPage }))
+    await page.goto(url)
+    await expect(page.locator('[data-card-router]')).toBeVisible()
+    return popupFor(extension, page)
+  }
+  const market = await visit('https://www.instacart.com/checkout')
+  await expect(market.locator('.merchant small')).toHaveText('Groceries · Estimated')
+  await expect(market.getByTestId('winner')).toHaveText('Sapphire Preferred')
+  await expect(market.locator('.merchant-review')).toContainText('multiple sellers')
+  await market.locator('.popup').screenshot({ path: info.outputPath('synthetic', 'curated-popup.png') })
+  await market.getByRole('button', { name: 'Change category' }).click()
+  await expect(market.getByLabel('Remember for this merchant')).toBeDisabled()
+  await market.getByLabel('Category', { exact: true }).selectOption('dining')
+  await expect(market.locator('.merchant small')).toHaveText('Dining · Corrected')
+  await page.evaluate(() => history.pushState({}, '', '/store/costco/checkout'))
+  await expect(market.locator('.merchant h2')).toHaveText('Instacart')
+  await expect(market.locator('.merchant small')).toHaveText('Wholesale · Estimated')
+  await expect(market.getByTestId('winner')).toHaveText('Active Cash')
+  await market.close()
+
+  const service = await visit('https://www.xfinity.com/mobile/checkout')
+  await expect(service.locator('.merchant small')).toHaveText('Phone service · Estimated')
+  await service.getByRole('button', { name: 'Change category' }).click()
+  await service.getByLabel('Category', { exact: true }).selectOption('cable')
+  await service.getByLabel('Remember for this service').check()
+  await expect
+    .poll(() =>
+      extension.worker.evaluate(
+        async () => ((await chrome.storage.local.get('profile')).profile as Profile).overrides,
+      ),
+    )
+    .toEqual({ 'xfinity:phone': 'cable' })
+  await page.evaluate(() => history.pushState({}, '', '/checkout'))
+  await expect(service.locator('.merchant small')).toHaveText('Internet service · Estimated')
+  await page.evaluate(() => history.pushState({}, '', '/mobile/checkout'))
+  await expect(service.locator('.merchant small')).toHaveText('Cable and satellite TV · Corrected')
+})
+
 test('Sapphire Reserve and Preferred rank differently by travel booking channel', async ({
   extension,
 }, info) => {

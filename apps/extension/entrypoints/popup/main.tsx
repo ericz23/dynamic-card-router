@@ -10,6 +10,7 @@ import './popup.css'
 import {
   catalogFor,
   categoryOptions,
+  correctionKey,
   labels,
   savedCategory,
   toCents,
@@ -26,6 +27,8 @@ const reviewMessages = {
   specialist: 'Specialized equipment or services. Home bonus eligibility is unconfirmed.',
   ambiguous: 'We couldn’t identify the business. Category bonuses are off.',
   shared_platform: 'Several sellers share this site. Choose a category for this checkout only.',
+  marketplace:
+    'This marketplace has multiple sellers. Check the estimate for this order. Changes apply to this checkout only.',
 }
 
 function localTotal(minor: number, currency: string) {
@@ -102,6 +105,7 @@ function Popup() {
   }
   const { tab, profile, result, actual } = info ?? {}
   const saved = profile && tab && savedCategory(tab, profile)
+  const rememberKey = tab && correctionKey(tab)
   const corrected = tab?.edits.category ?? saved
   const review = corrected ? undefined : tab?.review
   const suggestion = review?.kind === 'suggestion' ? review.category : undefined
@@ -308,18 +312,21 @@ function Popup() {
                     type="checkbox"
                     checked={saved === actual.category}
                     disabled={
-                      tab.review?.kind === 'shared_platform' ||
+                      !rememberKey ||
                       actual.confidence === 'unknown' ||
                       (tab.hosted && actual.merchant === 'unknown')
                     }
                     onChange={(e) => {
+                      if (!rememberKey) return
                       const overrides = { ...profile.overrides }
-                      if (e.target.checked) overrides[tab.key] = actual.category
-                      else delete overrides[tab.key]
+                      if (e.target.checked) overrides[rememberKey] = actual.category
+                      else delete overrides[rememberKey]
                       void save({ overrides })
                     }}
                   />
-                  Remember for this merchant
+                  {rememberKey && rememberKey !== tab.key
+                    ? 'Remember for this service'
+                    : 'Remember for this merchant'}
                 </label>
                 <label>
                   Payment method

@@ -1,5 +1,5 @@
 import { CategorySchema, type Category } from '@router/contracts'
-import { importDomain, resolveScan, type Observation } from '@router/merchants'
+import { importDomain, merchantCoverage, resolveScan, type Observation } from '@router/merchants'
 import { z } from 'zod'
 import domains from '../../../data/overture-us.json'
 import policy from '../../../data/overture-policy-v2.json'
@@ -19,9 +19,14 @@ const reviewSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('suggestion'), category: CategorySchema }),
   z.strictObject({ kind: z.enum(['supplier', 'specialist', 'ambiguous', 'shared_platform']) }),
 ])
-export type DomainReview = z.infer<typeof reviewSchema>
+export type DomainReview = z.infer<typeof reviewSchema> | { kind: 'marketplace' }
 type ReviewedObservation = Observation & { review?: DomainReview }
 const byDomain: Record<string, unknown> = policy
+const curated = new Map<string, DomainReview>()
+for (const row of merchantCoverage) {
+  if (row.review === 'mixed') curated.set(row.id, { kind: 'mixed', category: row.category })
+  if (row.review === 'marketplace') curated.set(row.id, { kind: 'marketplace' })
+}
 
 function estimate(review: DomainReview, senderUrl: string, checkout: boolean): Category | undefined {
   if (review.kind === 'excursion') return review.category
@@ -48,7 +53,11 @@ export function resolveObservation(
 ): ReviewedObservation | null {
   if (value === null) return null
   const seen = value === 'lookup' ? value : pageScan.parse(value)
-  if (seen !== 'lookup' && (seen.hosted || seen.merchant.id !== 'unknown')) return resolveScan(seen)
+  if (seen !== 'lookup' && (seen.hosted || seen.merchant.id !== 'unknown')) {
+    const result = resolveScan(seen)
+    const review = curated.get(seen.merchant.id)
+    return result && review ? { ...result, review } : result
+  }
   const domain = importDomain(senderUrl)
   if (!domain) return resolveScan(seen)
 

@@ -84,17 +84,17 @@ describe('M3 merchant identity coverage', () => {
 
 describe('service rules and exact host boundaries', () => {
   it.each([
-    ['www.amazon.com/', 'amazon', 'online-retail'],
+    ['www.amazon.com/', 'amazon', 'retail'],
     ['www.amazon.com/gp/video/detail/abc', 'prime-video', 'streaming'],
-    ['www.amazon.com/gp/video-other', 'amazon', 'online-retail'],
-    ['www.amazon.com/?return=/gp/video', 'amazon', 'online-retail'],
+    ['www.amazon.com/gp/video-other', 'amazon', 'retail'],
+    ['www.amazon.com/?return=/gp/video', 'amazon', 'retail'],
     ['music.amazon.com/', 'amazon-music', 'streaming'],
-    ['www.apple.com/shop', 'apple', 'online-retail'],
-    ['secure4.store.apple.com/checkout', 'apple', 'online-retail'],
+    ['www.apple.com/shop', 'apple', 'retail'],
+    ['secure4.store.apple.com/checkout', 'apple', 'retail'],
     ['www.apple.com/apple-music/', 'apple-music', 'streaming'],
     ['tv.apple.com/us', 'apple-tv', 'streaming'],
     ['www.youtube.com/premium', 'youtube-premium', 'streaming'],
-    ['www.uber.com/us/en/ride/', 'uber', 'transit'],
+    ['www.uber.com/us/en/ride/', 'uber', 'rideshare'],
     ['www.ubereats.com/', 'uber-eats', 'delivery'],
     ['www.fandango.com/', 'fandango', 'entertainment'],
     ['athome.fandango.com/', 'vudu', 'streaming'],

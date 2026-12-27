@@ -35,7 +35,7 @@ describe('Overture inspection policy', () => {
     })
     expect(scan('100antojitosmexicanos.com')?.review).toBeUndefined()
     expect(scan('amazon.com/gp/video')?.merchant.id).toBe('prime-video')
-    expect(scan('amazon.com')?.merchant.category).toBe('online-retail')
+    expect(scan('amazon.com')?.merchant.category).toBe('retail')
     expect(scan('caseys.com/login')).toBeNull()
     expect(scan('caseys.com.evil.org/checkout')?.merchant.id).toBe('unknown')
     expect(() =>

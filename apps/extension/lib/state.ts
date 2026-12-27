@@ -139,9 +139,27 @@ export function currentProfile(profile: Profile, cards: Card[], now = new Date()
   return copy
 }
 
-export function savedCategory(tab: TabState, p: Profile) {
+export function isMarketplace(review?: DomainReview) {
+  return review?.kind === 'shared_platform' || review?.kind === 'marketplace'
+}
+
+export function correctionKey(tab: TabState) {
   // A correction for one seller must never become another seller's default.
-  return tab.review?.kind === 'shared_platform' ? undefined : p.overrides[tab.key]
+  if (isMarketplace(tab.review)) return
+  const { merchant, category } = tab.purchase
+  // Keep the merchant ID for card rules and mutes. Scope a correction for
+  // a distinct service (e.g. fuel at a club) separately from the storefront.
+  if (
+    merchant === 'costco-travel' ||
+    (merchant !== 'overture' && tab.review?.kind === 'mixed' && tab.review.category !== category)
+  )
+    return tab.key + ':' + category
+  return tab.key
+}
+
+export function savedCategory(tab: TabState, p: Profile) {
+  const key = correctionKey(tab)
+  return key ? p.overrides[key] : undefined
 }
 
 export function resolvePurchase(tab: TabState, p: Profile): Purchase {

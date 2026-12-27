@@ -1,26 +1,26 @@
-# Curated merchant review
+# Approved curated merchant defaults
 
-**42 of 250 curated merchants need a decision.** The model proposed a new category for 22, kept the previous category for 15 and left five without a category. These proposals leave the curated catalog unchanged.
+**All 42 flagged curated merchants have approved defaults in the M4 preview.** The 37 mixed-business classifications include 22 changes and 15 retained labels. Five marketplaces received manual defaults, bringing the total to 27 changes. The [policy](../data/curated-policy-v2.json) applies by service ID and leaves the original review data intact.
 
 Scores measure the model’s confidence in its decision on a 0–100 scale. Even a score of 100 cannot tell us how an issuer will classify a particular charge. The reasons below summarize the [original review](../data/merchant-classifications-v2.csv). Merchant links open the exact URLs reviewed.
 
-## Five marketplaces without a category
+## Five manually assigned marketplace defaults
 
-The model returned `shared_platform` when the site alone could not identify the seller. The score reflects confidence in that finding. Three marketplaces also received the mixed-business flag. For each, decide whether to use a specific seller or store when known and how to handle an unknown seller.
+The model returned `shared_platform` when the site alone could not identify the seller. The score reflects confidence in that finding. Three marketplaces also received the mixed-business flag. We estimate a default for each platform and allow corrections for one checkout. For supported Instacart store paths, the retailer can refine the category. The purchase keeps its Instacart identity.
 
-| Merchant | Previous | Outcome | Score | Also mixed? | Why flagged |
+| Merchant | Previous | Approved default | Score | Also mixed? | Why flagged |
 | --- | --- | --- | ---: | --- | --- |
-| [AliExpress](https://aliexpress.com) | `online-retail` | `shared_platform` | 99 | No | The same site hosts many independent sellers. |
-| [eBay](https://ebay.com) | `online-retail` | `shared_platform` | 99 | Yes | Unrelated sellers offer goods across many categories. |
-| [Etsy](https://etsy.com) | `online-retail` | `shared_platform` | 99 | Yes | Each shop is independent and sells its own range of goods. |
-| [Instacart](https://instacart.com) | `online-grocery` | `shared_platform` | 99 | No | An order can come from a supermarket or another retailer. |
-| [Mercari](https://mercari.com) | `online-retail` | `shared_platform` | 99 | Yes | Individual sellers list goods across many categories. |
+| [AliExpress](https://aliexpress.com) | `online-retail` | `retail` | 99 | No | The same site hosts many independent sellers. |
+| [eBay](https://ebay.com) | `online-retail` | `retail` | 99 | Yes | Unrelated sellers offer goods across many categories. |
+| [Etsy](https://etsy.com) | `online-retail` | `retail` | 99 | Yes | Each shop is independent and sells its own range of goods. |
+| [Instacart](https://instacart.com) | `online-grocery` | `grocery` | 99 | No | An order can come from a supermarket or another retailer. |
+| [Mercari](https://mercari.com) | `online-retail` | `retail` | 99 | Yes | Individual sellers list goods across many categories. |
 
-## 37 mixed businesses with a proposed category
+## 37 mixed businesses with an approved default
 
-Every row here has the mixed-business flag. Review the proposed default and decide which services need their own category. For example, the [existing merchant rules](../packages/merchants/src/index.ts) already distinguish Amazon from Prime Video and Apple Store from Apple Music. The [curated catalog](../packages/merchants/src/catalog.ts) also separates Uber from Uber Eats.
+Every row here has the mixed-business flag. A specific [service path](../packages/merchants/src/services.ts) can refine the default. For example, the [existing merchant rules](../packages/merchants/src/index.ts) already distinguish Amazon from Prime Video and Apple Store from Apple Music. The [curated catalog](../packages/merchants/src/reviewed.ts) also separates Uber from Uber Eats.
 
-| Merchant | Previous | Proposed | Score | Why flagged |
+| Merchant | Previous | Approved default | Score | Why flagged |
 | --- | --- | --- | ---: | --- |
 | [Amazon](https://amazon.com) | `online-retail` | `retail` | 98 | General merchandise, third-party sales and subscriptions share the brand. |
 | [Apple](https://apple.com/store) | `online-retail` | `retail` | 95 | The store sells devices and accessories. Apple also bills for digital services. |

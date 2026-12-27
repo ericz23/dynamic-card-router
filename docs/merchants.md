@@ -1,6 +1,6 @@
 # Merchant coverage at M4
 
-The [merchant catalog](../packages/merchants/src/catalog.ts) lists **250 storefronts and services** for US shoppers. Each entry has a stable ID, service name, example HTTPS URL, predicted category, confidence and fixture review date. Aliases and alternate service paths add no extra rows. For example, an Amazon shopping cart and Prime Video can earn different rewards with one seller.
+The [runtime merchant catalog](../packages/merchants/src/reviewed.ts) built from the [source fixtures](../packages/merchants/src/catalog.ts) lists **250 storefronts and services** for US shoppers. Each entry has a stable ID, service name, example HTTPS URL, predicted category, confidence and fixture review date. Aliases and alternate service paths add no extra rows. For example, an Amazon shopping cart and Prime Video can earn different rewards with one seller.
 
 | Coverage           | Entries | What the tests establish                                                                                                            |
 | ------------------ | ------: | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -13,6 +13,16 @@ The review date records checks of the local mappings and simulated HTML. No live
 ## Merchant type and payment channel
 
 The [50 merchant types](../packages/contracts/src/categories.json) are available for corrections and custom cards. **Other** is a positive choice for a business outside the named types. **Unclassified** means the category is unknown. Users must choose a type before saving a correction. The popup treats an observed checkout as online by default and lets the shopper correct that assumption. Paying in person does not change the saved merchant type. The [card catalog](catalog.md) explains issuer-specific eligibility and support for legacy categories.
+
+## Approved curated defaults
+
+The [42 reviewed identities](curated-inspection-v2.md) include 37 mixed businesses and five marketplaces. The preview keeps the original IDs, aliases, portals, country hints and checkout fixtures. All 27 new defaults and all service refinements are estimates. The 15 retained defaults keep their earlier confidence setting. The other 208 curated entries still use the source catalog.
+
+Specific [service paths](../packages/merchants/src/services.ts) distinguish products such as a mobile plan at Xfinity or a restaurant at a resort. Unsupported and conflicting routes keep the default. Service estimates have synthetic coverage only. A correction for a recognized service such as warehouse fuel is saved separately from the main store. Costco Travel uses its own booking-agency ID. No direct airline, hotel or rental-car status comes from the path alone.
+
+AliExpress, eBay, Etsy and Mercari default to retail. Instacart defaults to groceries. Supported store paths can suggest a different category, such as wholesale for Costco or drugstore for CVS. The seller does not inherit merchant-specific benefits through a marketplace. Corrections on these five sites are temporary. Old platform-wide overrides stay in the local profile and are ignored. A new route clears the temporary choice.
+
+Existing custom online grocery and online retail rates still apply to equivalent reviewed grocery, retail and furniture purchases when the payment channel is online. A specific rate for the new category takes priority. A changed service or a superstore does not inherit a grocery rate.
 
 ## Estimated domains
 
@@ -36,7 +46,7 @@ The [category map](../tools/overture/categories.json) is the static lookup table
 
 ### Flagged Overture domains
 
-The [offline policy](../data/overture-policy-v2.json) covers exactly the 1,039 Overture domains flagged in [V2](merchant-results-v2.md). The 13,961 other domains use their existing snapshot labels. All 250 curated identities keep their existing rules, including [42 awaiting review](curated-inspection-v2.md).
+The [offline policy](../data/overture-policy-v2.json) covers exactly the 1,039 Overture domains flagged in [V2](merchant-results-v2.md). The 13,961 other domains use their existing snapshot labels. Curated decisions are applied separately by service ID.
 
 | Treatment | Domains | Behavior before a user correction |
 | --- | ---: | --- |

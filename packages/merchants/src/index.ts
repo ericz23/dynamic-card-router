@@ -1,14 +1,11 @@
 import { getDomain } from 'tldts'
-import { type Merchant, merchantCoverage } from './catalog'
+import type { Merchant } from './catalog'
+import { merchantCoverage } from './reviewed'
+import { refineService } from './services'
 import { checkoutSignals, showsPrivatePage } from './signals'
 
-export {
-  merchantCoverage,
-  directAirlines,
-  directHotels,
-  directCarRentals,
-  type Merchant,
-} from './catalog'
+export { merchantCoverage }
+export { directAirlines, directHotels, directCarRentals, type Merchant } from './catalog'
 
 export type Observation = {
   merchant: Merchant
@@ -57,6 +54,11 @@ const streaming: [string, string, ...string[]][] = [
 for (const [id, name, ...hosts] of streaming) {
   for (const host of hosts) register({ id, name, category: 'streaming', confidence: 'likely' }, host)
 }
+// The booking intermediary is separate from Costco's warehouse checkout.
+register(
+  { id: 'costco-travel', name: 'Costco Travel', category: 'travel-agency', confidence: 'likely' },
+  'costcotravel.com',
+)
 for (const routes of index.values()) routes.sort((a, b) => b.prefix.length - a.prefix.length)
 
 const blockedSites = new Set([
@@ -148,7 +150,10 @@ function locationInfo(input: string) {
       domain = host.replace(/^(?:www\d*|m|shop|checkout)\./, '')
       if (site === 'apple.com' && /^secure\d*\.store\.apple\.com$/.test(host)) domain = 'apple.com'
     }
-    return { site, domain, path, hosted: paypal || stripe || shopPay }
+    // Service exceptions use literal paths only. Encoded separators and
+    // fragment routes cannot introduce a service or hide a second one.
+    const servicePath = hashPath ? '' : url.pathname.toLowerCase()
+    return { site, domain, path, servicePath, hosted: paypal || stripe || shopPay }
   } catch {
     return null
   }
@@ -166,16 +171,16 @@ const bookingPaths: [Merchant['category'], RegExp][] = [
   ['activities', /\/(?:activities|tours?|excursions?)(?:\/|\.|$)/],
 ]
 
-function lookup(domain: string, path: string): Merchant | undefined {
+function lookup(domain: string, path: string, servicePath: string): Merchant | undefined {
   const base = index
     .get(domain)
     ?.find(({ prefix }) => !prefix || path === prefix || path.startsWith(prefix + '/'))?.merchant
+  if (!base) return
   if (
-    !base ||
     (base.category !== 'travel' && base.category !== 'travel-agency') ||
     (!base.portal && !['booking', 'expedia', 'priceline', 'hotels-com'].includes(base.id))
   )
-    return base
+    return refineService(base, servicePath)
   // On mixed booking sites the provider is known but the itinerary is not.
   // Only a single unambiguous service token can refine a generic travel match.
   const found = bookingPaths.filter(([, pattern]) => pattern.test(path))
@@ -204,7 +209,7 @@ export function scanPage(url: string, doc: Document): Scan {
   const info = locationInfo(url)
   if (!info || showsPrivatePage(doc)) return null
   const { domain, path, hosted } = info
-  const match = lookup(domain, path)
+  const match = lookup(domain, path, info.servicePath)
   const merchant: Merchant = match ?? {
     id: 'unknown',
     name: hosted ? 'Hosted checkout' : 'Unknown store',

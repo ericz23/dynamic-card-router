@@ -13,15 +13,15 @@ function visit(html = fixture, url = checkout) {
 
 describe('seller and portal matching', () => {
   it.each([
-    ['www.amazon.com', 'amazon', 'online-retail'],
+    ['www.amazon.com', 'amazon', 'retail'],
     ['www.target.com', 'target', 'retail'],
-    ['walmart.com', 'walmart', 'retail'],
-    ['www.apple.com/store', 'apple', 'online-retail'],
-    ['secure2.store.apple.com/shop', 'apple', 'online-retail'],
+    ['walmart.com', 'walmart', 'superstore'],
+    ['www.apple.com/store', 'apple', 'retail'],
+    ['secure2.store.apple.com/shop', 'apple', 'retail'],
     ['NIKE.com', 'nike', 'online-retail'],
     ['www.doordash.com', 'doordash', 'delivery'],
     ['ubereats.com', 'uber-eats', 'delivery'],
-    ['www.instacart.com', 'instacart', 'online-grocery'],
+    ['www.instacart.com', 'instacart', 'grocery'],
     ['wholefoodsmarket.com', 'whole-foods', 'online-grocery'],
     ['united.com', 'united', 'airfare'],
     ['delta.com', 'delta', 'airfare'],

@@ -81,7 +81,7 @@ These dates describe fixture review. See [merchant limitations](merchants.md) fo
 | [Alaska Airlines](https://alaskaair.com) | airfare | high | synthetic | synthetic | 2026-12-25 |
 | [Allegiant Air](https://allegiantair.com) | airfare | high | synthetic | synthetic | 2026-12-25 |
 | [Frontier Airlines](https://flyfrontier.com) | airfare | high | synthetic | synthetic | 2026-12-25 |
-| [British Airways](https://britishairways.com) | airfare | high | synthetic | synthetic | 2026-12-25 |
+| [British Airways](https://britishairways.com) | airfare | high | synthetic | synthetic | 2026-12-27 |
 | [Air Canada](https://aircanada.com) | airfare | high | synthetic | synthetic | 2026-12-25 |
 | [Lufthansa](https://lufthansa.com) | airfare | high | synthetic | synthetic | 2026-12-25 |
 | [Air France](https://airfrance.us) | airfare | high | synthetic | synthetic | 2026-12-25 |
@@ -96,32 +96,32 @@ These dates describe fixture review. See [merchant limitations](merchants.md) fo
 | [KLM](https://klm.com) | airfare | high | synthetic | synthetic | 2026-12-25 |
 | [Cathay Pacific](https://cathaypacific.com) | airfare | high | synthetic | synthetic | 2026-12-25 |
 | [All Nippon Airways](https://ana.co.jp) | airfare | high | synthetic | synthetic | 2026-12-25 |
-| [Hilton](https://hilton.com) | hotel | high | synthetic | synthetic | 2026-12-25 |
+| [Hilton](https://hilton.com) | hotel | high | synthetic | synthetic | 2026-12-27 |
 | [Marriott](https://marriott.com) | hotel | high | synthetic | synthetic | 2026-12-25 |
-| [Hyatt](https://hyatt.com) | hotel | high | synthetic | synthetic | 2026-12-25 |
+| [Hyatt](https://hyatt.com) | hotel | high | synthetic | synthetic | 2026-12-27 |
 | [IHG Hotels & Resorts](https://ihg.com) | hotel | high | synthetic | synthetic | 2026-12-25 |
 | [Wyndham Hotels](https://wyndhamhotels.com) | hotel | high | synthetic | synthetic | 2026-12-25 |
 | [Choice Hotels](https://choicehotels.com) | hotel | high | synthetic | synthetic | 2026-12-25 |
 | [Best Western](https://bestwestern.com) | hotel | high | synthetic | synthetic | 2026-12-25 |
-| [Four Seasons](https://fourseasons.com) | hotel | high | synthetic | synthetic | 2026-12-25 |
-| [Omni Hotels](https://omnihotels.com) | hotel | high | synthetic | synthetic | 2026-12-25 |
+| [Four Seasons](https://fourseasons.com) | hotel | high | synthetic | synthetic | 2026-12-27 |
+| [Omni Hotels](https://omnihotels.com) | hotel | high | synthetic | synthetic | 2026-12-27 |
 | [Accor](https://all.accor.com) | hotel | high | synthetic | synthetic | 2026-12-25 |
 | [Motel 6](https://motel6.com) | hotel | high | synthetic | synthetic | 2026-12-25 |
 | [Extended Stay America](https://extendedstayamerica.com) | hotel | high | synthetic | synthetic | 2026-12-25 |
-| [MGM Resorts](https://mgmresorts.com) | hotel | high | synthetic | synthetic | 2026-12-25 |
-| [Caesars](https://caesars.com) | hotel | high | synthetic | synthetic | 2026-12-25 |
+| [MGM Resorts](https://mgmresorts.com) | hotel | high | synthetic | synthetic | 2026-12-27 |
+| [Caesars](https://caesars.com) | hotel | high | synthetic | synthetic | 2026-12-27 |
 | [Loews Hotels](https://loewshotels.com) | hotel | high | synthetic | synthetic | 2026-12-25 |
 | [Hertz](https://hertz.com) | car-rental | high | synthetic | synthetic | 2026-12-25 |
 | [Alamo](https://alamo.com) | car-rental | high | synthetic | synthetic | 2026-12-25 |
 | [Enterprise Rent-A-Car](https://enterprise.com) | car-rental | high | synthetic | synthetic | 2026-12-25 |
 | [Avis](https://avis.com) | car-rental | high | synthetic | synthetic | 2026-12-25 |
-| [Budget](https://budget.com) | car-rental | high | synthetic | synthetic | 2026-12-25 |
+| [Budget](https://budget.com) | car-rental | high | synthetic | synthetic | 2026-12-27 |
 | [National Car Rental](https://nationalcar.com) | car-rental | high | synthetic | synthetic | 2026-12-25 |
 | [Dollar Car Rental](https://dollar.com) | car-rental | high | synthetic | synthetic | 2026-12-25 |
 | [Thrifty](https://thrifty.com) | car-rental | high | synthetic | synthetic | 2026-12-25 |
 | [SIXT](https://sixt.com) | car-rental | high | synthetic | synthetic | 2026-12-25 |
 | [Lyft](https://ride.lyft.com) | transit | likely | synthetic | synthetic | 2026-12-25 |
-| [Uber](https://m.uber.com) | transit | likely | synthetic | synthetic | 2026-12-25 |
+| [Uber](https://m.uber.com) | rideshare | likely | synthetic | synthetic | 2026-12-27 |
 | [Amtrak](https://amtrak.com) | transit | likely | synthetic | synthetic | 2026-12-25 |
 | [Greyhound](https://greyhound.com) | transit | likely | synthetic | synthetic | 2026-12-25 |
 | [FlixBus](https://flixbus.com) | transit | likely | synthetic | synthetic | 2026-12-25 |
@@ -143,27 +143,27 @@ These dates describe fixture review. See [merchant limitations](merchants.md) fo
 | [Royal Caribbean](https://royalcaribbean.com) | travel | likely | synthetic | synthetic | 2026-12-25 |
 | [Carnival Cruise Line](https://carnival.com) | travel | likely | synthetic | synthetic | 2026-12-25 |
 | [Norwegian Cruise Line](https://ncl.com) | travel | likely | synthetic | synthetic | 2026-12-25 |
-| [Shell](https://shell.us) | gas | likely | unverified | manual | 2026-12-25 |
-| [Exxon & Mobil](https://exxon.com) | gas | likely | unverified | manual | 2026-12-25 |
+| [Shell](https://shell.us) | gas | likely | unverified | manual | 2026-12-27 |
+| [Exxon & Mobil](https://exxon.com) | gas | likely | unverified | manual | 2026-12-27 |
 | [Chevron](https://chevronwithtechron.com) | gas | likely | unverified | manual | 2026-12-25 |
-| [bp](https://bp.com) | gas | likely | unverified | manual | 2026-12-25 |
-| [Costco](https://costco.com) | wholesale | high | synthetic | synthetic | 2026-12-25 |
-| [Sam’s Club](https://samsclub.com) | wholesale | high | synthetic | synthetic | 2026-12-25 |
-| [BJ’s Wholesale Club](https://bjs.com) | wholesale | high | synthetic | synthetic | 2026-12-25 |
+| [bp](https://bp.com) | gas | likely | unverified | manual | 2026-12-27 |
+| [Costco](https://costco.com) | wholesale | high | synthetic | synthetic | 2026-12-27 |
+| [Sam’s Club](https://samsclub.com) | wholesale | high | synthetic | synthetic | 2026-12-27 |
+| [BJ’s Wholesale Club](https://bjs.com) | wholesale | high | synthetic | synthetic | 2026-12-27 |
 | [Target](https://target.com) | retail | high | synthetic | synthetic | 2026-12-25 |
-| [Walmart](https://walmart.com) | retail | high | synthetic | synthetic | 2026-12-25 |
+| [Walmart](https://walmart.com) | superstore | likely | synthetic | synthetic | 2026-12-27 |
 | [Dollar General](https://dollargeneral.com) | retail | high | synthetic | synthetic | 2026-12-25 |
 | [Dollar Tree](https://dollartree.com) | retail | high | synthetic | synthetic | 2026-12-25 |
 | [Five Below](https://fivebelow.com) | retail | high | synthetic | synthetic | 2026-12-25 |
-| [Amazon](https://amazon.com) | online-retail | likely | synthetic | synthetic | 2026-12-25 |
-| [eBay](https://ebay.com) | online-retail | likely | synthetic | synthetic | 2026-12-25 |
-| [Etsy](https://etsy.com) | online-retail | likely | synthetic | synthetic | 2026-12-25 |
-| [Mercari](https://mercari.com) | online-retail | likely | synthetic | synthetic | 2026-12-25 |
+| [Amazon](https://amazon.com) | retail | likely | synthetic | synthetic | 2026-12-27 |
+| [eBay](https://ebay.com) | retail | likely | synthetic | synthetic | 2026-12-27 |
+| [Etsy](https://etsy.com) | retail | likely | synthetic | synthetic | 2026-12-27 |
+| [Mercari](https://mercari.com) | retail | likely | synthetic | synthetic | 2026-12-27 |
 | [Poshmark](https://poshmark.com) | online-retail | likely | synthetic | synthetic | 2026-12-25 |
 | [Depop](https://depop.com) | online-retail | likely | synthetic | synthetic | 2026-12-25 |
 | [StockX](https://stockx.com) | online-retail | likely | synthetic | synthetic | 2026-12-25 |
 | [GOAT](https://goat.com) | online-retail | likely | synthetic | synthetic | 2026-12-25 |
-| [AliExpress](https://aliexpress.com) | online-retail | likely | synthetic | synthetic | 2026-12-25 |
+| [AliExpress](https://aliexpress.com) | retail | likely | synthetic | synthetic | 2026-12-27 |
 | [Temu](https://temu.com) | online-retail | likely | synthetic | synthetic | 2026-12-25 |
 | [Best Buy](https://bestbuy.com) | online-retail | high | synthetic | synthetic | 2026-12-25 |
 | [Newegg](https://newegg.com) | online-retail | high | synthetic | synthetic | 2026-12-25 |
@@ -188,7 +188,7 @@ These dates describe fixture review. See [merchant limitations](merchants.md) fo
 | [The Home Depot](https://homedepot.com) | online-retail | high | synthetic | synthetic | 2026-12-25 |
 | [Lowe’s](https://lowes.com) | online-retail | high | synthetic | synthetic | 2026-12-25 |
 | [Ace Hardware](https://acehardware.com) | online-retail | high | synthetic | synthetic | 2026-12-25 |
-| [IKEA](https://ikea.com) | online-retail | high | synthetic | synthetic | 2026-12-25 |
+| [IKEA](https://ikea.com) | furniture | likely | synthetic | synthetic | 2026-12-27 |
 | [Wayfair](https://wayfair.com) | online-retail | high | synthetic | synthetic | 2026-12-25 |
 | [Williams Sonoma](https://williams-sonoma.com) | online-retail | high | synthetic | synthetic | 2026-12-25 |
 | [Pottery Barn](https://potterybarn.com) | online-retail | high | synthetic | synthetic | 2026-12-25 |
@@ -200,7 +200,7 @@ These dates describe fixture review. See [merchant limitations](merchants.md) fo
 | [Michaels](https://michaels.com) | online-retail | high | synthetic | synthetic | 2026-12-25 |
 | [Chewy](https://chewy.com) | online-retail | high | synthetic | synthetic | 2026-12-25 |
 | [Petco](https://petco.com) | online-retail | high | synthetic | synthetic | 2026-12-25 |
-| [PetSmart](https://petsmart.com) | online-retail | high | synthetic | synthetic | 2026-12-25 |
+| [PetSmart](https://petsmart.com) | retail | likely | synthetic | synthetic | 2026-12-27 |
 | [Nike](https://nike.com) | online-retail | high | synthetic | synthetic | 2026-12-25 |
 | [adidas](https://adidas.com) | online-retail | high | synthetic | synthetic | 2026-12-25 |
 | [lululemon](https://shop.lululemon.com) | online-retail | high | synthetic | synthetic | 2026-12-25 |
@@ -229,26 +229,26 @@ These dates describe fixture review. See [merchant limitations](merchants.md) fo
 | [LEGO](https://lego.com) | online-retail | high | synthetic | synthetic | 2026-12-25 |
 | [Disney Store](https://disneystore.com) | online-retail | high | synthetic | synthetic | 2026-12-25 |
 | [Whole Foods Market](https://wholefoodsmarket.com) | online-grocery | likely | synthetic | synthetic | 2026-12-25 |
-| [Instacart](https://instacart.com) | online-grocery | likely | synthetic | synthetic | 2026-12-25 |
+| [Instacart](https://instacart.com) | grocery | likely | synthetic | synthetic | 2026-12-27 |
 | [Shipt](https://shipt.com) | online-grocery | likely | synthetic | synthetic | 2026-12-25 |
-| [Kroger](https://kroger.com) | online-grocery | likely | synthetic | synthetic | 2026-12-25 |
+| [Kroger](https://kroger.com) | grocery | likely | synthetic | synthetic | 2026-12-27 |
 | [Safeway](https://safeway.com) | online-grocery | likely | synthetic | synthetic | 2026-12-25 |
 | [Albertsons](https://albertsons.com) | online-grocery | likely | synthetic | synthetic | 2026-12-25 |
 | [Vons](https://vons.com) | online-grocery | likely | synthetic | synthetic | 2026-12-25 |
 | [Publix](https://publix.com) | online-grocery | likely | synthetic | synthetic | 2026-12-25 |
 | [Wegmans](https://wegmans.com) | online-grocery | likely | synthetic | synthetic | 2026-12-25 |
-| [H-E-B](https://heb.com) | online-grocery | likely | synthetic | synthetic | 2026-12-25 |
+| [H-E-B](https://heb.com) | grocery | likely | synthetic | synthetic | 2026-12-27 |
 | [Food Lion](https://foodlion.com) | online-grocery | likely | synthetic | synthetic | 2026-12-25 |
-| [Meijer](https://meijer.com) | online-grocery | likely | synthetic | synthetic | 2026-12-25 |
+| [Meijer](https://meijer.com) | superstore | likely | synthetic | synthetic | 2026-12-27 |
 | [ALDI](https://aldi.us) | online-grocery | likely | synthetic | synthetic | 2026-12-25 |
-| [Stop & Shop](https://stopandshop.com) | online-grocery | likely | synthetic | synthetic | 2026-12-25 |
-| [ShopRite](https://shoprite.com) | online-grocery | likely | synthetic | synthetic | 2026-12-25 |
-| [Giant Food](https://giantfood.com) | online-grocery | likely | synthetic | synthetic | 2026-12-25 |
-| [Harris Teeter](https://harristeeter.com) | online-grocery | likely | synthetic | synthetic | 2026-12-25 |
+| [Stop & Shop](https://stopandshop.com) | grocery | likely | synthetic | synthetic | 2026-12-27 |
+| [ShopRite](https://shoprite.com) | grocery | likely | synthetic | synthetic | 2026-12-27 |
+| [Giant Food](https://giantfood.com) | grocery | likely | synthetic | synthetic | 2026-12-27 |
+| [Harris Teeter](https://harristeeter.com) | grocery | likely | synthetic | synthetic | 2026-12-27 |
 | [Sprouts](https://sprouts.com) | online-grocery | likely | synthetic | synthetic | 2026-12-25 |
 | [FreshDirect](https://freshdirect.com) | online-grocery | likely | synthetic | synthetic | 2026-12-25 |
 | [Walgreens](https://walgreens.com) | drugstore | likely | synthetic | synthetic | 2026-12-25 |
-| [CVS](https://cvs.com) | drugstore | likely | synthetic | synthetic | 2026-12-25 |
+| [CVS](https://cvs.com) | drugstore | likely | synthetic | synthetic | 2026-12-27 |
 | [DoorDash](https://doordash.com) | delivery | likely | synthetic | synthetic | 2026-12-25 |
 | [Uber Eats](https://ubereats.com) | delivery | likely | synthetic | synthetic | 2026-12-25 |
 | [Grubhub](https://grubhub.com) | delivery | likely | synthetic | synthetic | 2026-12-25 |
@@ -297,29 +297,29 @@ These dates describe fixture review. See [merchant limitations](merchants.md) fo
 | [StubHub](https://stubhub.com) | entertainment | likely | synthetic | synthetic | 2026-12-25 |
 | [SeatGeek](https://seatgeek.com) | entertainment | likely | synthetic | synthetic | 2026-12-25 |
 | [Vivid Seats](https://vividseats.com) | entertainment | likely | synthetic | synthetic | 2026-12-25 |
-| [Eventbrite](https://eventbrite.com) | entertainment | likely | synthetic | synthetic | 2026-12-25 |
+| [Eventbrite](https://eventbrite.com) | live-entertainment | likely | synthetic | synthetic | 2026-12-27 |
 | [AXS](https://axs.com) | entertainment | likely | synthetic | synthetic | 2026-12-25 |
 | [Live Nation](https://livenation.com) | entertainment | likely | synthetic | synthetic | 2026-12-25 |
 | [Fandango](https://fandango.com) | entertainment | likely | synthetic | synthetic | 2026-12-25 |
 | [AMC Theatres](https://amctheatres.com) | entertainment | likely | synthetic | synthetic | 2026-12-25 |
 | [Regal](https://regmovies.com) | entertainment | likely | synthetic | synthetic | 2026-12-25 |
 | [Cinemark](https://cinemark.com) | entertainment | likely | synthetic | synthetic | 2026-12-25 |
-| [Universal Orlando](https://universalorlando.com) | entertainment | likely | synthetic | synthetic | 2026-12-25 |
-| [Walt Disney World](https://disneyworld.disney.go.com) | entertainment | likely | synthetic | synthetic | 2026-12-25 |
-| [Six Flags](https://sixflags.com) | entertainment | likely | synthetic | synthetic | 2026-12-25 |
+| [Universal Orlando](https://universalorlando.com) | amusement-park | likely | synthetic | synthetic | 2026-12-27 |
+| [Walt Disney World](https://disneyworld.disney.go.com) | amusement-park | likely | synthetic | synthetic | 2026-12-27 |
+| [Six Flags](https://sixflags.com) | amusement-park | likely | synthetic | synthetic | 2026-12-27 |
 | [The New York Times](https://nytimes.com/subscription) | other | likely | synthetic | manual | 2026-12-25 |
 | [The Wall Street Journal](https://store.wsj.com) | other | likely | synthetic | manual | 2026-12-25 |
 | [Adobe](https://adobe.com/creativecloud/plans.html) | other | likely | synthetic | manual | 2026-12-25 |
 | [Dropbox](https://dropbox.com/plans) | other | likely | synthetic | manual | 2026-12-25 |
 | [Zoom](https://zoom.us/pricing) | other | likely | synthetic | manual | 2026-12-25 |
-| [AT&T](https://att.com) | other | likely | synthetic | manual | 2026-12-25 |
-| [Verizon](https://verizon.com) | other | likely | synthetic | manual | 2026-12-25 |
-| [T-Mobile](https://t-mobile.com) | other | likely | synthetic | manual | 2026-12-25 |
-| [Xfinity](https://xfinity.com) | other | likely | synthetic | manual | 2026-12-25 |
-| [Spectrum](https://spectrum.com) | other | likely | synthetic | manual | 2026-12-25 |
+| [AT&T](https://att.com) | phone | likely | synthetic | manual | 2026-12-27 |
+| [Verizon](https://verizon.com) | phone | likely | synthetic | manual | 2026-12-27 |
+| [T-Mobile](https://t-mobile.com) | phone | likely | synthetic | manual | 2026-12-27 |
+| [Xfinity](https://xfinity.com) | internet | likely | synthetic | manual | 2026-12-27 |
+| [Spectrum](https://spectrum.com) | internet | likely | synthetic | manual | 2026-12-27 |
 | [Chase Travel](https://chasetravel.com) | travel · booking portal | high | synthetic | synthetic | 2026-12-25 |
 | [American Express Travel](https://amextravel.com) | travel · booking portal | high | synthetic | synthetic | 2026-12-25 |
 | [Capital One Travel](https://capitalonetravel.com) | travel · booking portal | high | synthetic | synthetic | 2026-12-25 |
 | [Citi Travel](https://cititravel.com) | travel · booking portal | high | synthetic | synthetic | 2026-12-25 |
 | [Capital One Entertainment](https://entertainment.capitalone.com) | entertainment · booking portal | high | synthetic | synthetic | 2026-12-25 |
-| [Apple](https://apple.com/store) | online-retail | high | synthetic | synthetic | 2026-12-25 |
+| [Apple](https://apple.com/store) | retail | likely | synthetic | synthetic | 2026-12-27 |

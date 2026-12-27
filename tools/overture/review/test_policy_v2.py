@@ -1,11 +1,29 @@
 import csv
 import json
+from pathlib import Path
 from unittest import TestCase
 
 from policy_v2 import ARCHIVE, OUTPUT, decision
 
 
 class PolicyTest(TestCase):
+    def test_curated_approvals_match_exactly_the_flagged_service_ids(self):
+        policy = json.loads(Path('data/curated-policy-v2.json').read_text())
+        with ARCHIVE.open(newline='') as f:
+            rows = {r['key'].removeprefix('curated:'): r for r in csv.DictReader(f)
+                    if r['review'] == 'inspect' and r['previous_outcome'] == 'curated'}
+        self.assertEqual(len(rows), 42)
+        self.assertEqual(policy['mixed'], {k: r['classification'] for k, r in rows.items()
+                                           if r['classification'] != 'shared_platform'})
+        self.assertEqual(policy['marketplace'], {
+            'aliexpress': 'retail', 'ebay': 'retail', 'etsy': 'retail', 'mercari': 'retail',
+            'instacart': 'grocery',
+        })
+        self.assertEqual(set(policy['marketplace']),
+                         {k for k, r in rows.items() if r['classification'] == 'shared_platform'})
+        combined = {**policy['mixed'], **policy['marketplace']}
+        self.assertEqual(sum(r['previous_category'] != combined[k] for k, r in rows.items()), 27)
+
     def test_only_flagged_overture_domains_are_packaged(self):
         with ARCHIVE.open(newline='') as f:
             rows = [r for r in csv.DictReader(f)

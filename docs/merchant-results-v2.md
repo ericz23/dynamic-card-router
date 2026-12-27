@@ -2,7 +2,19 @@
 
 **15,250 decisions, $28.23 estimated API cost.** The [full run](https://github.com/ericz23/dynamic-card-router/actions/runs/52041819604) used the [approved taxonomy](../packages/contracts/src/categories.json) across all 15,000 Overture domains and 250 curated merchants. Validation checked every identity, decision and request fingerprint. The 100 [pilot decisions](https://github.com/ericz23/dynamic-card-router/actions/runs/52041535899) were reused unchanged. Seven batches processed the remaining 15,150 merchants without failed records or retries.
 
-[Review the complete CSV](../data/merchant-classifications-v2.csv) or read the [field definitions and methodology](merchant-classification-v2.md). The M4 preview now applies an [inspection policy](merchants.md#flagged-overture-domains) to all 1,039 flagged Overture domains. The [42 flagged curated merchants](curated-inspection-v2.md) await review. The figures below describe the original model decisions. Only transaction data can establish how a charge posts.
+[Review the complete CSV](../data/merchant-classifications-v2.csv) or read the [field definitions and methodology](merchant-classification-v2.md). The M4 preview now applies an [inspection policy](merchants.md#flagged-overture-domains) to all 1,039 flagged Overture domains. It also uses [42 approved curated defaults](curated-inspection-v2.md). The figures below describe the original model decisions. Only transaction data can establish how a charge posts.
+
+## Release status after inspection
+
+The M4 preview has a routing decision for every flagged record. The following unflagged results remain separate from runtime routing. Compare `classification` with `previous_category` in the CSV where `review` is `candidate`.
+
+| Source | Candidates | Same label | Different label |
+| --- | ---: | ---: | ---: |
+| Overture | 13,961 | 6,664 | 7,297 |
+| Curated | 208 | 90 | 118 |
+| Total | 14,169 | 6,754 | 7,415 |
+
+Promoting the remaining results requires a mapping update. No new model requests are needed. Integration with the main extension and simulator, verification and distribution of the new build are separate release steps.
 
 ## What changed
 
