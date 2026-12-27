@@ -12,6 +12,8 @@ import { CategoryChart, TrendChart } from './SpendingCharts'
 import {
   percentage, purchaseDate, quantity, SampleCard, SpendingDetails, type SpendingPanel,
 } from './SpendingDetails'
+import { CreditNotice } from './CreditNotice'
+import { Credits } from './Credits'
 import { NextCard } from './NextCard'
 import type { Profile } from '../../lib/state'
 import './spending.css'
@@ -194,7 +196,12 @@ function Transactions({ rows, open, clear }: {
 }
 
 // Only the opt-in annual comparison can use the saved wallet. Monthly data stays synthetic.
-export default function Spending({ about, setAbout, profile }: {
+export default function Spending({ about, setAbout, profile, active, credits, setCredits, step, setStep }: {
+  active: boolean
+  credits: boolean
+  setCredits: (show: boolean) => void
+  step: number
+  setStep: (step: number) => void
   profile: Profile
   about: boolean
   setAbout: (show: boolean) => void
@@ -210,6 +217,12 @@ export default function Spending({ about, setAbout, profile }: {
   const previous = monthRows(sample, month - 1, card, category)
   const gap = sum(rows, 'gap')
   const current = about ? 'about' : panel
+
+  function chooseTab(next: boolean) {
+    setCredits(next)
+    document.getElementById(next ? 'credits-tab' : 'overview-tab')?.focus({ preventScroll: true })
+    window.scrollTo(0, 0)
+  }
 
   function close() {
     open(undefined)
@@ -234,66 +247,87 @@ export default function Spending({ about, setAbout, profile }: {
           </div>
           <p>All data is synthetic. Personal spending tracking is planned for a future release.</p>
         </div>
-        <div className="row spend-filters">
-          <Select display={
-            <><CreditCard size={18} aria-hidden />{card === 'all' ? 'All cards' : cardInfo[card].short}</>
-          }>
-            <select aria-label="Filter by card" value={card}
-              onChange={(e) => setCard(e.target.value as CardId | 'all')}>
-              <option value="all">All cards</option>
-              {ids.map((id) => <option key={id} value={id}>{cardInfo[id].name}</option>)}
-            </select>
-          </Select>
-          <Select display={<><CalendarDays size={18} aria-hidden />{monthTitle(month)}</>}>
-            <select aria-label="Month" value={month} onChange={(e) => setMonth(Number(e.target.value))}>
-              {Object.keys(months).reverse().map((m) => (
-                <option key={m} value={m}>{monthTitle(Number(m))}</option>
-              ))}
-            </select>
-          </Select>
-        </div>
       </div>
-      {(category || card !== 'all') && (
-        <div className="row spend-applied">
-          Showing
-          {card !== 'all' && (
-            <button className="chip" onClick={() => filter('all', category)}>
-              {cardInfo[card].name} <X size={14} aria-label="Remove card filter" />
-            </button>
-          )}
-          {category && (
-            <button className="chip" onClick={() => filter(card)}>
-              {category} <X size={14} aria-label="Remove category filter" />
-            </button>
-          )}
-          {category && card !== 'all' && <button className="link" onClick={() => filter()}>Clear all</button>}
+      <div className="row spread spending-nav">
+        <div className="row spending-tabs" role="tablist" aria-label="Spending views"
+          onKeyDown={(event) => {
+            if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return
+            event.preventDefault()
+            chooseTab(event.key === 'End' || (event.key !== 'Home' && !credits))
+          }}>
+          <button role="tab" id="overview-tab" aria-controls="overview-panel"
+            aria-selected={!credits} tabIndex={credits ? -1 : 0} onClick={() => chooseTab(false)}>Overview</button>
+          <button role="tab" id="credits-tab" aria-controls="credits-panel"
+            aria-selected={credits} tabIndex={credits ? 0 : -1} onClick={() => chooseTab(true)}>Credits</button>
         </div>
-      )}
-      <Overview rows={rows} previous={previous} month={month} open={open} cpp={cpp} />
-      <div className="spend-split spend-breakdown">
-        <ByCard rows={rows} cpp={cpp} open={open} />
-        <section>
-          <div className="row spread spend-heading">
-            <h2>By category</h2>
-            {category && <button className="link" onClick={() => filter(card)}>Clear filter</button>}
+        {!credits && (
+          <div className="row spend-filters">
+            <Select display={
+              <><CreditCard size={18} aria-hidden />{card === 'all' ? 'All cards' : cardInfo[card].short}</>
+            }>
+              <select aria-label="Filter by card" value={card}
+                onChange={(e) => setCard(e.target.value as CardId | 'all')}>
+                <option value="all">All cards</option>
+                {ids.map((id) => <option key={id} value={id}>{cardInfo[id].name}</option>)}
+              </select>
+            </Select>
+            <Select display={<><CalendarDays size={18} aria-hidden />{monthTitle(month)}</>}>
+              <select aria-label="Month" value={month} onChange={(e) => setMonth(Number(e.target.value))}>
+                {Object.keys(months).reverse().map((m) => (
+                  <option key={m} value={m}>{monthTitle(Number(m))}</option>
+                ))}
+              </select>
+            </Select>
           </div>
-          <CategoryChart rows={rows} onSelect={(next) => filter(card, next === category ? '' : next)} />
-        </section>
+        )}
       </div>
-      {rows.length > 0 && (
-        <button className="row spread spend-opportunity" onClick={() => open(gap ? 'opportunities' : 'rewards')}>
-          <span className="row">
-            {gap ? <ArrowLeftRight size={21} aria-hidden /> : <CircleCheck size={21} aria-hidden />}
-            <span>{gap ? (
-              <>Switching cards could have earned <strong>{dollars(gap)} more</strong> across{' '}
-                {count(rows.filter((t) => t.gap > 0).length)}.</>
-            ) : 'Each purchase earned the highest estimated return in this sample wallet.'}</span>
-          </span>
-          <span className="row">{gap ? 'Review purchases' : 'See assumptions'} <ArrowRight size={17} /></span>
-        </button>
-      )}
-      <NextCard key={reset} cpp={cpp} profile={profile} />
-      <Transactions key={[month, card, category, reset].join('/')} rows={rows} open={open} clear={() => filter()} />
+      <div role="tabpanel" id="overview-panel" aria-labelledby="overview-tab" hidden={credits}>
+        <CreditNotice step={step} open={() => chooseTab(true)} />
+        {(category || card !== 'all') && (
+          <div className="row spend-applied">
+            Showing
+            {card !== 'all' && (
+              <button className="chip" onClick={() => filter('all', category)}>
+                {cardInfo[card].name} <X size={14} aria-label="Remove card filter" />
+              </button>
+            )}
+            {category && (
+              <button className="chip" onClick={() => filter(card)}>
+                {category} <X size={14} aria-label="Remove category filter" />
+              </button>
+            )}
+            {category && card !== 'all' && <button className="link" onClick={() => filter()}>Clear all</button>}
+          </div>
+        )}
+        <Overview rows={rows} previous={previous} month={month} open={open} cpp={cpp} />
+        <div className="spend-split spend-breakdown">
+          <ByCard rows={rows} cpp={cpp} open={open} />
+          <section>
+            <div className="row spread spend-heading">
+              <h2>By category</h2>
+              {category && <button className="link" onClick={() => filter(card)}>Clear filter</button>}
+            </div>
+            <CategoryChart rows={rows} onSelect={(next) => filter(card, next === category ? '' : next)} />
+          </section>
+        </div>
+        {rows.length > 0 && (
+          <button className="row spread spend-opportunity" onClick={() => open(gap ? 'opportunities' : 'rewards')}>
+            <span className="row">
+              {gap ? <ArrowLeftRight size={21} aria-hidden /> : <CircleCheck size={21} aria-hidden />}
+              <span>{gap ? (
+                <>Switching cards could have earned <strong>{dollars(gap)} more</strong> across{' '}
+                  {count(rows.filter((t) => t.gap > 0).length)}.</>
+              ) : 'Each purchase earned the highest estimated return in this sample wallet.'}</span>
+            </span>
+            <span className="row">{gap ? 'Review purchases' : 'See assumptions'} <ArrowRight size={17} /></span>
+          </button>
+        )}
+        <NextCard key={reset} cpp={cpp} profile={profile} />
+        <Transactions key={[month, card, category, reset].join('/')} rows={rows} open={open} clear={() => filter()} />
+      </div>
+      <div role="tabpanel" id="credits-panel" aria-labelledby="credits-tab" hidden={!credits}>
+        <Credits key={reset} step={step} setStep={setStep} active={active && credits} about={about} />
+      </div>
       <div className="row spread spend-footer">
         Topdeck · Spending prototype
         <button onClick={() => setAbout(true)}>Synthetic data only</button>
@@ -306,6 +340,7 @@ export default function Spending({ about, setAbout, profile }: {
             close()
             filter()
             setMonth(11)
+            setStep(0)
             setCpp(defaults)
             setReset((n) => n + 1)
           }}

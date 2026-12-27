@@ -116,6 +116,10 @@ export function SpendingDetails({ panel, open, close, rows, cpp, changeValues, f
       <h3>Explore the sample</h3>
       <p>Choose a month and card, then select a category to filter the monthly dashboard. The annual comparison always includes all 12 months.
         The chart compares cumulative spending with the previous sample month when available.</p>
+      <h3>Automatic credits</h3>
+      <p>Credits uses a separate sample from December 27 through January 2. Play the demo to see
+        how purchases, reimbursements and renewals affect unused credits. The reminders and
+        checkout examples are previews only. Reloading resets both tabs.</p>
       <h3>How rewards work</h3>
       <p>Each sample purchase earns whole points or cash back rounded to the nearest cent.
         Monthly estimates assume direct bookings, eligible purchases and no caps or fees.</p>

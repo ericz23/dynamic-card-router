@@ -16,6 +16,7 @@ import { applyWalletAction, type WalletAction } from '../../lib/wallet'
 import { UndoToast, useRemovalUndo } from './useRemovalUndo'
 import { Catalog } from './Catalog'
 import { Comparison } from './Comparison'
+import { CreditNotice } from './CreditNotice'
 import { send } from '../../lib/client'
 import '../../ui/atlas-shell.css'
 import './options.css'
@@ -63,6 +64,8 @@ function Options() {
   const [editor, setEditor] = useState<Card | 'new'>()
   const [section, setSection] = useState<Section>('wallet')
   const [openedSpending, setOpenedSpending] = useState(false)
+  const [credits, setCredits] = useState(false)
+  const [creditStep, setCreditStep] = useState(0)
   const [aboutSpending, setAboutSpending] = useState(false)
   const [adding, setAdding] = useState(false)
   useEffect(() => {
@@ -266,6 +269,12 @@ function Options() {
               </div>
             )}
           </Comparison>
+          <CreditNotice wallet step={creditStep} open={() => {
+            setCredits(true)
+            setOpenedSpending(true)
+            setSection('spending')
+            window.scrollTo(0, 0)
+          }} />
         </div>
       </section>
       <UndoToast
@@ -276,7 +285,9 @@ function Options() {
       {openedSpending && (
         <section id="spending" className="wrap" hidden={section !== 'spending'}>
           <Suspense fallback={<p>Loading spending demo…</p>}>
-            <Spending profile={profile} about={aboutSpending} setAbout={setAboutSpending} />
+            <Spending profile={profile} about={aboutSpending} setAbout={setAboutSpending}
+              active={section === 'spending'} credits={credits} setCredits={setCredits}
+              step={creditStep} setStep={setCreditStep} />
           </Suspense>
         </section>
       )}

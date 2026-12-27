@@ -72,9 +72,17 @@ The simulator works offline and uses your saved optimization settings. Open the 
 
 ## Spending prototype
 
-Open **Spending** to explore 596 synthetic purchases across three sample cards from December 2025 through November 2026. Filter by month, card or category. Select a transaction to compare estimated rewards across the three cards, or choose **Review purchases** to see where switching cards could have earned more.
+Open **Spending → Overview** to explore 596 synthetic purchases across three sample cards from December 2025 through November 2026. Filter by month, card or category. Select a transaction to compare estimated rewards across the three cards, or choose **Review purchases** to see where switching cards could have earned more.
 
 Select **Estimated rewards** and then **Adjust point values** to experiment with the demo. Choose **About this demo** → **Reset demo** or reload the page to restore the original values. Spending works offline, even with an empty wallet. It never connects to a bank or records purchases.
+
+### Credits
+
+Select **View credits** on Overview or switch to the **Credits** tab. Wallet also shows a demo shortcut when sample credits expire within seven days. Credits has its own six updates from December 27, 2026 through January 2, 2027. The Overview filters stay in place while you explore the separate sample.
+
+Choose **Play demo** or step through the updates with the arrows. A likely purchase sets aside part of an allowance. A matching statement credit replaces the estimate, including when it arrives in the next month. Each row shows the amount left, how much was used and any pending reimbursement. Open a row to see its activity and conditions. Uber Cash and The Edit show deadlines only because the example transactions cannot establish their balances.
+
+This preview uses fictional, pre-matched transactions on two sample cards. It works without Plaid, saved cards or manual logging. Reminder and checkout previews stay in this tab. They never send notifications or affect shopping recommendations.
 
 ### Your next card
 

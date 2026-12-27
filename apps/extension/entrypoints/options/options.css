@@ -443,3 +443,30 @@ footer a {
     gap: 7px;
   }
 }
+
+/* Wallet and Spending share the same preview and deadline. */
+.credit-notice {
+  width: 100%;
+  padding: 15px 19px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--raised);
+  font-weight: 400;
+  text-align: left;
+  letter-spacing: inherit;
+  margin-top: 20px;
+}
+.credit-notice:hover { border-color: var(--accent); }
+.credit-notice > span:last-child {
+  flex: none;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+  gap: 6px;
+}
+.credit-notice svg { flex: none; color: var(--accent); }
+.credit-sample { color: var(--secondary); }
+@media (max-width: 700px) {
+  .credit-notice { flex-direction: column; align-items: flex-start; padding: 15px; }
+  .credit-notice > span:last-child { margin-left: 30px; }
+}

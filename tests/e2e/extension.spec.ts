@@ -889,6 +889,97 @@ test('Spending explores synthetic purchases offline with an empty wallet', async
   await expect(wallet.locator('details.account')).toHaveCount(0)
 })
 
+test('Spending switches between Overview and Credits without losing the selected month', async ({
+  extension,
+}, info) => {
+  const wallet = await setupWallet(extension, [])
+  await extension.context.setOffline(true)
+  await section(wallet, 'Spending')
+  const overview = wallet.getByRole('tab', { name: 'Overview' })
+  const credits = wallet.getByRole('tab', { name: 'Credits' })
+  const panel = wallet.locator('#credits-panel')
+  await expect(overview).toHaveAttribute('aria-selected', 'true')
+  const month = wallet.getByLabel('Month', { exact: true })
+  await month.selectOption('10')
+  const notice = wallet.getByRole('button', { name: /View credits/i })
+  await expect(notice).toContainText('$65 in unused credits')
+  await notice.click()
+  await expect(credits).toHaveAttribute('aria-selected', 'true')
+  await expect(panel.getByRole('heading', { name: 'Unused credits' })).toBeVisible()
+  await expect(panel).toContainText('$65 left')
+  const dining = panel.locator('.credit-row').filter({ hasText: 'Exclusive Tables' })
+  await expect(dining).toContainText('$40 left')
+  await expect(dining).toContainText('$110 of $150 used')
+  await credits.press('ArrowLeft')
+  await expect(overview).toBeFocused()
+  await expect(month).toHaveValue('10')
+  await overview.press('ArrowRight')
+  await expect(credits).toBeFocused()
+  await expect(panel).toBeVisible()
+  for (const [theme, width] of [['dark', 1360], ['light', 375]] as const) {
+    if (theme === 'light') await wallet.getByRole('button', { name: 'Dark mode' }).click()
+    await wallet.setViewportSize({ width, height: 900 })
+    await expect(wallet.locator('html')).toHaveAttribute('data-theme', theme)
+    expect(await wallet.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await wallet.screenshot({
+      path: info.outputPath('synthetic', `credits-${theme}-${width}.png`),
+      fullPage: true,
+      animations: 'disabled',
+    })
+  }
+})
+
+test('Wallet opens demo credits and late reimbursements leave the next period intact', async ({
+  extension,
+}) => {
+  const wallet = await setupWallet(extension, ['Sapphire Reserve'])
+  const stored = () =>
+    extension.worker.evaluate(async () => ({
+      local: await chrome.storage.local.get(null),
+      session: await chrome.storage.session.get(null),
+    }))
+  const before = await stored()
+  await wallet.getByRole('button', { name: /View demo credits/i }).click()
+  await expect(wallet.getByRole('tab', { name: 'Credits' })).toHaveAttribute('aria-selected', 'true')
+  const panel = wallet.locator('#credits-panel')
+  const row = (hasText: string) => panel.locator('.credit-row').filter({ hasText })
+  const next = panel.getByRole('button', { name: 'Next update' })
+  const previous = panel.getByRole('button', { name: 'Previous update' })
+  await expect(previous).toBeDisabled()
+  await panel.getByRole('button', { name: /Uber Cash/ }).click()
+  await expect(wallet.getByRole('dialog', { name: 'Uber Cash' })).toContainText(/unknown|unavailable/i)
+  await wallet.keyboard.press('Escape')
+  await panel.getByRole('button', { name: /Reminders/ }).click()
+  await wallet.getByLabel('When to remind me').selectOption('3')
+  await wallet.getByRole('button', { name: 'Save for demo' }).click()
+  await next.click()
+  await expect(panel).toContainText('Grubhub')
+  await expect(panel).toContainText('$10 expected')
+  await expect(row('Dining partners')).toHaveCount(0)
+  await next.click()
+  const travel = row('Travel credit')
+  await expect(travel).toContainText('$20 left')
+  await expect(travel).toContainText('$65 pending')
+  await travel.click()
+  await expect(wallet.getByRole('dialog', { name: 'Travel credit' })).toContainText('United Airlines')
+  await wallet.keyboard.press('Escape')
+  await next.click()
+  await expect(travel).toContainText('$20 left')
+  await expect(travel).toContainText('$280 of $300 used')
+  await expect(travel).not.toContainText('$65 pending')
+  await next.click()
+  await expect(row('Dining partners')).toContainText('$10 left')
+  await next.click()
+  await expect(next).toBeDisabled()
+  await expect(row('Dining partners')).toContainText('$10 left')
+  await expect(row('Dining partners')).toContainText('$0 of $10 used')
+  await previous.click()
+  await expect(panel).toContainText('$10 expected')
+  await wallet.getByRole('tab', { name: 'Overview' }).click()
+  await expect(wallet.getByRole('button', { name: /View credits/i })).toContainText('$17 in unused credits')
+  expect(await stored()).toEqual(before)
+})
+
 test('Spending explains missed rewards and keeps demo point values out of storage', async ({
   extension,
 }) => {
