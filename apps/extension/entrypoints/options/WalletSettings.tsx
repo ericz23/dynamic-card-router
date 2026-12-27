@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowDown, Check, X } from 'lucide-react'
+import { Check, X } from 'lucide-react'
 import type { Card } from '@router/contracts'
 import { send } from '../../lib/client'
 import { isCustomCard } from '../../lib/custom'
@@ -31,7 +31,17 @@ export function WalletSettings({ profile, mine, onSaved, editCard }: Props) {
   const saving = state === 'saving'
 
   useEffect(() => {
+    if (state !== 'saved') return
+    const timer = window.setTimeout(() => setState('idle'), 2500)
+    return () => window.clearTimeout(timer)
+  }, [state])
+
+  useEffect(() => {
     if (!dirty) return
+    // The first edit can reveal the floating bar directly over the active field.
+    const active = document.activeElement
+    if (active instanceof HTMLElement && active.closest('.settings-form fieldset'))
+      active.scrollIntoView({ block: 'nearest' })
     function warn(event: BeforeUnloadEvent) {
       event.preventDefault()
       event.returnValue = true
@@ -76,26 +86,7 @@ export function WalletSettings({ profile, mine, onSaved, editCard }: Props) {
       >
         <fieldset disabled={saving}>
           <section id="values" tabIndex={-1}>
-            <div className="row spread settings-heading">
-              <h2>Point values</h2>
-              {dirty && (
-                <button
-                  type="button"
-                  className="link pending"
-                  onClick={(event) => {
-                    const form = event.currentTarget.form!
-                    const target =
-                      form.querySelector('input:invalid') ?? form.querySelector('button[type="submit"]')
-                    if (target instanceof HTMLElement) {
-                      target.scrollIntoView({ block: 'center' })
-                      target.focus({ preventScroll: true })
-                    }
-                  }}
-                >
-                  Unsaved changes <ArrowDown size={13} aria-hidden />
-                </button>
-              )}
-            </div>
+            <h2>Point values</h2>
             <p>Optimize each purchase for</p>
             <Modes
               prefs={prefs}
@@ -189,37 +180,42 @@ export function WalletSettings({ profile, mine, onSaved, editCard }: Props) {
               ))}
           </section>
         </fieldset>
-        <div className="row spread settings-actions">
-          <small
-            aria-live="polite"
-            aria-atomic="true"
-            className={state === 'saved' && !dirty ? 'saved' : ''}
-          >
-            {saving ? (
-              'Saving…'
-            ) : dirty ? (
-              'Save to apply changes.'
-            ) : state === 'saved' ? (
-              <>
-                <Check size={14} />
-                Settings saved
-              </>
-            ) : (
-              'Applies to point values and preferences.'
-            )}
-          </small>
-          <div className="row">
-            {dirty && (
-              <button type="button" className="link" onClick={discard} disabled={saving}>
-                Discard
-              </button>
-            )}
-            <button className="primary" type="submit" disabled={!dirty || saving || invalid.length > 0}>
-              Save settings
-            </button>
-          </div>
-          {state === 'error' && (
-            <small role="alert">Couldn’t save settings. Your edits are still here. Try again.</small>
+        <div className="settings-float" aria-live="polite">
+          {(dirty || saving) && (
+            <div className="row spread settings-actions" role="group" aria-label="Pending settings">
+              <div className="settings-message">
+                <strong>{saving ? 'Saving settings…' : 'Unsaved settings'}</strong>
+                {invalid.length > 0 && (
+                  <button
+                    type="button"
+                    className="link danger"
+                    onClick={(event) => {
+                      const input = event.currentTarget.form?.querySelector<HTMLInputElement>(
+                        'input[aria-invalid="true"]',
+                      )
+                      input?.scrollIntoView({ block: 'center' })
+                      input?.focus({ preventScroll: true })
+                    }}
+                  >
+                    Fix point value
+                  </button>
+                )}
+                {state === 'error' && <small role="alert">Save failed. Your edits are still here.</small>}
+              </div>
+              <div className="row">
+                <button type="button" className="discard" onClick={discard} disabled={saving}>
+                  Discard
+                </button>
+                <button className="primary" type="submit" disabled={saving || invalid.length > 0}>
+                  Save settings
+                </button>
+              </div>
+            </div>
+          )}
+          {state === 'saved' && !dirty && (
+            <span className="saved">
+              <Check size={16} aria-hidden /> Settings saved
+            </span>
           )}
         </div>
       </form>

@@ -42,7 +42,7 @@ The toolbar popup shows the recommended card, estimated rewards and the next two
 
 Open **Wallet** and select **Add card** to search by name, issuer or badge. Combine search with **All issuers** to narrow the catalog to one company. The filter clears on reload and never affects recommendations. Select a card under **Your cards** to review its settings. The [product images](docs/artwork.md) are bundled locally. Designs can differ from a particular physical card. Custom cards keep their illustrations. Use a badge alias to distinguish two accounts for one product.
 
-**Save settings** applies changes in both **Point values** and **Preferences**. Your current checkout recommendations stay in effect until you save. **Discard** restores the saved settings. Card edits, theme changes and quick changes made in the popup still save separately.
+Card edits save automatically. **Card changes saved** briefly confirms each save. Editing **Point values** or **Preferences** opens an **Unsaved settings** bar that stays visible as you scroll. Choose **Save settings** to apply those changes to checkout recommendations or **Discard** to restore your saved settings. Neither action affects card edits. Theme changes and quick changes in the popup save separately.
 
 For a card outside the catalog, choose **Add custom card**. Give it a nickname, reward type, base rate and foreign fee. Add individual category rates as totals. For example, enter 4 for a total 4% dining reward. Points and miles accept separate estimated and fixed cash values. Custom cards cover flat and category rates. Built-in products also model features such as caps, portals, quarterly activation and membership. Keep card numbers, credentials and security codes out of every field.
 

@@ -237,11 +237,15 @@ test('mock checkout shows one recommendation, sets the badge and never saves fie
   await expect(overlay).toHaveCount(1)
 })
 
+function cardConfirmation(page: Page) {
+  return page.getByRole('status').filter({ hasText: 'Card changes saved' })
+}
+
 async function setupWallet({ context, origin }: Extension, names: string[]) {
   const options = () => context.pages().find((p) => p.url() === origin + '/options.html')
   await expect.poll(() => Boolean(options()), { timeout: 12000 }).toBe(true)
   const page = options()!
-  const saved = () => expect(page.getByRole('status')).toHaveText('Saved locally')
+  const saved = () => expect(cardConfirmation(page)).toBeVisible()
   for (const name of names) {
     await page.getByLabel('Search cards').fill(name)
     await page.getByRole('button', { name: 'Add ' + name, exact: true }).click()
@@ -371,7 +375,7 @@ test('Sapphire Reserve and Preferred rank differently by travel booking channel'
     await expect(add).toBeVisible()
   }
   await add.click()
-  await expect(wallet.getByRole('status')).toHaveText('Saved locally')
+  await expect(cardConfirmation(wallet)).toBeVisible()
   await wallet.reload()
   await expect(wallet.locator('details.account')).toHaveCount(2)
 
@@ -604,7 +608,7 @@ test('catalog filters by issuer and search without changing the wallet or its se
   await expect(rows).toHaveCount(2)
   await expect(rows).toContainText(['Sapphire Preferred', 'Sapphire Reserve'])
   await expect(wallet.getByText('2 of ' + count + ' US products')).toBeVisible()
-  await expect(save).toBeDisabled()
+  await expect(save).toBeHidden()
   await wallet.screenshot({ path: info.outputPath('synthetic', 'catalog-issuer.png'), fullPage: true })
   await issuer.selectOption({ label: 'American Express' })
   await expect(rows).toHaveCount(0)
@@ -613,7 +617,7 @@ test('catalog filters by issuer and search without changing the wallet or its se
   await expect(search).toHaveValue('')
   await expect(rows).toHaveCount(count)
   await expect(wallet.locator('details.account')).toHaveCount(1)
-  await expect(save).toBeDisabled()
+  await expect(save).toBeHidden()
 })
 
 test('wallet preferences stay in the draft until Save settings', async ({ extension }, info) => {
@@ -628,18 +632,22 @@ test('wallet preferences stay in the draft until Save settings', async ({ extens
   )
   expect(seeded.ok).toBe(true)
   await wallet.reload()
+  const bar = wallet.locator('.settings-actions')
   const save = wallet.getByRole('button', { name: 'Save settings' })
+  const discard = wallet.getByRole('button', { name: 'Discard', exact: true })
   const value = wallet.getByLabel('Ultimate Rewards cents per point')
   const program = wallet.getByLabel('Earn first')
   const suggestions = wallet.getByLabel('Show checkout suggestions')
-  await expect(save).toBeDisabled()
+  await expect(value).toBeVisible()
+  await expect(wallet.getByText(/Saved locally|Card changes saved|Settings saved/)).toHaveCount(0)
+  await expect(bar).toBeHidden()
   await wallet.getByRole('button', { name: 'Preferred currency' }).click()
   await program.selectOption('Ultimate Rewards')
   await value.fill('1.5')
   await suggestions.uncheck()
   await wallet.getByRole('button', { name: 'Unmute nike' }).click()
   await wallet.getByRole('button', { name: /Forget amazon/ }).click()
-  await expect(wallet.getByText('Unsaved changes', { exact: true })).toBeVisible()
+  await expect(bar).toContainText('Unsaved settings')
   expect(await stored()).toEqual(before)
 
   // Focus changes and an unrelated card save must neither publish nor erase the draft.
@@ -650,6 +658,8 @@ test('wallet preferences stay in the draft until Save settings', async ({ extens
   await wallet.bringToFront()
   await wallet.getByLabel('Search cards').fill('Active Cash')
   await wallet.getByRole('button', { name: 'Add Active Cash', exact: true }).click()
+  await expect(cardConfirmation(wallet)).toBeVisible()
+  await expect(bar).toContainText('Unsaved settings')
   await expect.poll(async () => (await stored()).wallet.length).toBe(3)
   const afterAdd = await stored()
   expect(afterAdd.prefs).toEqual(before.prefs)
@@ -658,24 +668,28 @@ test('wallet preferences stay in the draft until Save settings', async ({ extens
     muted: before.muted,
     overrides: before.overrides,
   })
-  await expect(wallet.getByRole('status')).toHaveText('Saved locally')
+  await expect(cardConfirmation(wallet)).toBeHidden()
   await expect(value).toHaveValue('1.5')
   await expect(suggestions).not.toBeChecked()
   await expect(overlay).toBeVisible()
-  await wallet.setViewportSize({ width: 1000, height: 540 })
-  await wallet.getByRole('button', { name: 'Unsaved changes' }).click()
-  await expect(save).toBeFocused()
-  await expect(save).toBeInViewport()
-  await wallet.setViewportSize({ width: 1280, height: 720 })
-  await wallet.evaluate(() => scrollTo(0, 0))
-  await wallet.screenshot({
-    path: info.outputPath('synthetic', 'preferences-dirty.png'),
-    fullPage: true,
-  })
 
+  // The actions should remain reachable even when the edited fields are offscreen.
+  for (const width of [320, 1280]) {
+    await wallet.setViewportSize({ width, height: width === 320 ? 540 : 720 })
+    for (const edge of ['bottom', 'top']) {
+      await wallet.evaluate((edge) => scrollTo(0, edge === 'top' ? 0 : document.body.scrollHeight), edge)
+      await expect(bar).toBeInViewport({ ratio: 1 })
+      await expect(discard).toBeInViewport({ ratio: 1 })
+      await expect(save).toBeInViewport({ ratio: 1 })
+    }
+    const name = width === 320 ? 'preferences-narrow.png' : 'preferences-dirty.png'
+    await wallet.screenshot({ path: info.outputPath('synthetic', name) })
+  }
+
+  await expect(suggestions).not.toBeInViewport()
   await save.click()
   await expect(wallet.getByText('Settings saved', { exact: true })).toBeVisible()
-  await expect(save).toBeDisabled()
+  await expect(bar).toBeHidden()
   await expect(overlay).toHaveCount(0)
   const saved = await stored()
   expect(saved.prefs).toMatchObject({
@@ -690,7 +704,7 @@ test('wallet preferences stay in the draft until Save settings', async ({ extens
   await expect(program).toHaveValue('Ultimate Rewards')
   await expect(value).toHaveValue('1.5')
   await expect(suggestions).not.toBeChecked()
-  await expect(save).toBeDisabled()
+  await expect(save).toBeHidden()
   await wallet.screenshot({
     path: info.outputPath('synthetic', 'preferences-clean.png'),
     fullPage: true,
@@ -708,11 +722,15 @@ test('invalid point values block saving and Discard restores all preferences', a
   await value.fill('0')
   await value.blur()
   await expect(save).toBeDisabled()
+  await wallet.evaluate(() => scrollTo(0, 0))
+  await wallet.getByText('Fix point value', { exact: true }).click()
+  await expect(value).toBeFocused()
+  await expect(value).toBeInViewport()
   await wallet.getByRole('button', { name: 'Discard', exact: true }).click()
   await expect(value).toHaveValue(original)
   await expect(suggestions).toBeChecked()
-  await expect(save).toBeDisabled()
-  await expect(wallet.getByText('Unsaved changes', { exact: true })).toHaveCount(0)
+  await expect(wallet.locator('.settings-actions')).toBeHidden()
+  await expect(wallet.getByText('Settings saved', { exact: true })).toHaveCount(0)
 })
 
 test('a larger wallet ranks every card and keeps the comparison compact', async ({ extension }) => {

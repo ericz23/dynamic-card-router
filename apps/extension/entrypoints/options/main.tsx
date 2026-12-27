@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowUpRight, Check, ChevronDown, LockKeyhole, Play, Plus, Search, Trash2 } from 'lucide-react'
 import { cards } from '@router/catalog'
@@ -120,7 +120,10 @@ function AccountRow({
                   maxLength={4}
                   placeholder={card.alias}
                   defaultValue={a.alias}
-                  onBlur={(e) => patch({ alias: e.target.value.trim().slice(0, 4) || undefined })}
+                  onBlur={(e) => {
+                    const alias = e.target.value.trim().slice(0, 4) || undefined
+                    if (alias !== a.alias) patch({ alias })
+                  }}
                 />
               </label>
               <label>
@@ -133,8 +136,9 @@ function AccountRow({
                   defaultValue={a.feePct}
                   placeholder={card.feePct == null ? 'Unknown' : String(card.feePct)}
                   onBlur={(e) => {
-                    if (e.target.validity.valid)
-                      patch({ feePct: e.target.value === '' ? undefined : Number(e.target.value) })
+                    if (!e.target.validity.valid) return
+                    const feePct = e.target.value === '' ? undefined : Number(e.target.value)
+                    if (feePct !== a.feePct) patch({ feePct })
                   }}
                 />
               </label>
@@ -157,21 +161,25 @@ function AccountRow({
 }
 
 const issuers = [...new Set(cards.map((card) => card.issuer))].sort((a, b) => a.localeCompare(b))
+const cardSaved = 'Card changes saved'
 
 function Options() {
   const [profile, set] = useState<Profile>()
-  const [status, setStatus] = useState('Loading…')
+  const [status, setStatus] = useState('')
+  const cardRevision = useRef(0)
   const [editor, setEditor] = useState<Card | 'new'>()
   const [search, setSearch] = useState('')
   const [issuer, setIssuer] = useState('')
   useEffect(() => {
     send({ type: 'get' })
-      .then((info) => {
-        set(info.profile)
-        setStatus('Saved locally')
-      })
+      .then((info) => set(info.profile))
       .catch(() => setStatus('Reopen the extension to try again.'))
   }, [])
+  useEffect(() => {
+    if (status !== cardSaved) return
+    const timer = window.setTimeout(() => setStatus(''), 2500)
+    return () => window.clearTimeout(timer)
+  }, [status])
   useEffect(() => {
     function reload() {
       void send({ type: 'get' })
@@ -181,22 +189,23 @@ function Options() {
     window.addEventListener('focus', reload)
     return () => window.removeEventListener('focus', reload)
   }, [])
-  if (!profile) return <main className="shell">{status}</main>
+  if (!profile) return <main className="shell">{status || 'Loading…'}</main>
   const { wallet } = profile
   const catalog = catalogFor(profile, cards)
   const mine = wallet.map((a) => catalog.find((c) => c.id === a.cardId)!).filter(Boolean)
   const full = wallet.length >= 60
   async function change(fields: Partial<Profile>) {
+    const revision = ++cardRevision.current
     const next = currentProfile({ ...profile!, ...fields }, cards)
     set(next)
-    setStatus('Saving…')
+    setStatus('Saving card changes…')
     try {
       await send({ type: 'save', profile: next })
-      setStatus('Saved locally')
+      if (revision === cardRevision.current) setStatus(cardSaved)
       return true
     } catch {
       set((current) => (current === next ? profile : current))
-      setStatus('Save failed. Reload and retry.')
+      if (revision === cardRevision.current) setStatus('Card changes failed to save. Reload and retry.')
       return false
     }
   }
@@ -324,8 +333,8 @@ function Options() {
               ? 'Open a card to review rates. Card edits save automatically.'
               : 'Your wallet stays on this device.'}
           </small>
-          <small className="saved" role="status">
-            {status === 'Saved locally' && <Check size={13} />}
+          <small className={status === cardSaved ? 'saved' : ''} role="status">
+            {status === cardSaved && <Check size={13} aria-hidden />}
             {status}
           </small>
         </div>
