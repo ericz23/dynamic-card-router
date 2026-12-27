@@ -106,7 +106,7 @@ async function handle(raw: unknown, sender: chrome.runtime.MessageSender): Promi
               msg.type === 'saveSettings' ? applySettings(profile, msg.patch) : msg.profile,
             )
       if (msg.type === 'reset') {
-        await chrome.storage.local.remove('theme')
+        await chrome.storage.local.remove(['theme', 'atlasColumns'])
         theme = 'dark'
       }
       await chrome.storage.local.set({ profile: next })

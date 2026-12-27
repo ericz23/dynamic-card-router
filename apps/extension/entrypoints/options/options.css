@@ -1,65 +1,3 @@
-.wallet-header {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--bg);
-}
-.wallet-header .brand {
-  gap: 10px;
-  font-size: 21px;
-}
-.wallet-header .brand svg {
-  width: 36px;
-  height: 36px;
-}
-.wallet-header nav {
-  display: flex;
-  gap: 28px;
-  align-self: stretch;
-}
-.wallet-header nav button {
-  font-size: 14px;
-  color: var(--mute);
-  border-bottom: 2px solid transparent;
-  font-weight: 500;
-}
-.wallet-header nav button:hover,
-.wallet-header nav button:focus-visible {
-  color: var(--accent);
-  border-color: currentColor;
-}
-.demo-link {
-  color: var(--ink);
-  white-space: nowrap;
-}
-.shell:has(.wallet-header) {
-  overflow-wrap: anywhere;
-}
-.shell section,
-#catalog-search {
-  scroll-margin-top: 92px;
-}
-.wallet-intro {
-  margin: 30px 0 23px;
-  flex-wrap: wrap;
-}
-.wallet-intro h1 {
-  font-size: 32px;
-}
-.wallet-intro h1 span {
-  display: inline-block;
-  font-family: ui-monospace, monospace;
-  font-size: 17px;
-  letter-spacing: -0.03em;
-  font-weight: 450;
-  color: var(--mute);
-  margin-left: 6px;
-}
-.wallet-hint {
-  margin: 21px 0 23px;
-  flex-wrap: wrap;
-  row-gap: 4px;
-}
 .welcome {
   background: linear-gradient(105deg, var(--surface), var(--raised));
   border-radius: 18px;
@@ -98,16 +36,6 @@
 .fan .card-art:nth-child(3) {
   transform: translate(35%, 29%) rotate(15deg);
 }
-.card-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
-  align-items: start;
-}
-.account {
-  min-width: 0;
-  border-radius: 14px;
-}
 summary {
   list-style: none;
   font-size: 14px;
@@ -115,40 +43,6 @@ summary {
 }
 summary::-webkit-details-marker {
   display: none;
-}
-.account > summary {
-  display: block;
-  padding-bottom: 4px;
-  border-radius: 15px;
-}
-.account > summary > .row {
-  margin-top: 15px;
-  gap: 6px;
-  font-size: 16px;
-  letter-spacing: -0.025em;
-}
-.account > summary svg {
-  flex: none;
-  color: var(--mute);
-}
-.account > summary:hover,
-.account[open] > summary {
-  color: var(--accent);
-}
-.account[open] > summary > .row svg {
-  transform: rotate(180deg);
-}
-.account > summary small {
-  font-weight: 450;
-  margin-top: 3px;
-  font-size: 13px;
-}
-.account-edit {
-  border-radius: 14px;
-  padding: 14px 15px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  margin-top: 10px;
 }
 .account-edit p,
 .account-base,
@@ -185,13 +79,6 @@ summary::-webkit-details-marker {
 .pair > * {
   min-width: 0;
 }
-.wallet-settings {
-  border-top: 1px solid var(--line);
-  padding-top: 28px;
-}
-.wallet-settings h2 {
-  font-size: 19px;
-}
 .catalog-filters {
   display: flex;
   flex-wrap: wrap;
@@ -223,7 +110,7 @@ summary::-webkit-details-marker {
   scroll-margin-top: 125px;
 }
 .catalog-list {
-  max-height: clamp(345px, 55vh, 545px);
+  max-height: 52dvh;
   scroll-padding-block: 10px;
   overflow: auto;
   scrollbar-width: thin;
@@ -285,11 +172,6 @@ summary::-webkit-details-marker {
   margin: 0;
   padding: 0;
   border: 0;
-}
-.settings-form .device {
-  margin-top: 20px;
-  border-top: 1px solid var(--line);
-  padding-top: 18px;
 }
 .settings-form input {
   scroll-margin-block: 120px;
@@ -519,110 +401,4 @@ footer a {
   .editor-row {
     gap: 7px;
   }
-}
-
-@media (max-width: 910px) {
-  .card-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .wallet-header nav {
-    gap: 16px;
-  }
-}
-@media (max-width: 760px) {
-  .wallet-header {
-    flex-wrap: wrap;
-    gap: 0;
-    padding-top: 12px;
-  }
-  .wallet-header .brand {
-    font-size: 18px;
-    gap: 7px;
-  }
-  .wallet-header .brand svg {
-    width: 31px;
-    height: 31px;
-  }
-  .wallet-header nav {
-    order: 1;
-    width: 100%;
-    min-height: 46px;
-    gap: 22px;
-  }
-  .wallet-header nav button {
-    font-size: 13px;
-  }
-  .shell section,
-  #catalog-search {
-    scroll-margin-top: 118px;
-  }
-  .catalog-list {
-    max-height: min(46vh, 400px);
-  }
-  .wallet-intro h1 {
-    font-size: 27px;
-  }
-  .fan {
-    width: 240px;
-    height: 80px;
-  }
-  .welcome {
-    padding: 17px;
-  }
-}
-@media (max-width: 590px) {
-  .card-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .account {
-    width: 100%;
-    max-width: 376px;
-    justify-self: center;
-  }
-  .fan {
-    display: none;
-  }
-  .welcome {
-    min-height: auto;
-  }
-  .wallet-intro {
-    margin: 22px 0 16px;
-  }
-  .wallet-intro > .row {
-    width: 100%;
-  }
-  .wallet-intro button {
-    flex: 1;
-    padding-inline: 6px;
-    font-size: 13px;
-  }
-  .catalog {
-    gap: 8px;
-  }
-  .catalog .add {
-    min-width: 58px;
-    padding-inline: 5px;
-  }
-  .wallet-header .demo-link {
-    font-size: 12px;
-  }
-}
-@media (max-width: 380px) {
-  .wallet-header .demo-link {
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border: 1px solid var(--line);
-    border-radius: 50%;
-  }
-  .wallet-header .demo-link span {
-    display: none;
-  }
-}
-.account .card-art {
-  box-shadow: var(--shadow);
-  transition: transform 0.2s ease;
-}
-.account > summary:hover .card-art {
-  transform: translateY(-2px);
 }

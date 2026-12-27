@@ -5,16 +5,19 @@ import { send } from '../../lib/client'
 import { isCustomCard } from '../../lib/custom'
 import { settingsChanges, type SettingsDraft } from '../../lib/settings'
 import type { Profile } from '../../lib/state'
+import type { Section } from './main'
 import { Modes } from '../../ui/common'
 
 type Props = {
+  section: Section
+  showValues: () => void
   profile: Profile
   mine: Card[]
   onSaved: (profile: Profile) => void
   editCard: (card: Card) => void
 }
 
-export function WalletSettings({ profile, mine, onSaved, editCard }: Props) {
+export function WalletSettings({ section, showValues, profile, mine, onSaved, editCard }: Props) {
   const [draft, setDraft] = useState<SettingsDraft>({})
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [reset, confirmReset] = useState(false)
@@ -77,7 +80,7 @@ export function WalletSettings({ profile, mine, onSaved, editCard }: Props) {
   return (
     <div className="settings-column">
       <form
-        className="panel settings-form"
+        className="settings-form"
         aria-label="Wallet settings"
         onSubmit={(event) => {
           event.preventDefault()
@@ -85,7 +88,7 @@ export function WalletSettings({ profile, mine, onSaved, editCard }: Props) {
         }}
       >
         <fieldset disabled={saving}>
-          <section id="values" tabIndex={-1}>
+          <section id="values" hidden={section !== 'values'}>
             <h2>Point values</h2>
             <p>Optimize each purchase for</p>
             <Modes
@@ -140,7 +143,7 @@ export function WalletSettings({ profile, mine, onSaved, editCard }: Props) {
               !!programs.length && <small>Personal estimates in cents per point or mile.</small>
             )}
           </section>
-          <section className="device" id="preferences" tabIndex={-1}>
+          <section className="device" id="preferences" hidden={section !== 'preferences'}>
             <h2>Preferences</h2>
             <label className="row">
               <input
@@ -193,8 +196,11 @@ export function WalletSettings({ profile, mine, onSaved, editCard }: Props) {
                       const input = event.currentTarget.form?.querySelector<HTMLInputElement>(
                         'input[aria-invalid="true"]',
                       )
-                      input?.scrollIntoView({ block: 'center' })
-                      input?.focus({ preventScroll: true })
+                      showValues()
+                      requestAnimationFrame(() => {
+                        input?.scrollIntoView({ block: 'center' })
+                        input?.focus({ preventScroll: true })
+                      })
                     }}
                   >
                     Fix point value
@@ -219,7 +225,7 @@ export function WalletSettings({ profile, mine, onSaved, editCard }: Props) {
           )}
         </div>
       </form>
-      <div className="row settings-reset">
+      <div className="row settings-reset" hidden={section !== 'preferences'}>
         {reset ? (
           <>
             <button

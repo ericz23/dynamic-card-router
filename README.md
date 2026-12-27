@@ -30,7 +30,7 @@ Load `apps/extension/.output/chrome-mv3` from the project directory. After code 
 
 In your existing checkout, run `git pull --ff-only`, `pnpm install --frozen-lockfile` and `pnpm check`. In `chrome://extensions`, reload the existing unpacked extension and refresh any open store tabs. Keeping the same directory and Chrome profile preserves your wallet. Version 0.3 reads version 0.2 profiles.
 
-## Try the Vault layout
+## Try the Atlas wallet
 
 The extension starts in dark mode. Select the sun in the popup, wallet or demo to switch to light mode. Select the moon to switch back. The choice is saved on this device and applies to the checkout suggestion too. Resetting all local data restores dark mode.
 
@@ -40,11 +40,15 @@ The toolbar popup shows the recommended card, estimated rewards and the next two
 
 ## Customize your wallet
 
-Open **Wallet** and select **Add card** to search by name, issuer or badge. Combine search with **All issuers** to narrow the catalog to one company. The filter clears on reload and never affects recommendations. Select a card under **Your cards** to review its settings. The [product images](docs/artwork.md) are bundled locally. Designs can differ from a particular physical card. Custom cards keep their illustrations. Use a badge alias to distinguish two accounts for one product.
+Open **Wallet** and select **Add card** to search by name, issuer or badge. Combine search with **All issuers** to narrow the catalog to one company. Choose **Done** when you finish adding cards. The filters clear when you close the catalog. Select a row under **My wallet** to review rates or edit a card. The [product images](docs/artwork.md) are bundled locally. Designs can differ from a particular physical card. Custom cards keep their illustrations. Use a badge alias to distinguish two accounts for one product.
+
+Choose **Edit categories** to compare one to four examples. Atlas remembers the columns on this device. Each column models a $100 US purchase at the merchant shown in the picker. Hover over a rate for the assumptions and exclusions. A checkout can produce a different result based on the store, amount or payment method.
+
+The menu next to **My wallet** switches between earn rates and **Estimated value** for this visit. If you have both cash and points cards, Atlas starts with estimated value using your saved point values. In the raw rates view, points or miles per dollar and cash percentages are highlighted separately. Changing the view leaves checkout preferences alone.
 
 Card edits save automatically. **Card changes saved** briefly confirms each save. Editing **Point values** or **Preferences** opens an **Unsaved settings** bar that stays visible as you scroll. Choose **Save settings** to apply those changes to checkout recommendations or **Discard** to restore your saved settings. Neither action affects card edits. Theme changes and quick changes in the popup save separately.
 
-For a card outside the catalog, choose **Add custom card**. Give it a nickname, reward type, base rate and foreign fee. Add individual category rates as totals. For example, enter 4 for a total 4% dining reward. Points and miles accept separate estimated and fixed cash values. Custom cards cover flat and category rates. Built-in products also model features such as caps, portals, quarterly activation and membership. Keep card numbers, credentials and security codes out of every field.
+For a card outside the catalog, choose **Add card** followed by **Add custom card**. Give it a nickname, reward type, base rate and foreign fee. Add individual category rates as totals. For example, enter 4 for a total 4% dining reward. Points and miles accept separate estimated and fixed cash values. Custom cards cover flat and category rates. Built-in products also model features such as caps, portals, quarterly activation and membership. Keep card numbers, credentials and security codes out of every field.
 
 For a chosen category or billing-cycle limit, expand the account to set the details you know. Calendar limits reset automatically. Enter the first day of the new period for account years and billing cycles. Without that date, update those balances manually. The extension does not track spending.
 

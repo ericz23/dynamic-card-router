@@ -103,7 +103,15 @@ test('Topdeck wallet shows the motto and loadable icon set at desktop and narrow
   const header = wallet.locator('.wallet-header')
   await expect(header.locator('.brand')).toContainText('Topdeck')
   await expect(header.locator('.brand svg')).toBeVisible()
-  await expect(header.getByText('Your best card, every time.', { exact: true })).toBeVisible()
+  await expect(wallet.getByRole('heading', { name: 'Your best card, every time.' })).toBeVisible()
+  await expect(wallet.getByRole('heading', { name: 'My wallet' })).toBeVisible()
+  const horizon = await wallet.locator('.mountains').evaluate(async (node) => {
+    const image = new Image()
+    image.src = chrome.runtime.getURL('atlas/horizon.webp')
+    await image.decode()
+    return getComputedStyle(node).backgroundImage.includes(image.src)
+  })
+  expect(horizon).toBe(true)
   const sizes = await wallet.evaluate(async () => {
     const icons = chrome.runtime.getManifest().icons!
     return Promise.all(
@@ -241,22 +249,40 @@ function cardConfirmation(page: Page) {
   return page.getByRole('status').filter({ hasText: 'Card changes saved' })
 }
 
+async function openCatalog(page: Page) {
+  await page.getByRole('button', { name: 'Add card', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Card catalog' })).toBeVisible()
+  await expect(page.getByLabel('Search cards')).toBeFocused()
+}
+
+async function closeCatalog(page: Page) {
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Card catalog' })).toBeHidden()
+}
+
+async function section(page: Page, name: 'Wallet' | 'Point values' | 'Preferences') {
+  await page.getByRole('navigation').getByRole('button', { name, exact: true }).click()
+}
+
 async function setupWallet({ context, origin }: Extension, names: string[]) {
   const options = () => context.pages().find((p) => p.url() === origin + '/options.html')
   await expect.poll(() => Boolean(options()), { timeout: 12000 }).toBe(true)
   const page = options()!
   const saved = () => expect(cardConfirmation(page)).toBeVisible()
+  if (names.length) await openCatalog(page)
   for (const name of names) {
     await page.getByLabel('Search cards').fill(name)
     await page.getByRole('button', { name: 'Add ' + name, exact: true }).click()
     await saved()
   }
+  if (names.length) await closeCatalog(page)
   if (names.includes('Prime Visa')) {
     await page.locator('details.account summary').filter({ hasText: 'Prime Visa' }).click()
     await page.getByLabel('Eligible Prime membership').check()
     await saved()
   }
   await page.reload()
+  await expect(page.getByRole('heading', { name: 'My wallet' })).toBeVisible()
   await expect(page.locator('details.account')).toHaveCount(names.length)
   return page
 }
@@ -367,6 +393,7 @@ test('Sapphire Reserve and Preferred rank differently by travel booking channel'
   extension,
 }, info) => {
   const wallet = await setupWallet(extension, ['Sapphire Preferred'])
+  await openCatalog(wallet)
   const search = wallet.getByLabel('Search cards')
   const add = wallet.getByRole('button', { name: 'Add Sapphire Reserve', exact: true })
   for (const query of ['CSR', 'Chase Sapphire Reserve']) {
@@ -376,6 +403,7 @@ test('Sapphire Reserve and Preferred rank differently by travel booking channel'
   }
   await add.click()
   await expect(cardConfirmation(wallet)).toBeVisible()
+  await closeCatalog(wallet)
   await wallet.reload()
   await expect(wallet.locator('details.account')).toHaveCount(2)
 
@@ -412,6 +440,7 @@ test('all catalog images load locally and the same artwork follows the card to c
     'Sapphire Reserve',
   ])
   const path = (name: string) => info.outputPath('synthetic', name + '.png')
+  await openCatalog(wallet)
   const images = wallet.locator('.catalog-list .card-art img')
   await expect(images).toHaveCount(50)
   const sources = await images.evaluateAll(async (nodes: HTMLImageElement[]) =>
@@ -425,10 +454,15 @@ test('all catalog images load locally and the same artwork follows the card to c
     expect(source.startsWith(extension.origin + '/cards/')).toBe(true)
     expect(width).toBeGreaterThan(200)
   }
-  const face = wallet.locator('.account .card-art img').nth(1)
+  await closeCatalog(wallet)
+  const preferredRow = wallet.locator('.account').filter({ hasText: 'Sapphire Preferred' })
+  const face = preferredRow.locator('summary .card-art img')
   const preferred = await face.getAttribute('src')
   expect(preferred).toContain('sapphire-preferred')
-  await wallet.locator('.card-grid').screenshot({ path: path('chase-wallet') })
+  await preferredRow.locator('summary').first().click()
+  await expect(preferredRow.locator('.account-preview .card-art img')).toHaveAttribute('src', preferred!)
+  await preferredRow.locator('summary').first().click()
+  await wallet.locator('.comparison').screenshot({ path: path('chase-wallet') })
 
   const page = await context.newPage()
   await page.route(expedia, (route) =>
@@ -503,7 +537,62 @@ test('all catalog images load locally and the same artwork follows the card to c
   await browser.detach()
 })
 
-test('Vault switches appearance across the wallet, popup, checkout and demo without changing the wallet', async ({
+test('Atlas compares real card rates and remembers the chosen categories', async ({
+  extension,
+}, info) => {
+  const wallet = await setupWallet(extension, ['Sapphire Reserve', 'Amex Gold', 'Sapphire Preferred'])
+  const screenshot = (name: string) => info.outputPath('synthetic', name + '.png')
+  const mode = wallet.getByLabel('Compare by')
+  const rows = wallet.locator('.account > summary')
+  const reserve = rows.filter({ hasText: 'Sapphire Reserve' })
+  const preferred = rows.filter({ hasText: 'Sapphire Preferred' })
+  await wallet.setViewportSize({ width: 1360, height: 868 })
+  await expect(mode).toHaveValue('rate')
+  await expect(reserve.locator('.win')).toContainText(['4×'])
+  await expect(rows.filter({ hasText: 'Gold' }).locator('.win')).toContainText(['4×', '4×'])
+  await expect(preferred.locator('.win')).toContainText(['3×'])
+  await expect(rows.locator('.win')).toHaveCount(4)
+  await wallet.screenshot({ path: screenshot('atlas-dark-wallet') })
+  await wallet.getByRole('button', { name: 'Dark mode' }).click()
+  await expect(wallet.locator('html')).toHaveAttribute('data-theme', 'light')
+  await wallet.screenshot({ path: screenshot('atlas-light-wallet'), animations: 'disabled' })
+
+  for (const width of [1024, 768, 390, 320]) {
+    await wallet.setViewportSize({ width, height: 720 })
+    expect(
+      await wallet.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      `Wallet should fit the viewport at ${width}px`,
+    ).toBe(true)
+  }
+  await wallet.screenshot({ path: screenshot('atlas-narrow-wallet'), fullPage: true })
+  await wallet.getByRole('button', { name: 'Edit categories' }).click()
+  const dialog = wallet.getByRole('dialog', { name: 'Edit categories' })
+  const hotels = dialog.getByRole('checkbox', { name: 'Direct hotels' })
+  await expect(hotels).toBeDisabled()
+  await dialog.getByRole('checkbox', { name: 'Select streaming' }).uncheck()
+  await hotels.check()
+  await dialog.getByRole('button', { name: 'Apply', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await wallet.reload()
+  await wallet.setViewportSize({ width: 1360, height: 868 })
+  await expect(wallet.locator('.column-headings')).toContainText('Direct hotels')
+  await expect(preferred.locator('.win')).toHaveCount(0)
+  await expect(reserve.locator('.win')).toContainText(['4×', '4×'])
+
+  // A saved point value should change the comparison without changing the raw earn rates.
+  await mode.selectOption('value')
+  await expect(reserve.locator('.win')).toContainText(['4%', '4%'])
+  await section(wallet, 'Point values')
+  await wallet.getByLabel('Ultimate Rewards cents per point').fill('1.5')
+  await wallet.getByRole('button', { name: 'Save settings' }).click()
+  await expect(wallet.getByText('Settings saved', { exact: true })).toBeVisible()
+  await section(wallet, 'Wallet')
+  await expect(reserve.locator('.win')).toContainText(['6%', '4.5%', '6%'])
+  await mode.selectOption('rate')
+  await expect(reserve.locator('.win')).toContainText(['4×', '4×'])
+})
+
+test('Atlas switches appearance across the wallet, popup, checkout and demo without changing the wallet', async ({
   extension,
 }, info) => {
   const { context, origin, worker } = extension
@@ -517,9 +606,10 @@ test('Vault switches appearance across the wallet, popup, checkout and demo with
   const stored = () => worker.evaluate(async () => (await chrome.storage.local.get('profile')).profile)
   const before = await stored()
   await expectTheme(wallet, 'dark')
-  await wallet.getByRole('button', { name: 'Add card', exact: true }).click()
-  await expect(wallet.getByLabel('Search cards')).toBeFocused()
-  await wallet.getByRole('button', { name: 'Wallet', exact: true }).click()
+  await expect(wallet.getByLabel('Compare by')).toHaveValue('value')
+  await openCatalog(wallet)
+  await wallet.keyboard.press('Escape')
+  await expect(wallet.getByRole('dialog')).toBeHidden()
   const reserve = wallet.locator('details.account').filter({ hasText: 'Sapphire Reserve' })
   await reserve.locator('summary').first().click()
   await reserve.getByText('Reward rates', { exact: true }).click()
@@ -567,6 +657,7 @@ test('Vault switches appearance across the wallet, popup, checkout and demo with
   await wallet.bringToFront()
   await wallet.reload()
   await expectTheme(wallet, 'light')
+  await openCatalog(wallet)
   // During reload the search box used to fade from dark on a fully light panel.
   expect(
     await wallet
@@ -580,6 +671,7 @@ test('Vault switches appearance across the wallet, popup, checkout and demo with
           ),
       ),
   ).toBe(false)
+  await closeCatalog(wallet)
   await wallet.screenshot({ path: screenshot('vault-light-wallet') })
   const demo = await context.newPage()
   await demo.goto(origin + '/demo.html')
@@ -594,6 +686,7 @@ test('catalog filters by issuer and search without changing the wallet or its se
   extension,
 }, info) => {
   const wallet = await setupWallet(extension, ['Sapphire Reserve'])
+  await openCatalog(wallet)
   const issuer = wallet.getByLabel('Filter by issuer')
   const search = wallet.getByLabel('Search cards')
   const results = wallet.getByRole('region', { name: 'Card results' })
@@ -616,6 +709,7 @@ test('catalog filters by issuer and search without changing the wallet or its se
   await expect(issuer).toHaveValue('')
   await expect(search).toHaveValue('')
   await expect(rows).toHaveCount(count)
+  await closeCatalog(wallet)
   await expect(wallet.locator('details.account')).toHaveCount(1)
   await expect(save).toBeHidden()
 })
@@ -638,12 +732,14 @@ test('wallet preferences stay in the draft until Save settings', async ({ extens
   const value = wallet.getByLabel('Ultimate Rewards cents per point')
   const program = wallet.getByLabel('Earn first')
   const suggestions = wallet.getByLabel('Show checkout suggestions')
+  await section(wallet, 'Point values')
   await expect(value).toBeVisible()
   await expect(wallet.getByText(/Saved locally|Card changes saved|Settings saved/)).toHaveCount(0)
   await expect(bar).toBeHidden()
   await wallet.getByRole('button', { name: 'Preferred currency' }).click()
   await program.selectOption('Ultimate Rewards')
   await value.fill('1.5')
+  await section(wallet, 'Preferences')
   await suggestions.uncheck()
   await wallet.getByRole('button', { name: 'Unmute nike' }).click()
   await wallet.getByRole('button', { name: /Forget amazon/ }).click()
@@ -656,8 +752,12 @@ test('wallet preferences stay in the draft until Save settings', async ({ extens
   const overlay = store.locator('[data-card-router]')
   await expect(overlay).toBeVisible()
   await wallet.bringToFront()
+  await section(wallet, 'Wallet')
+  await openCatalog(wallet)
   await wallet.getByLabel('Search cards').fill('Active Cash')
   await wallet.getByRole('button', { name: 'Add Active Cash', exact: true }).click()
+  await expect(cardConfirmation(wallet)).toBeVisible()
+  await closeCatalog(wallet)
   await expect(cardConfirmation(wallet)).toBeVisible()
   await expect(bar).toContainText('Unsaved settings')
   await expect.poll(async () => (await stored()).wallet.length).toBe(3)
@@ -669,9 +769,12 @@ test('wallet preferences stay in the draft until Save settings', async ({ extens
     overrides: before.overrides,
   })
   await expect(cardConfirmation(wallet)).toBeHidden()
+  await section(wallet, 'Point values')
   await expect(value).toHaveValue('1.5')
+  await section(wallet, 'Preferences')
   await expect(suggestions).not.toBeChecked()
   await expect(overlay).toBeVisible()
+  await section(wallet, 'Wallet')
 
   // The actions should remain reachable even when the edited fields are offscreen.
   for (const width of [320, 1280]) {
@@ -701,8 +804,10 @@ test('wallet preferences stay in the draft until Save settings', async ({ extens
   expect(saved.muted).toEqual([])
   expect(saved.overrides).toEqual({})
   await wallet.reload()
+  await section(wallet, 'Point values')
   await expect(program).toHaveValue('Ultimate Rewards')
   await expect(value).toHaveValue('1.5')
+  await section(wallet, 'Preferences')
   await expect(suggestions).not.toBeChecked()
   await expect(save).toBeHidden()
   await wallet.screenshot({
@@ -716,18 +821,22 @@ test('invalid point values block saving and Discard restores all preferences', a
   const value = wallet.getByLabel('Ultimate Rewards cents per point')
   const save = wallet.getByRole('button', { name: 'Save settings' })
   const suggestions = wallet.getByLabel('Show checkout suggestions')
-  const original = await value.inputValue()
+  await section(wallet, 'Preferences')
   await suggestions.uncheck()
   await expect(save).toBeEnabled()
+  await section(wallet, 'Point values')
+  const original = await value.inputValue()
   await value.fill('0')
   await value.blur()
   await expect(save).toBeDisabled()
+  await section(wallet, 'Preferences')
   await wallet.evaluate(() => scrollTo(0, 0))
   await wallet.getByText('Fix point value', { exact: true }).click()
   await expect(value).toBeFocused()
   await expect(value).toBeInViewport()
   await wallet.getByRole('button', { name: 'Discard', exact: true }).click()
   await expect(value).toHaveValue(original)
+  await section(wallet, 'Preferences')
   await expect(suggestions).toBeChecked()
   await expect(wallet.locator('.settings-actions')).toBeHidden()
   await expect(wallet.getByText('Settings saved', { exact: true })).toHaveCount(0)
@@ -787,6 +896,7 @@ test('custom card validates, drives a checkout and leaves the existing wallet in
   const save = dialog.getByRole('button', { name: 'Save card' })
   const name = dialog.getByLabel('Card name')
   const badge = dialog.getByLabel('Badge')
+  await openCatalog(wallet)
   await wallet.getByRole('button', { name: 'Add custom card' }).click()
   await name.fill('Card 1234')
   await save.click()
@@ -848,6 +958,7 @@ test('custom card validates, drives a checkout and leaves the existing wallet in
 
   await wallet.bringToFront()
   const custom = accounts.filter({ hasText: 'Trail rewards' })
+  await expect(custom.locator('.win')).toContainText(['5%'])
   await custom.locator('summary').click()
   await custom.getByRole('button', { name: 'Edit custom card' }).click()
   await expect(rate).toHaveValue('4')
@@ -860,6 +971,7 @@ test('custom card validates, drives a checkout and leaves the existing wallet in
   await expect.poll(deltaBadge).toMatchObject({ text: 'JET' })
   expect((await stored()).wallet).toEqual(original)
   await expect(custom.locator('.custom-rate')).toContainText('3×')
+  await expect(custom.locator('.win')).toContainText(['3.75%'])
   await custom.getByRole('button', { name: 'Delete custom card' }).click()
   await custom.getByRole('button', { name: 'Confirm deletion' }).click()
   await expect.poll(deltaBadge).toMatchObject({ text: 'OLD' })
