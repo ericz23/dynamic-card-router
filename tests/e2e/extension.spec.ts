@@ -564,6 +564,8 @@ test('Try my wallet updates the winner for the payment method and handles an emp
   const winner = simulator.getByTestId('winner')
   const method = simulator.getByLabel('Payment method')
   await merchant.fill('amazon.com')
+  await method.focus()
+  await expect(simulator.getByRole('listbox')).toBeHidden()
   await expect(method).toHaveValue('direct')
   await expect(method.locator('option')).toHaveText(['Direct card', 'Apple Pay', 'PayPal', 'Other wallet'])
   await expect(winner).toHaveText('Freedom Unlimited')
