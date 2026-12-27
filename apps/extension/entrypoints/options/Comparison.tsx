@@ -83,7 +83,7 @@ export function Comparison({ profile, catalog, full, add, status, children, rend
   add: () => void
   status: ReactNode
   children: ReactNode
-  renderAccount: (a: Account, rates: Rate[]) => ReactNode
+  renderAccount: (a: Account, rates: Rate[], index: number) => ReactNode
 }) {
   const [columns, setColumns] = useState(defaultColumns)
   const [editing, setEditing] = useState(false)
@@ -153,9 +153,9 @@ export function Comparison({ profile, catalog, full, add, status, children, rend
               return <span key={id} title={hint}><Icon size={19} strokeWidth={1.65} />{label}</span>
             })}
           </div>
-          {wallet.map((a) => renderAccount(a, comparison.map(({label, cells}) =>
+          {wallet.map((a, index) => renderAccount(a, comparison.map(({label, cells}) =>
             ({ label, cell: cells.get(a.id) })
-          )))}
+          ), index))}
         </div>
       )}
       <div className="row spread wallet-hint">

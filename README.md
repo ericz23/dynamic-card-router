@@ -42,6 +42,10 @@ The toolbar popup shows the recommended card, estimated rewards and the next two
 
 Open **Wallet** and select **Add card** to search by name, issuer or badge. Combine search with **All issuers** to narrow the catalog to one company. Choose **Done** when you finish adding cards. The filters clear when you close the catalog. Select a row under **My wallet** to review rates or edit a card. The [product images](docs/artwork.md) are bundled locally. Designs can differ from a particular physical card. Custom cards keep their illustrations. Use a badge alias to distinguish two accounts for one product.
 
+Drag the six-dot handle to the left of a card to move it. Press Escape to cancel. You can also click the handle for **Move up** and **Move down**, or focus it and use the arrow keys. Topdeck saves the order automatically. Earlier cards win exact ties at checkout.
+
+To remove a card without opening it, hover over the row or focus it with the keyboard and select the trash icon on the right. Touch devices show the icon all the time. For a catalog card, select **Undo** within 10 seconds to restore its position and account settings. You can undo multiple removals in reverse order while each is still available. Deleting a custom card and its rules requires confirmation and cannot be undone.
+
 Choose **Edit categories** to compare one to four examples. Atlas remembers the columns on this device. Each column models a $100 US purchase at the merchant shown in the picker. Hover over a rate for the assumptions and exclusions. A checkout can produce a different result based on the store, amount or payment method.
 
 The menu next to **My wallet** switches between earn rates and **Estimated value** for this visit. If you have both cash and points cards, Atlas starts with estimated value using your saved point values. In the raw rates view, points or miles per dollar and cash percentages are highlighted separately. Changing the view leaves checkout preferences alone.

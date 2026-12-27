@@ -11,6 +11,9 @@ import { catalogFor, currentProfile, type Profile } from '../../lib/state'
 import { isCustomCard, updateCustom } from '../../lib/custom'
 import { CustomEditor } from './CustomEditor'
 import { AccountRow } from './AccountRow'
+import { Arrange } from './Arrange'
+import { applyWalletAction, type WalletAction } from '../../lib/wallet'
+import { UndoToast, useRemovalUndo } from './useRemovalUndo'
 import { Catalog } from './Catalog'
 import { Comparison } from './Comparison'
 import { Simulator } from './Simulator'
@@ -51,6 +54,7 @@ function Options() {
   const [profile, set] = useState<Profile>()
   const [status, setStatus] = useState('')
   const cardRevision = useRef(0)
+  const history = useRemovalUndo()
   const [editor, setEditor] = useState<Card | 'new'>()
   const [section, setSection] = useState<Section>('wallet')
   const [adding, setAdding] = useState(false)
@@ -69,8 +73,11 @@ function Options() {
   }, [status])
   useEffect(() => {
     function reload() {
+      const revision = cardRevision.current
       void send({ type: 'get' })
-        .then(({ profile }) => set(profile))
+        .then(({ profile }) => {
+          if (revision === cardRevision.current) set(profile)
+        })
         .catch(() => setStatus('Reload to try again.'))
     }
     window.addEventListener('focus', reload)
@@ -81,18 +88,37 @@ function Options() {
   const catalog = catalogFor(profile, cards)
   const mine = wallet.map((a) => catalog.find((c) => c.id === a.cardId)!).filter(Boolean)
   const full = wallet.length >= 60
-  async function change(fields: Partial<Profile>) {
+  async function change(fields: Partial<Profile> | WalletAction) {
     const revision = ++cardRevision.current
-    const next = currentProfile({ ...profile!, ...fields }, cards)
-    set(next)
-    setStatus('Saving card changes…')
     try {
-      await send({ type: 'save', profile: next })
-      if (revision === cardRevision.current) setStatus(cardSaved)
+      const optimistic = 'kind' in fields
+        ? applyWalletAction(profile!, fields).profile
+        : { ...profile!, ...fields }
+      const next = currentProfile(optimistic, cards)
+      set(next)
+      setStatus('Saving card changes…')
+      const saved = await send('kind' in fields
+        ? { type: 'walletAction', action: fields }
+        : { type: 'save', profile: next })
+      if (saved.removed) {
+        const { account } = saved.removed
+        const card = catalog.find((c) => c.id === account.cardId)
+        history.remember(saved.removed, card?.name ?? 'Card')
+      }
+      if (revision === cardRevision.current) {
+        set(saved.profile)
+        setStatus(cardSaved)
+      }
       return true
     } catch {
-      set((current) => (current === next ? profile : current))
-      if (revision === cardRevision.current) setStatus('Card changes failed to save. Reload and retry.')
+      if (revision === cardRevision.current) {
+        set(profile)
+        setStatus('Card changes failed to save. Reload and retry.')
+        // Recover the committed order even if several quick changes were pending.
+        void send({ type: 'get' }).then((info) => {
+          if (revision === cardRevision.current) set(info.profile)
+        }).catch(() => {})
+      }
       return false
     }
   }
@@ -178,31 +204,34 @@ function Options() {
             full={full}
             add={() => setAdding(true)}
             status={!adding && confirmation}
-            renderAccount={(a, rates) => {
+            renderAccount={(a, rates, index) => {
               const card = catalog.find((c) => c.id === a.cardId)
-              return card ? (
-                <AccountRow
-                  a={a}
+              if (!card) return null
+              const remove = () => change({ kind: 'remove', accountId: a.id })
+              return (
+                <Arrange
                   key={a.id}
-                  rates={rates}
-                  card={card}
-                  patch={(v) =>
-                    change({
-                      wallet: wallet.map((entry) => (entry.id === a.id ? { ...entry, ...v } : entry)),
-                    })
-                  }
-                  edit={() => setEditor(card)}
-                  remove={() => {
-                    if (isCustomCard(card)) {
-                      void change(updateCustom(profile, card))
-                      return
+                  label={card.name + (a.alias ? ' · ' + a.alias : '')}
+                  custom={isCustomCard(card)}
+                  index={index}
+                  count={wallet.length}
+                  move={(to) => change({ kind: 'move', accountId: a.id, targetId: wallet[to].id })}
+                  remove={remove}
+                >
+                  <AccountRow
+                    a={a}
+                    rates={rates}
+                    card={card}
+                    patch={(v) =>
+                      change({
+                        wallet: wallet.map((entry) => (entry.id === a.id ? { ...entry, ...v } : entry)),
+                      })
                     }
-                    const stamps = { ...profile.stamps }
-                    delete stamps[a.id]
-                    change({ wallet: wallet.filter((x) => x.id !== a.id), stamps })
-                  }}
-                />
-              ) : null
+                    edit={() => setEditor(card)}
+                    remove={remove}
+                  />
+                </Arrange>
+              )
             }}
           >
             {full && <p>Wallet full. Remove an account to add another.</p>}
@@ -235,12 +264,22 @@ function Options() {
           window.scrollTo(0, 0)
         }}
       />
+      <UndoToast
+        history={history}
+        full={full}
+        restore={(entry) => change({ kind: 'restore', entry })}
+      />
       <WalletSettings
         active={section === 'settings'}
         showSettings={() => setSection('settings')}
         profile={profile}
         mine={mine}
         onSaved={set}
+        onReset={(next) => {
+          history.clear()
+          set(next)
+          setStatus('')
+        }}
         editCard={setEditor}
       />
       <footer hidden={section !== 'settings'}>

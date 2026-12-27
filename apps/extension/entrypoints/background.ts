@@ -5,6 +5,7 @@ import { quote } from '../lib/scoring'
 import { suggestion, breakdown } from '../lib/suggestion'
 import { thumbnail } from '../lib/thumbnail'
 import { applySettings } from '../lib/settings'
+import { applyWalletAction, WalletActionSchema } from '../lib/wallet'
 import {
   currentProfile,
   emptyProfile,
@@ -98,13 +99,17 @@ async function handle(raw: unknown, sender: chrome.runtime.MessageSender): Promi
     const id = typeof msg.tabId === 'number' ? msg.tabId : undefined
     const tab = id === undefined ? undefined : await readTab(id)
     if (msg.type === 'get') return { ok: true, info: quote(profile, tab) }
-    if (msg.type === 'save' || msg.type === 'reset' || msg.type === 'saveSettings') {
-      const next =
-        msg.type === 'reset'
-          ? emptyProfile()
-          : ProfileSchema.parse(
-              msg.type === 'saveSettings' ? applySettings(profile, msg.patch) : msg.profile,
-            )
+    // Apply row actions inside the worker's write queue so a stale wallet tab
+    // cannot undo another tab's edits when reordering or restoring one account.
+    const action = msg.type === 'walletAction'
+      ? applyWalletAction(profile, WalletActionSchema.parse(msg.action))
+      : undefined
+    if (action || msg.type === 'save' || msg.type === 'reset' || msg.type === 'saveSettings') {
+      const next = msg.type === 'reset'
+        ? emptyProfile()
+        : ProfileSchema.parse(
+            msg.type === 'saveSettings' ? applySettings(profile, msg.patch) : action?.profile ?? msg.profile,
+          )
       if (msg.type === 'reset') {
         await chrome.storage.local.remove(['theme', 'atlasColumns'])
         theme = 'dark'
@@ -114,7 +119,9 @@ async function handle(raw: unknown, sender: chrome.runtime.MessageSender): Promi
       const current = currentProfile(next, cards)
       await refreshTabs(current)
       if (msg.type === 'reset') await chrome.storage.session.clear()
-      return { ok: true, info: quote(current, tab) }
+      const info = quote(current, tab)
+      if (action?.removed) info.removed = action.removed
+      return { ok: true, info }
     }
     if (msg.type === 'edit' && id !== undefined && tab && msg.doc === tab.doc && msg.key === tab.key) {
       tab.edits = edits.parse(msg.edits)

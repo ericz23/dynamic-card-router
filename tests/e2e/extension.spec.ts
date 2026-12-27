@@ -710,6 +710,141 @@ test('Atlas compares real card rates and remembers the chosen categories', async
   await expect(reserve.locator('.win')).toContainText(['4×', '4×'])
 })
 
+test('drag, keyboard and move controls save wallet order and break exact checkout ties', async ({
+  extension,
+}, info) => {
+  const { context, worker } = extension
+  const wallet = await setupWallet(extension, ['Sapphire Preferred', 'Sapphire Reserve'])
+  await wallet.setViewportSize({ width: 1280, height: 960 })
+  const names = wallet.locator('.account > summary .product b')
+  const reserve = wallet.getByRole('button', { name: /^Reorder .*Sapphire Reserve/ })
+  const preferred = wallet.getByRole('button', { name: /^Reorder .*Sapphire Preferred/ })
+  const initial = ['Sapphire Preferred', 'Sapphire Reserve']
+  const reversed = [...initial].reverse()
+  const store = await context.newPage()
+  await store.goto(nike)
+  const badge = () => badgeFor(worker, 'www.nike.com')
+  await expect.poll(badge).toMatchObject({ text: 'CSP' })
+  await wallet.bringToFront()
+
+  // Cross the first row's midpoint while the lower handle owns pointer capture.
+  const from = (await reserve.boundingBox())!
+  const to = (await preferred.boundingBox())!
+  for (const cancel of [true, false]) {
+    await wallet.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+    await wallet.mouse.down()
+    await wallet.mouse.move(to.x + to.width / 2, to.y + 4, { steps: 10 })
+    if (cancel) await wallet.keyboard.press('Escape')
+    await wallet.mouse.up()
+    await expect(names).toContainText(cancel ? initial : reversed)
+    await expect(wallet.locator('.account[open]')).toHaveCount(0)
+  }
+  await expect.poll(badge).toMatchObject({ text: 'CSR' })
+  await wallet.reload()
+  await expect(names).toContainText(reversed)
+  await section(wallet, 'Try my wallet')
+  const simulator = wallet.locator('#simulator')
+  await simulator.getByRole('combobox', { name: 'Merchant', exact: true }).fill('nike.com')
+  await expect(simulator.locator('.best')).toContainText('Tied for best')
+  await expect(simulator.getByTestId('winner')).toHaveText('Sapphire Reserve')
+  await section(wallet, 'Wallet')
+  await reserve.press('ArrowDown')
+  await expect(names).toContainText(initial)
+  await expect.poll(badge).toMatchObject({ text: 'CSP' })
+  await reserve.press('ArrowUp')
+  await expect(names).toContainText(reversed)
+  await expect.poll(badge).toMatchObject({ text: 'CSR' })
+  await reserve.click()
+  await expect(wallet.getByRole('button', { name: 'Move up' })).toBeDisabled()
+  await wallet.screenshot({ path: info.outputPath('synthetic', 'wallet-move.png') })
+  await wallet.getByRole('button', { name: 'Move down' }).click()
+  await expect(names).toContainText(initial)
+  await expect.poll(badge).toMatchObject({ text: 'CSP' })
+  await section(wallet, 'Try my wallet')
+  await expect(simulator.getByTestId('winner')).toHaveText('Sapphire Preferred')
+  // The higher-earning card still wins even in second place.
+  await store.goto(delta)
+  await expect.poll(() => badgeFor(worker, 'www.delta.com')).toMatchObject({ text: 'CSR' })
+})
+
+test('quick removal targets one account, restores its settings and position, then expires', async ({
+  extension,
+}, info) => {
+  const { worker } = extension
+  const wallet = await setupWallet(extension, ['Sapphire Reserve'])
+  const stored = () =>
+    worker.evaluate(async () => (await chrome.storage.local.get('profile')).profile as Profile)
+  await openCatalog(wallet)
+  await wallet.getByRole('button', { name: 'Add another Sapphire Reserve' }).click()
+  await expect(cardConfirmation(wallet)).toBeVisible()
+  await wallet.getByRole('button', { name: 'Add Apple Card', exact: true }).click()
+  await expect.poll(async () => (await stored()).wallet.length).toBe(3)
+  await closeCatalog(wallet)
+  const before = await stored()
+  const [first, duplicate, apple] = before.wallet
+  expect(duplicate.cardId).toBe(first.cardId)
+  expect(duplicate.alias).toBeTruthy()
+  await wallet.setViewportSize({ width: 1280, height: 960 })
+  await wallet.getByRole('button', { name: 'Dark mode' }).click()
+  const rows = wallet.locator('.arrange')
+  const remove = rows.nth(1).locator('.row-trash')
+  await rows.nth(1).hover()
+  await expect(remove).toHaveCSS('opacity', '1')
+  await wallet.screenshot({ path: info.outputPath('synthetic', 'wallet-remove.png') })
+  await remove.click()
+  const undo = wallet.getByRole('button', { name: 'Undo', exact: true })
+  await expect(undo).toBeVisible()
+  await expect(wallet.locator('.account[open]')).toHaveCount(0)
+  await expect.poll(async () => (await stored()).wallet).toEqual([first, apple])
+  await undo.click()
+  await expect.poll(stored).toEqual(before)
+  await wallet.reload()
+  await expect(rows.nth(1)).toContainText(duplicate.alias!)
+
+  await wallet.setViewportSize({ width: 320, height: 620 })
+  await wallet.mouse.move(0, 0)
+  const last = rows.last().locator('.row-trash')
+  await last.focus()
+  await expect(last).toHaveCSS('opacity', '1')
+  await wallet.clock.install()
+  await last.press('Enter')
+  await expect(undo).toBeVisible()
+  await expect.poll(async () => (await stored()).wallet).toEqual([first, duplicate])
+  await expect(undo).toBeInViewport({ ratio: 1 })
+  await wallet.screenshot({ path: info.outputPath('synthetic', 'wallet-undo-narrow.png') })
+  await wallet.clock.fastForward(5_000)
+  await expect(undo).toBeVisible()
+  await wallet.clock.fastForward(6_000)
+  await expect(undo).toBeHidden()
+  await wallet.reload()
+  await expect(rows).toHaveCount(2)
+  await expect(rows.filter({ hasText: 'Apple Card' })).toHaveCount(0)
+})
+
+test('a collapsed custom card requires confirmation before its definition is deleted', async ({
+  extension,
+}) => {
+  const wallet = await setupWallet(extension, [])
+  await openCatalog(wallet)
+  await wallet.getByRole('button', { name: 'Add custom card' }).click()
+  await wallet.getByLabel('Card name').fill('Sample cash')
+  await wallet.getByRole('button', { name: 'Save card' }).click()
+  const remove = wallet.getByRole('button', { name: /^Remove .*Sample cash/ })
+  const dialog = wallet.getByRole('dialog', { name: 'Delete custom card?' })
+  await expect(wallet.locator('.grip')).toHaveCount(0)
+  await remove.click()
+  await expect(dialog).toContainText('Sample cash')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(wallet.locator('.account[open]')).toHaveCount(0)
+  await remove.click()
+  await dialog.getByRole('button', { name: 'Delete card', exact: true }).click()
+  await expect(wallet.getByRole('heading', { name: 'Start with the cards you carry' })).toBeVisible()
+  await expect(wallet.getByRole('button', { name: 'Undo', exact: true })).toHaveCount(0)
+  await expect
+    .poll(() => extension.worker.evaluate(async () => (await chrome.storage.local.get('profile')).profile))
+    .toMatchObject({ wallet: [], custom: [] })
+})
+
 test('Atlas switches appearance across the wallet, popup, checkout and demo without changing the wallet', async ({
   extension,
 }, info) => {
