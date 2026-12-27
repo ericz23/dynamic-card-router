@@ -3,6 +3,7 @@ import { importDomain } from '@router/merchants'
 import { CategorySchema, merchantCategories } from '@router/contracts'
 import { resolveObservation } from '../../apps/extension/lib/overture'
 import domains from '../../data/overture-us.json'
+import policy from '../../data/overture-policy-v2.json'
 import { affinity, type Candidate, validEntry } from '../../tools/overture/select'
 
 describe('Overture import', () => {
@@ -20,13 +21,23 @@ describe('Overture import', () => {
         importDomain(url) !== domain
       )
         throw Error('Invalid domain row ' + domain)
-      const found = resolveObservation('lookup', url)?.merchant
+      const result = resolveObservation('lookup', url)
+      const found = result?.merchant
+      const rule = policy[domain as keyof typeof policy]
+      const estimated = rule?.kind === 'mixed' || rule?.kind === 'excursion'
+      const unresolved = rule?.kind === 'ambiguous' || rule?.kind === 'shared_platform'
+      const expectedCategory = !rule
+        ? category
+        : estimated && 'category' in rule
+          ? rule.category
+          : 'other'
       if (
         !found ||
         found.id !== 'overture' ||
-        found.confidence !== 'likely' ||
-        found.name !== name ||
-        found.category !== category ||
+        result?.review?.kind !== rule?.kind ||
+        found.confidence !== (rule && !estimated ? 'unknown' : 'likely') ||
+        found.name !== (unresolved ? domain : name) ||
+        found.category !== expectedCategory ||
         found.portal ||
         found.country
       )

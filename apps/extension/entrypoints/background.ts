@@ -57,6 +57,9 @@ function view(info: Info) {
   const alias = (account?.alias || c.alias).slice(0, 4)
   const warning =
     (info.tab?.amountInvalidated ? 'Order total changed. Review your estimate.' : undefined) ||
+    (info.tab?.review && info.actual?.confidence === 'unknown'
+      ? 'Category bonuses off. Confirm the category in the popup.'
+      : undefined) ||
     // Cross-card comparisons can name other accounts. Keep those inside the popup.
     (info.result?.warnings.length ? 'Check the popup for details about this estimate.' : undefined) ||
     q.warnings[0] ||
@@ -152,7 +155,10 @@ async function handle(raw: unknown, sender: chrome.runtime.MessageSender): Promi
     await render(id, { profile })
     return { ok: true }
   }
-  const tab = observeCheckout(seen, url.hostname, sender.documentId, prev)
+  // A marketplace can navigate to another seller in the same document.
+  // Invalidate temporary edits on that transition without storing the URL.
+  const newSeller = seen.review?.kind === 'shared_platform' && msg.routeChanged === true
+  const tab = observeCheckout(seen, url.hostname, sender.documentId, newSeller ? undefined : prev)
   await storeTab(id, tab)
   return { ok: true, display: await render(id, quote(profile, tab)) }
 }

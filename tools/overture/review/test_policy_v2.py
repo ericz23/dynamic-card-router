@@ -1,0 +1,39 @@
+import csv
+import json
+from unittest import TestCase
+
+from policy_v2 import ARCHIVE, OUTPUT, decision
+
+
+class PolicyTest(TestCase):
+    def test_only_flagged_overture_domains_are_packaged(self):
+        with ARCHIVE.open(newline='') as f:
+            rows = [r for r in csv.DictReader(f)
+                    if r['review'] == 'inspect' and not r['key'].startswith('curated:')]
+        self.assertEqual(len(rows), 1039)
+        self.assertEqual(json.loads(OUTPUT.read_text()), {r['key']: decision(r) for r in rows})
+
+    def test_unknown_and_shared_beat_any_confidence_or_mixed_flag(self):
+        for label in ('shared_platform', 'ambiguous'):
+            for score in ('30', '100'):
+                row = dict(key='example.com', classification=label, confidence=score, mixed='1', reason='')
+                self.assertEqual(decision(row), dict(kind=label))
+
+    def test_threshold_and_service_evidence(self):
+        row = dict(key='example.com', classification='hotel', confidence='84', mixed='1',
+                   reason='A hotel with an on-site restaurant.')
+        self.assertEqual(decision(row), dict(kind='suggestion', category='hotel'))
+        row['confidence'] = '85'
+        self.assertEqual(decision(row), dict(kind='mixed', category='hotel', services=['dining']))
+        row['reason'] = 'Hotel with a spa.'
+        self.assertEqual(decision(row), dict(kind='mixed', category='hotel'))
+        row['mixed'] = '0'
+        with self.assertRaises(ValueError):
+            decision(row)
+
+    def test_block_supplier_before_low_confidence_or_mixed(self):
+        row = dict(key='example.com', classification='wholesale', confidence='75', mixed='1',
+                   reason='Supplier of electrical components.')
+        self.assertEqual(decision(row), dict(kind='supplier'))
+        with self.assertRaises(ValueError):
+            decision(dict(row, reason='Membership warehouse club.'))

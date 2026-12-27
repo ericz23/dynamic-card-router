@@ -6,7 +6,7 @@ A local Chrome extension for choosing a card at checkout. Pick products by name,
 
 [Coverage report](docs/coverage.md) · [Card selection and search-interest ranks](docs/selection.md) · [Browser testing](docs/testing.md)
 
-See the [V2 results](docs/merchant-results-v2.md) and [decision CSV](data/merchant-classifications-v2.csv). The [50-category classifier](docs/merchant-classification-v2.md) reviews the 15,000 public domains and 250 curated merchants offline. The router keeps merchant type, payment channel and issuer-specific rules separate. The review output stays separate from the bundled merchant snapshot until promotion.
+See the [V2 results](docs/merchant-results-v2.md) and [decision CSV](data/merchant-classifications-v2.csv). The [50-category classifier](docs/merchant-classification-v2.md) reviews 15,000 public domains and 250 curated merchants offline. This preview applies a [routing policy for 1,039 flagged Overture domains](docs/merchants.md#flagged-overture-domains). The remaining domains and all curated routes are unchanged. [Review the 42 flagged curated merchants](docs/curated-inspection-v2.md).
 
 The selection uses US search interest within a measured shortlist. Merchant counts describe identity matches. Of the 250 curated fixtures, 246 have simulated checkouts and 218 include a readable total. Real layouts and merchant coding can vary.
 

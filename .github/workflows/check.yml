@@ -15,8 +15,8 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - name: Validate every V2 decision against the source merchant identities
-        run: python3 tools/overture/review/export_v2.py
+      - name: Validate V2 identities, decisions and the packaged Overture policy
+        run: python3 tools/overture/review/policy_v2.py
       - run: npm install --global pnpm@11.25.0
       - run: pnpm install --frozen-lockfile
       - name: Verify the reviewed candidate separately from the shipping snapshot

@@ -11,6 +11,7 @@ import {
 } from '@router/contracts'
 import { z } from 'zod'
 import { customCardSchema } from './custom'
+import type { DomainReview } from './overture'
 
 const key = z.string().min(1).max(255)
 export const ProfileSchema = z
@@ -53,6 +54,7 @@ export type TabState = {
   host: string
   key: string
   name: string
+  review?: DomainReview
   checkout: boolean
   purchase: Purchase
   edits: Partial<Purchase>
@@ -137,8 +139,13 @@ export function currentProfile(profile: Profile, cards: Card[], now = new Date()
   return copy
 }
 
+export function savedCategory(tab: TabState, p: Profile) {
+  // A correction for one seller must never become another seller's default.
+  return tab.review?.kind === 'shared_platform' ? undefined : p.overrides[tab.key]
+}
+
 export function resolvePurchase(tab: TabState, p: Profile): Purchase {
-  const category = tab.edits.category ?? p.overrides[tab.key]
+  const category = tab.edits.category ?? savedCategory(tab, p)
   return {
     ...tab.purchase,
     ...tab.edits,

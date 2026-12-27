@@ -444,6 +444,51 @@ test('Overture estimates stay provisional and yield to a saved site correction',
   await expect(unknown.locator('.merchant small')).toHaveText('Unclassified · Unknown')
 })
 
+test('flagged stores expose estimates, suggestions and seller-specific corrections', async ({
+  extension,
+}, info) => {
+  await setupWallet(extension, ['Sapphire Reserve', 'Active Cash'])
+  const page = await extension.context.newPage()
+  async function visit(host: string, path = '/checkout') {
+    const url = 'https://' + host + path
+    await page.route(url, (route) => route.fulfill({ contentType: 'text/html', body: merchantPage }))
+    await page.goto(url)
+    await expect(page.locator('[data-card-router]')).toBeVisible()
+    return popupFor(extension, page)
+  }
+  const suggested = await visit('birdnbun.com')
+  await expect(suggested.locator('.merchant small')).toHaveText('Dining · Suggested')
+  await expect(suggested.getByTestId('winner')).toHaveText('Active Cash')
+  await expect(suggested.locator('.merchant-review')).toContainText('Category bonuses are off')
+  await suggested
+    .locator('.popup')
+    .screenshot({ path: info.outputPath('synthetic', 'suggestion-popup.png') })
+  await suggested.getByRole('button', { name: 'Use Dining' }).click()
+  await expect(suggested.getByTestId('winner')).toHaveText('Sapphire Reserve')
+  await expect(suggested.locator('.merchant small')).toHaveText('Dining · Corrected')
+  await suggested.close()
+
+  const mixed = await visit('caseys.com', '/dining/checkout')
+  await expect(mixed.locator('.merchant small')).toHaveText('Dining · Estimated')
+  await expect(mixed.locator('.merchant-review')).toContainText('several services')
+  await mixed.getByRole('button', { name: 'Change category' }).click()
+  await expect(mixed.getByLabel('Category', { exact: true })).toBeVisible()
+  await mixed.close()
+
+  const shared = await visit('thedublinmarket.com')
+  await expect(shared.getByTestId('winner')).toHaveText('Active Cash')
+  await expect(shared.locator('.merchant-review')).toContainText('Several sellers')
+  await shared.getByRole('button', { name: 'Choose category' }).click()
+  const category = shared.getByLabel('Category', { exact: true })
+  await category.selectOption('dining')
+  await expect(shared.getByTestId('winner')).toHaveText('Sapphire Reserve')
+  await expect(shared.getByLabel('Remember for this merchant')).toBeDisabled()
+  await page.evaluate(() => history.pushState({}, '', '/another-vendor/checkout'))
+  await expect(category).toHaveValue('')
+  await expect(shared.getByTestId('winner')).toHaveText('Active Cash')
+  await shared.locator('.popup').screenshot({ path: info.outputPath('synthetic', 'shared-popup.png') })
+})
+
 test('Sapphire Reserve and Preferred rank differently by travel booking channel', async ({
   extension,
 }, info) => {

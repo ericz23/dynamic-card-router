@@ -119,7 +119,7 @@ export default defineContentScript({
       }
       if (keepFocus) close.focus({ preventScroll: true })
     }
-    async function inspect(force = false) {
+    async function inspect(force = false, routeChanged = false) {
       if (!ctx.isValid) return
       const value = scanPage(location.href, document)
       const sig = JSON.stringify(value)
@@ -128,7 +128,7 @@ export default defineContentScript({
       previous = sig
       const rev = ++revision
       try {
-        const reply: Reply = await chrome.runtime.sendMessage({ type: 'observe', value })
+        const reply: Reply = await chrome.runtime.sendMessage({ type: 'observe', value, routeChanged })
         if (rev === revision) paint(reply?.display)
       } catch {
         remove()
@@ -160,7 +160,7 @@ export default defineContentScript({
             'title',
           ],
         })
-      void inspect(true)
+      void inspect(true, true)
     }
     chrome.runtime.onMessage.addListener((msg, sender) => {
       if (sender.id === chrome.runtime.id && msg.type === 'render') paint(msg.display)

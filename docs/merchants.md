@@ -30,9 +30,29 @@ The [50 merchant types](../packages/contracts/src/categories.json) are available
 | Car rental | 34 |
 | Airfare | 12 |
 
-A saved category wins for its site. Curated matches and portal rules take priority over imports. The worker searches a sorted array using Chrome's sender URL, only on eligible pages. The index appears only in the background bundle. Imported matches display **Estimated** and assert no country, direct-booking eligibility, portal or seller-specific benefits. Cashback omits unconfirmed bonuses. A miss keeps the usual unknown-store behavior.
+A temporary correction takes priority over a saved category. Curated matches and portal rules take priority over imports. The worker searches a sorted array using Chrome's sender URL, only on eligible pages. The index appears only in the background bundle. Imports assert no country, direct-booking eligibility, portal or seller-specific benefits. Cashback omits unconfirmed bonuses. A miss keeps the usual unknown-store behavior.
 
 The [category map](../tools/overture/categories.json) is the static lookup table used for this original snapshot. The figures above describe its initial assignments. Offline review candidates use the expanded taxonomy and do not change any packaged labels automatically. Routine builds and refreshes use no model. A separate [offline review](merchant-review.md) can check each public business against its website and listing evidence. It writes proposed changes for inspection. The extension never receives an API key or calls a model to classify these domains.
+
+### Flagged Overture domains
+
+The [offline policy](../data/overture-policy-v2.json) covers exactly the 1,039 Overture domains flagged in [V2](merchant-results-v2.md). The 13,961 other domains use their existing snapshot labels. All 250 curated identities keep their existing rules, including [42 awaiting review](curated-inspection-v2.md).
+
+| Treatment | Domains | Behavior before a user correction |
+| --- | ---: | --- |
+| Mixed businesses scoring at least 85 after exceptions | 441 | Estimate the dominant category and offer a service correction. |
+| Sightseeing cruise | 1 | Treat Prince William Sound Glacier Cruises as a tour (`activities`). |
+| Other proposed categories below 85 | 441 | Show the suggestion. Wait for confirmation before including a category bonus. |
+| Trade suppliers | 30 | Withhold warehouse-club rewards. Two of these also scored below 85. |
+| Specialist work or equipment | 6 | Withhold home bonuses for mural painting, aquarium maintenance, small-engine repair and three industrial equipment businesses. |
+| Ambiguous domains | 118 | Show the domain and allow a correction without assuming a business type. |
+| Shared marketplaces | 2 | Allow a temporary choice for the current checkout. Ignore saved site categories and prevent saving a new one. |
+
+The last five rows start unclassified. This excludes all category rules, including custom rules for **Other**. Base rewards and independent payment-method rewards can still apply. A supported payment handoff keeps the original decision and any correction. Both shared markets lack a reliable seller identifier. A new document or route on those sites clears the temporary choice. No raw URL, merchant research or page text is saved with the decision.
+
+For 95 mixed domains the review identifies fuel, dining or catering as a separate service. Only a matching checkout route can change the estimate, for example a fuel checkout at Casey's. The worker accepts a supported service directly before or after `checkout`, `pay` or `payment` as the two path segments. The route tests use synthetic paths. Other paths keep the default, and a query or fragment cannot supply a service. Automatic refinements remain estimates.
+
+The [policy compiler](../tools/overture/review/policy_v2.py) checks all 15,250 identities and decisions, selects the inspection rows and verifies the packaged data byte for byte. Run `python3 tools/overture/review/policy_v2.py` from the project root. Use `--write` to regenerate after reviewing changes. This is offline and leaves both the original snapshot and classification CSV intact.
 
 ### Refresh the snapshot
 

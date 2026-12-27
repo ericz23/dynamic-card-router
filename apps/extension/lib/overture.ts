@@ -1,10 +1,43 @@
-import { CategorySchema } from '@router/contracts'
+import { CategorySchema, type Category } from '@router/contracts'
 import { importDomain, resolveScan, type Observation } from '@router/merchants'
 import { z } from 'zod'
 import domains from '../../../data/overture-us.json'
+import policy from '../../../data/overture-policy-v2.json'
 import { observation } from './checkout'
 
 const pageScan = observation.extend({ ifMiss: z.enum(['shopping', 'clear']).optional() })
+
+// Review information is added in the worker, never accepted from a page.
+// Suggestions stay outside the purchase until the user confirms one.
+const reviewSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('mixed'),
+    category: CategorySchema,
+    services: z.array(z.enum(['gas', 'catering', 'dining'])).optional(),
+  }),
+  z.strictObject({ kind: z.literal('excursion'), category: z.literal('activities') }),
+  z.strictObject({ kind: z.literal('suggestion'), category: CategorySchema }),
+  z.strictObject({ kind: z.enum(['supplier', 'specialist', 'ambiguous', 'shared_platform']) }),
+])
+export type DomainReview = z.infer<typeof reviewSchema>
+type ReviewedObservation = Observation & { review?: DomainReview }
+const byDomain: Record<string, unknown> = policy
+
+function estimate(review: DomainReview, senderUrl: string, checkout: boolean): Category | undefined {
+  if (review.kind === 'excursion') return review.category
+  if (review.kind !== 'mixed') return
+  if (!checkout || !review.services) return review.category
+
+  // A single explicit service next to a payment route may refine a mixed
+  // business. Ignore product slugs, free text, queries and fragments.
+  const path = new URL(senderUrl).pathname.toLowerCase()
+  const route = path.match(
+    /^\/(?:([a-z-]+)\/(?:checkout|pay|payment)|(?:checkout|pay|payment)\/([a-z-]+))\/?$/,
+  )
+  const token = route?.[1] ?? route?.[2]
+  const service = token === 'fuel' ? 'gas' : token === 'restaurant' ? 'dining' : token
+  return review.services.find((s) => s === service) ?? review.category
+}
 
 // This module is imported only by the worker. Search the sorted packaged
 // array directly, without constructing another index on every worker wake.
@@ -12,7 +45,7 @@ export function resolveObservation(
   value: unknown,
   senderUrl: string,
   rows: readonly (readonly string[])[] = domains,
-): Observation | null {
+): ReviewedObservation | null {
   if (value === null) return null
   const seen = value === 'lookup' ? value : pageScan.parse(value)
   if (seen !== 'lookup' && (seen.hosted || seen.merchant.id !== 'unknown')) return resolveScan(seen)
@@ -27,14 +60,22 @@ export function resolveObservation(
     if (host < domain) lo = mid + 1
     else if (host > domain) hi = mid
     else {
+      const review = Object.hasOwn(byDomain, host) ? reviewSchema.parse(byDomain[host]) : undefined
+      const unresolved = review?.kind === 'ambiguous' || review?.kind === 'shared_platform'
+      // A domain without a known seller cannot promote weak checkout signals.
+      const scan = unresolved && seen !== 'lookup' && seen.ifMiss ? resolveScan(seen) : seen
+      const type = review
+        ? estimate(review, senderUrl, seen !== 'lookup' && seen.checkout)
+        : CategorySchema.parse(category)
       // A business listing says nothing about where a charge posts, who
       // bills the customer, or whether a direct-booking bonus applies.
-      return resolveScan(seen, {
+      const match = resolveScan(scan, {
         id: 'overture',
-        name,
-        category: CategorySchema.parse(category),
-        confidence: 'likely',
+        name: unresolved ? host : name,
+        category: type ?? 'other',
+        confidence: type ? 'likely' : 'unknown',
       })
+      return review && match ? { ...match, review } : match
     }
   }
   return resolveScan(seen)

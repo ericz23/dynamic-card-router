@@ -2,7 +2,7 @@
 
 **15,250 decisions, $28.23 estimated API cost.** The [full run](https://github.com/ericz23/dynamic-card-router/actions/runs/52041819604) used the [approved taxonomy](../packages/contracts/src/categories.json) across all 15,000 Overture domains and 250 curated merchants. Validation checked every identity, decision and request fingerprint. The 100 [pilot decisions](https://github.com/ericz23/dynamic-card-router/actions/runs/52041535899) were reused unchanged. Seven batches processed the remaining 15,150 merchants without failed records or retries.
 
-[Review the complete CSV](../data/merchant-classifications-v2.csv) or read the [field definitions and methodology](merchant-classification-v2.md). The deployed merchant mappings have not changed. A model decision suggests a business type. Only transaction data can establish how a charge posts.
+[Review the complete CSV](../data/merchant-classifications-v2.csv) or read the [field definitions and methodology](merchant-classification-v2.md). The M4 preview now applies an [inspection policy](merchants.md#flagged-overture-domains) to all 1,039 flagged Overture domains. The [42 flagged curated merchants](curated-inspection-v2.md) await review. The figures below describe the original model decisions. Only transaction data can establish how a charge posts.
 
 ## What changed
 
