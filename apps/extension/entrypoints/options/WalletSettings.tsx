@@ -13,10 +13,11 @@ type Props = {
   profile: Profile
   mine: Card[]
   onSaved: (profile: Profile) => void
+  onReset: (profile: Profile) => void
   editCard: (card: Card) => void
 }
 
-export function WalletSettings({ active, showSettings, profile, mine, onSaved, editCard }: Props) {
+export function WalletSettings({ active, showSettings, profile, mine, onSaved, onReset, editCard }: Props) {
   const [draft, setDraft] = useState<SettingsDraft>({})
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [reset, setReset] = useState<'idle' | 'confirm' | 'pending' | 'error'>('idle')
@@ -69,7 +70,7 @@ export function WalletSettings({ active, showSettings, profile, mine, onSaved, e
   async function clearLocalData() {
     setReset('pending')
     try {
-      onSaved((await send({ type: 'reset' })).profile)
+      onReset((await send({ type: 'reset' })).profile)
       discard()
     } catch {
       setReset('error')

@@ -10,6 +10,7 @@ import {
 } from '@router/contracts'
 import { z } from 'zod'
 import { customCardSchema } from './custom'
+import type { RemovedAccount } from './wallet'
 
 const key = z.string().min(1).max(255)
 export const ProfileSchema = z
@@ -61,7 +62,13 @@ export type TabState = {
   foreignMinor?: number
   amountInvalidated?: boolean
 }
-export type Info = { profile: Profile; tab?: TabState; actual?: Purchase; result?: RankResult }
+export type Info = {
+  profile: Profile
+  tab?: TabState
+  actual?: Purchase
+  result?: RankResult
+  removed?: RemovedAccount
+}
 export type Theme = 'light' | 'dark'
 export const themeFor = (value: unknown): Theme => (value === 'light' ? 'light' : 'dark')
 
