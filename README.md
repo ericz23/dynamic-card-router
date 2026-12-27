@@ -60,11 +60,17 @@ For a chosen category or billing-cycle limit, expand the account to set the deta
 
 ## Try my wallet
 
-Open **Try my wallet** between **Wallet** and **Settings**. Change the merchant, USD amount or payment method to compare your active cards instantly. Type a store name or paste a shopping URL. Use the arrow keys and Enter to select a suggestion. Expand any result to see the rule, point value and fees behind it.
+Open **Try my wallet** next to **Wallet**. Change the merchant, USD amount or payment method to compare your active cards instantly. Type a store name or paste a shopping URL. Use the arrow keys and Enter to select a suggestion. Expand any result to see the rule, point value and fees behind it.
 
 Topdeck shows its original category match alongside any saved correction. Try a different **Category** or **Merchant location** to check an assumption, including for an unknown store. Switching merchants clears the temporary category. **Reset example** restores the $120 Delta purchase.
 
 The simulator works offline and uses your saved optimization settings. It keeps the example in memory while you switch sections and clears it on reload. It never opens a store, changes your saved corrections or deducts simulated spending from a cap.
+
+## Spending prototype
+
+Open **Spending** to explore 149 synthetic purchases across three sample cards from September through November 2026. Filter by month, card or category. Select a transaction to compare estimated rewards across the three cards, or choose **Review purchases** to see where switching cards could have earned more.
+
+Select **Estimated rewards** and then **Adjust point values** to experiment with the demo. Choose **About this demo** → **Reset demo** or reload the page to restore the original values. Spending works offline, even with an empty wallet. It never uses your cards or saved point values, connects to a bank or records purchases. Personal spending tracking is planned for a future release.
 
 ## Two-minute test
 

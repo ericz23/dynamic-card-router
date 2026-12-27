@@ -186,9 +186,6 @@
 .scene em {
   letter-spacing: -.047em;
 }
-.scene > svg {
-  position: absolute;
-}
 .mountains {
   position: absolute;
   bottom: 0;
