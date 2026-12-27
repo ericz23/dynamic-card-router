@@ -118,7 +118,7 @@
 .notes > div > div + div {
   margin-top: 5px;
 }
-.comparison {
+section.comparison {
   border-top: 1px solid var(--line);
   margin-top: 8px;
 }

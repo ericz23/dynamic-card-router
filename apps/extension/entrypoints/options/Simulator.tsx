@@ -98,7 +98,7 @@ function Purchase({ active, profile, catalog }: Omit<Props, 'goToWallet'>) {
                   value={amount}
                   placeholder="0.00"
                   onFocus={(e) => e.target.select()}
-                  onChange={(e) => change({ amount: e.target.value })}
+                  onChange={(e) => change({ amount: e.target.value.replace(/^\s*\$\s*/, '') })}
                 />
               </span>
             </label>
@@ -123,6 +123,7 @@ function Purchase({ active, profile, catalog }: Omit<Props, 'goToWallet'>) {
             <label>
               Category
               <select
+                aria-label="Category"
                 value={effective}
                 onChange={(e) => change({ category: e.target.value as Category, prepaid: undefined })}
               >
@@ -174,7 +175,7 @@ function Purchase({ active, profile, catalog }: Omit<Props, 'goToWallet'>) {
             <span title="From your saved settings">{strategy}</span>
           </div>
           {result ? (
-            <Ranking result={result} wallet={profile.wallet} catalog={catalog} />
+            <Ranking key={merchant.id} result={result} wallet={profile.wallet} catalog={catalog} />
           ) : (
             <p role="status">Enter a merchant and a valid amount to compare your cards.</p>
           )}
