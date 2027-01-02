@@ -4,7 +4,7 @@
 
 A local Chrome extension for choosing a card at checkout. Pick products by name, set your reward preferences and see a short card alias in the toolbar. Open it to compare the estimated value of every card and see why one won. You choose and enter the payment method yourself.
 
-**Version 0.4** · 50 US rewards cards · 250 curated merchants + 15,000 estimated domains · Local custom cards · 3 optimization modes · No accounts, banking connections, AI downloads or API keys required.
+**Version 0.5** · 50 US rewards cards · 250 curated merchants + 15,000 estimated domains · Local custom cards · 3 optimization modes · No accounts, banking connections, AI downloads or API keys required.
 
 [Coverage report](docs/coverage.md) · [Card selection and search-interest ranks](docs/selection.md) · [Browser testing](docs/testing.md)
 
@@ -30,7 +30,11 @@ Load `apps/extension/.output/chrome-mv3` from the project directory. After code 
 
 ## Updating an existing installation
 
-In your existing checkout, run `git pull --ff-only`, `pnpm install --frozen-lockfile` and `pnpm check`. In `chrome://extensions`, reload the existing unpacked extension and refresh any open store tabs. Keeping the same directory and Chrome profile preserves your wallet. Version 0.4 retains your local wallet and saved host corrections.
+In your existing checkout, run `git pull --ff-only`, `pnpm install --frozen-lockfile` and `pnpm check`. In `chrome://extensions`, reload the existing unpacked extension and refresh any open store tabs. Keeping the same directory and Chrome profile preserves your wallet. Version 0.5 retains your local wallet and saved host corrections.
+
+## Optional Google sign-in
+
+Follow [Topdeck account setup](docs/accounts.md) to deploy the Next.js backend, connect Neon and sign in from **Settings → Account**. The Chrome extension works without it. Signing in stores your Google identity and a revocable session on your own server. Your wallet and checkout calculations remain local. Spending and Credits still use sample data.
 
 ## Try the Atlas wallet
 
@@ -128,6 +132,8 @@ See [card coverage and sources](docs/catalog.md) for the supported subset, [merc
 
 Chrome requests broad website access because the top-frame script looks for shopping cues and visible final prices. It avoids payment fields and payment frames. It does not submit purchases. The extension has no analytics, remote classifier, bank sync or external requests during ranking.
 
+Starting sign-in asks Chrome for permission to reach your chosen backend. Google credentials stay with Google. Your server checks the verified email and stores the Google subject, name, email and hashes of one-time grants and sessions. Chrome stores the session token separately from your wallet in trusted extension storage. Sign out to clear it and revoke the session while online.
+
 Wallet choices, estimates per point, settings and saved corrections live in local extension storage. Per-tab observations use session storage. The router stops reusing them after 15 minutes without an update. Closing a tab removes its entry. The suggestion shows the winning product and estimate on the merchant page. A comparison with up to two alternatives is requested only when you expand it. A closed shadow root separates the UI from store styles, but treat anything shown on a store page as visible there. Artwork is loaded inside the extension without contacting issuers. Switch off **Show checkout suggestions** to use only the badge and popup. Muting hides the message and still allows classification. Manage site access through Chrome for stronger limits.
 
 ## Development
@@ -136,7 +142,7 @@ Run `pnpm exec playwright install chromium --no-shell` once after installing dep
 
 [Verify extension](https://github.com/ericz23/dynamic-card-router/actions/workflows/check.yml) runs on every push and pull request. Pushes to `main` and `release/*` and manual runs also check public storefronts at Apple, Nike and Rouses Markets. See [Testing](docs/testing.md) for the scenarios, screenshots and local commands.
 
-The WXT/React extension is under `apps/extension`. Independent TypeScript packages contain runtime contracts, routing, merchant logic and the card catalog. Data refresh is a manual, review-only CLI operation. The [Overture import](docs/merchants.md) uses a checked-in category map and packaged data. No API key or Python installation is needed to build or run the extension.
+The Next.js app in `apps/web` includes the database schema, migrations, Google sign-in and session API. See [backend testing and deployment](docs/accounts.md). The WXT/React extension is under `apps/extension`. Independent TypeScript packages contain runtime contracts, routing, merchant logic and the card catalog. Data refresh is a manual, review-only CLI operation. The [Overture import](docs/merchants.md) uses a checked-in category map and packaged data. No API key or Python installation is needed to build or run the extension.
 
 The [OpenCard DB](https://github.com/thedavidweng/opencard-db/tree/v0.4.5) extract is adapted from thedavidweng and contributors under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It is filtered, normalized and corrected against issuer information as described in the catalog review. This project has no affiliation with the issuers.
 

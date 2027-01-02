@@ -1611,6 +1611,106 @@ test('catalog filters by issuer and search without changing the wallet or its se
   await expect(save).toBeHidden()
 })
 
+test('optional Google sign-in survives a reload and leaves the local wallet usable offline', async ({
+  extension,
+}, info) => {
+  const wallet = await setupWallet(extension, ['Sapphire Reserve', 'Amex Gold'])
+  const stored = () =>
+    extension.worker.evaluate(async () => (await chrome.storage.local.get('profile')).profile)
+  const before = await stored()
+  const origin = 'http://localhost:3000'
+  const email = 'maya@example.com'
+
+  // Exercise the real extension client without contacting Google or any server on the test host.
+  await wallet.addInitScript(({ origin, email }) => {
+    const user = { name: 'Maya Lee', email }
+    const code = 'A'.repeat(43)
+    const token = 'E'.repeat(43)
+    let challenge: string | null = null
+    let staleReply = true
+    Object.assign(chrome.permissions, { request: async () => true, contains: async () => true })
+    Object.assign(chrome.identity, {
+      async launchWebAuthFlow({ url, interactive }: { url: string; interactive: boolean }) {
+        const login = new URL(url)
+        const state = login.searchParams.get('state')
+        challenge = login.searchParams.get('challenge')
+        if (!interactive || login.origin !== origin || login.pathname !== '/connect' || !state || !challenge)
+          throw Error('Invalid sign-in request')
+        const reply = new URLSearchParams({ state: staleReply ? 'stale' : state, code })
+        staleReply = false
+        return chrome.identity.getRedirectURL('topdeck') + '#' + reply
+      },
+    })
+    const original = window.fetch
+    window.fetch = async (input, init) => {
+      const req = new Request(input, init)
+      if (!req.url.startsWith(origin + '/')) return original(input, init)
+      if (sessionStorage.getItem('offline')) throw TypeError('Offline')
+      if (req.url === origin + '/api/extension/exchange' && req.method === 'POST') {
+        const body = await req.json()
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body.verifier))
+        const proof = btoa(String.fromCharCode(...new Uint8Array(digest)))
+          .replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
+        if (proof === challenge && body.code === code && Object.keys(body).length === 2)
+          return Response.json({ token, user })
+      }
+      if (req.url === origin + '/api/extension/session' &&
+          req.headers.get('authorization') === 'Bearer ' + token) {
+        if (req.method === 'GET') return Response.json({ user })
+        if (req.method === 'DELETE') {
+          sessionStorage.setItem('revoked', 'yes')
+          return new Response(null, { status: 204 })
+        }
+      }
+      return new Response(null, { status: 401 })
+    }
+  }, { origin, email })
+  await wallet.reload()
+  await section(wallet, 'Settings')
+  const account = wallet.getByRole('region', { name: 'Account', exact: true })
+  const button = (name: string) => account.getByRole('button', { name, exact: true })
+  await button('Set up sign-in').click()
+  await wallet.setViewportSize({ width: 375, height: 760 })
+  await expect(account).toContainText(new URL(extension.origin).hostname)
+  await account.getByLabel('Topdeck server URL').fill(origin)
+  expect(await wallet.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await account.screenshot({ path: info.outputPath('synthetic', 'account-setup.png') })
+  // A callback from another sign-in attempt must never sign in or change the wallet.
+  await button('Sign in with Google').click()
+  await expect(account.getByRole('alert')).toBeVisible()
+  await expect(account).not.toContainText(email)
+  expect(await stored()).toEqual(before)
+  await button('Sign in with Google').click()
+  await expect(account).toContainText(email)
+  await wallet.setViewportSize({ width: 1280, height: 820 })
+  await wallet.reload()
+  await section(wallet, 'Settings')
+  await expect(account).toContainText(email)
+  await account.screenshot({ path: info.outputPath('synthetic', 'account-signed-in.png') })
+  await wallet.evaluate(() => sessionStorage.setItem('offline', 'yes'))
+  await wallet.reload()
+  await expect(wallet.locator('details.account')).toHaveCount(2)
+  await section(wallet, 'Settings')
+  await expect(button('Retry')).toBeVisible()
+  await wallet.evaluate(() => sessionStorage.removeItem('offline'))
+  await button('Retry').click()
+  await expect(button('Retry')).toBeHidden()
+  await expect(account).toContainText(email)
+  await button('Sign out').click()
+  await expect(button('Change server')).toBeVisible()
+  expect(await wallet.evaluate(() => sessionStorage.getItem('revoked'))).toBe('yes')
+  await wallet.reload()
+  await section(wallet, 'Settings')
+  await expect(button('Sign in with Google')).toBeVisible()
+  await expect(account).not.toContainText(email)
+  expect(await stored()).toEqual(before)
+
+  // Only the explicit full reset should forget the user's selected server.
+  await wallet.getByRole('button', { name: 'Reset all local data' }).click()
+  await wallet.getByRole('button', { name: 'Clear wallet and settings' }).click()
+  await expect(button('Set up sign-in')).toBeVisible()
+})
+
 test('Settings keeps rewards and checkout changes in one draft until saved', async ({
   extension,
 }, info) => {
@@ -1639,6 +1739,7 @@ test('Settings keeps rewards and checkout changes in one draft until saved', asy
   await section(wallet, 'Settings')
   await expect(wallet.getByRole('heading', { level: 1 })).toHaveText('Settings')
   await expect(wallet.getByRole('heading', { level: 2 })).toHaveText([
+    'Account',
     'Rewards optimization',
     'Checkout experience',
     'Privacy & data',

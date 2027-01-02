@@ -1,0 +1,57 @@
+.account-settings {
+  overflow-wrap: anywhere;
+}
+.account-line,
+.account-controls {
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.account-line > .grow {
+  flex-basis: 225px;
+}
+.account-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--raised);
+  color: var(--secondary);
+}
+.account-avatar[data-state='signedIn'] {
+  background: var(--soft);
+  color: var(--accent);
+}
+.account-avatar[data-state='offline'] {
+  background: var(--warm);
+  color: var(--warning);
+}
+.account-controls .quiet {
+  border-radius: 100px;
+  font-weight: 500;
+}
+.account-controls [aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+#account-setup {
+  border-radius: 15px;
+  margin-top: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 18px;
+}
+#account-setup label {
+  margin-top: 0;
+}
+#account-tip {
+  margin: 7px 0 18px;
+  font-size: 13px;
+}
+#account-setup code {
+  user-select: all;
+  font-size: 13px;
+}
+.account-settings .notice {
+  margin-top: 10px;
+}

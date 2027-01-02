@@ -1,0 +1,165 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                String             @id @default(cuid())
+  googleSubject     String             @unique
+  email             String             @unique
+  name              String?
+  createdAt         DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @db.Timestamptz(3)
+  loginGrants       LoginGrant[]
+  extensionSessions ExtensionSession[]
+  bankConnections   BankConnection[]
+}
+
+// Grants are single use. No Google access tokens or raw session tokens are stored.
+model LoginGrant {
+  id        String   @id @default(cuid())
+  codeHash  String   @unique
+  challenge String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model ExtensionSession {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// Reserved for bank linking. A single connection can cover several credit cards.
+// The access token must be encrypted before writing it. No raw provider payloads.
+model BankConnection {
+  id                   String        @id @default(cuid())
+  userId               String
+  user                 User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plaidItemId          String        @unique
+  institutionId        String?
+  encryptedAccessToken Bytes
+  syncCursor           String?
+  lastSyncedAt         DateTime?     @db.Timestamptz(3)
+  createdAt            DateTime      @default(now()) @db.Timestamptz(3)
+  accounts             BankAccount[]
+  syncRuns             SyncRun[]
+
+  @@unique([userId, id])
+}
+
+model BankAccount {
+  id             String         @id @default(cuid())
+  userId         String
+  connectionId   String
+  connection     BankConnection @relation(fields: [userId, connectionId], references: [userId, id], onDelete: Cascade)
+  plaidAccountId String
+  name           String
+  mask           String?        @db.VarChar(4)
+  mapping        WalletMapping?
+  transactions   Transaction[]
+  creditPeriods  CreditPeriod[]
+
+  @@unique([userId, id])
+  @@unique([connectionId, plaidAccountId])
+}
+
+// The wallet ID identifies one local account, even if the same product is owned twice.
+model WalletMapping {
+  userId          String
+  walletAccountId String
+  bankAccountId   String
+  account         BankAccount @relation(fields: [userId, bankAccountId], references: [userId, id], onDelete: Cascade)
+
+  @@id([userId, walletAccountId])
+  @@unique([userId, bankAccountId])
+}
+
+enum TransactionKind {
+  PURCHASE
+  REFUND
+  PAYMENT
+  STATEMENT_CREDIT
+  FEE
+  OTHER
+}
+
+// Positive amounts are charges. Pending records can disappear before their
+// posted replacements arrive, so pendingTransactionId is an external ID only.
+model Transaction {
+  bankAccountId        String
+  account              BankAccount     @relation(fields: [bankAccountId], references: [id], onDelete: Cascade)
+  plaidTransactionId   String
+  pendingTransactionId String?
+  pending              Boolean
+  date                 DateTime        @db.Date
+  merchant             String?
+  category             String?
+  amountCents          BigInt
+  currency             String          @db.Char(3)
+  kind                 TransactionKind @default(OTHER)
+  creditEvents         CreditEvent[]
+
+  @@id([bankAccountId, plaidTransactionId])
+  @@index([bankAccountId, date])
+}
+
+model CreditPeriod {
+  bankAccountId String
+  account       BankAccount   @relation(fields: [bankAccountId], references: [id], onDelete: Cascade)
+  benefitId     String
+  startsOn      DateTime      @db.Date
+  endsOn        DateTime      @db.Date
+  limitCents    Int
+  events        CreditEvent[]
+
+  @@id([bankAccountId, benefitId, startsOn])
+  @@index([bankAccountId, endsOn])
+}
+
+enum CreditStatus {
+  ESTIMATED
+  POSTED
+}
+
+// Both references include the account. A late reimbursement can still belong
+// to the previous period, but cannot come from another card or another user.
+model CreditEvent {
+  bankAccountId      String
+  benefitId          String
+  startsOn           DateTime     @db.Date
+  period             CreditPeriod @relation(fields: [bankAccountId, benefitId, startsOn], references: [bankAccountId, benefitId, startsOn], onDelete: Cascade)
+  plaidTransactionId String
+  transaction        Transaction  @relation(fields: [bankAccountId, plaidTransactionId], references: [bankAccountId, plaidTransactionId], onDelete: Cascade)
+  amountCents        Int
+  status             CreditStatus
+
+  @@id([bankAccountId, benefitId, plaidTransactionId])
+  @@index([bankAccountId, benefitId, startsOn])
+  @@index([bankAccountId, plaidTransactionId])
+}
+
+model SyncRun {
+  id           String         @id @default(cuid())
+  connectionId String
+  connection   BankConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  startedAt    DateTime       @default(now()) @db.Timestamptz(3)
+  finishedAt   DateTime?      @db.Timestamptz(3)
+  errorCode    String?
+
+  @@index([connectionId, startedAt])
+}

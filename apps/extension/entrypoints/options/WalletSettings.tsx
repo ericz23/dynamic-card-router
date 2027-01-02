@@ -6,6 +6,7 @@ import { isCustomCard } from '../../lib/custom'
 import { settingsChanges, type SettingsDraft } from '../../lib/settings'
 import type { Profile } from '../../lib/state'
 import { Modes } from '../../ui/common'
+import { AccountSettings } from './AccountSettings'
 
 type Props = {
   active: boolean
@@ -92,10 +93,10 @@ export function WalletSettings({ active, showSettings, profile, mine, onSaved, o
   }
 
   return (
-    <div className="settings-column">
+    <div className="settings-column settings-form">
       <h1 hidden={!active}>Settings</h1>
+      {active && <AccountSettings />}
       <form
-        className="settings-form"
         aria-label="Wallet settings"
         onSubmit={(event) => {
           event.preventDefault()
@@ -209,7 +210,8 @@ export function WalletSettings({ active, showSettings, profile, mine, onSaved, o
             <div>
               <p>
                 Your wallet and settings stay on this device. Topdeck checks stores and order totals
-                locally, skips payment fields and sends no analytics.
+                locally, skips payment fields and sends no analytics. Signing in shares your name and
+                email with your Topdeck server. Spending still uses sample data.
               </p>
               <div className="row settings-reset">
                 {reset === 'idle' ? (
@@ -218,7 +220,7 @@ export function WalletSettings({ active, showSettings, profile, mine, onSaved, o
                   </button>
                 ) : (
                   <>
-                    <p>This permanently removes all cards and settings from this device.</p>
+                    <p>This signs you out and permanently removes all cards and settings from this device.</p>
                     <button type="button" className="link danger" onClick={clearLocalData}>
                       Clear wallet and settings
                     </button>

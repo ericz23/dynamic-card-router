@@ -8,6 +8,9 @@ export default defineContentScript({
   runAt: 'document_idle',
   allFrames: false,
   main(ctx) {
+    if (location.hostname === 'accounts.google.com' || location.hostname.endsWith('.chromiumapp.org') ||
+        location.pathname.startsWith('/api/auth/') ||
+        (location.pathname === '/connect' && new URLSearchParams(location.search).has('challenge'))) return
     let panel: ReturnType<typeof mountSuggestion> | undefined
     let previous = ''
     let current = ''

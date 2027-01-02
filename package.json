@@ -1,7 +1,7 @@
 {
   "name": "dynamic-card-router",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.5.0",
   "type": "module",
   "packageManager": "pnpm@11.25.0",
   "engines": {
@@ -20,7 +20,12 @@
     "merchants:generate": "node --import tsx tools/overture/generate.ts",
     "coverage:report": "node --import tsx tools/catalog/cli.ts report",
     "catalog:refresh": "node --import tsx tools/catalog/cli.ts refresh",
-    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm catalog:audit && pnpm build"
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm catalog:audit && pnpm build",
+    "web:dev": "pnpm --filter @router/web dev",
+    "web:build": "pnpm --filter @router/web build",
+    "web:migrate": "pnpm --filter @router/web db:deploy",
+    "web:test": "vitest run apps/web/tests",
+    "web:verify": "pnpm web:build && pnpm web:test && node apps/web/tests/oidc-smoke.mjs"
   },
   "devDependencies": {
     "@router/catalog": "workspace:*",

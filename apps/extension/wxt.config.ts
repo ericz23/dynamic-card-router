@@ -18,8 +18,9 @@ export default defineConfig({
     icons,
     name: 'Topdeck',
     description:
-      'Compare rewards in your wallet at checkout. Local estimates only. No bank connection or payment data.',
-    permissions: ['storage'],
+      'Compare rewards locally at checkout. Optional Google sign-in for your Topdeck server.',
+    permissions: ['storage', 'identity'],
+    optional_host_permissions: ['https://*/*', 'http://localhost/*'],
     incognito: 'not_allowed',
     minimum_chrome_version: '120',
     action: { default_title: 'Topdeck', default_icon: icons },

@@ -4,6 +4,7 @@ import { PurchaseSchema } from '@router/contracts'
 import { quote } from '../lib/scoring'
 import { suggestion, breakdown } from '../lib/suggestion'
 import { thumbnail } from '../lib/thumbnail'
+import { signOut } from '../lib/account'
 import { applySettings } from '../lib/settings'
 import { applyWalletAction, WalletActionSchema } from '../lib/wallet'
 import {
@@ -120,6 +121,7 @@ async function handle(raw: unknown, sender: chrome.runtime.MessageSender): Promi
             msg.type === 'saveSettings' ? applySettings(profile, msg.patch) : action?.profile ?? msg.profile,
           )
       if (msg.type === 'reset') {
+        await signOut(true)
         await chrome.storage.local.remove(['theme', 'atlasColumns'])
         theme = 'dark'
       }
